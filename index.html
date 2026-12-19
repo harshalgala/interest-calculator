@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Compound Interest &amp; Loan Calculator</title>
+  <meta name="description" content="Free compound interest, loan (mortgage) and simple interest calculator with deposits, withdrawals, extra repayments, offset accounts, charts and yearly/monthly schedules." />
+  <meta name="theme-color" content="#0d5c4b" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    // Apply saved theme before first paint to avoid a flash.
+    try { const t = localStorage.getItem('cic.theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="32" height="32" />
+      <div>
+        <h1>Interest &amp; Loan Calculator</h1>
+        <p class="tagline">Compound interest · Loans · Simple interest</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="currency">
+        <span class="sr-only">Currency</span>
+        <select id="currency" aria-label="Currency"></select>
+      </label>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Theme"></button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Calculators">
+    <button role="tab" data-tab="compound" aria-selected="true">Compound</button>
+    <button role="tab" data-tab="loan" aria-selected="false">Loan</button>
+    <button role="tab" data-tab="simple" aria-selected="false">Simple</button>
+    <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
+    <button role="tab" data-tab="guide" aria-selected="false">Guide</button>
+  </nav>
+
+  <main>
+    <!-- ================= COMPOUND ================= -->
+    <section class="panel" id="panel-compound" role="tabpanel" data-calc="compound">
+      <form class="card form" id="form-compound" autocomplete="off" novalidate>
+        <h2>Compound interest</h2>
+
+        <div class="field">
+          <label for="ci-initial">Initial amount</label>
+          <input id="ci-initial" name="initial" type="number" step="any" inputmode="decimal" value="10000" />
+        </div>
+
+        <div class="field">
+          <label for="ci-rate">Annual interest rate <span class="unit">%</span></label>
+          <input id="ci-rate" name="rate" type="number" step="any" inputmode="decimal" value="7" />
+          <small>Use a negative rate to model a loss.</small>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="ci-years">Years</label>
+            <input id="ci-years" name="years" type="number" min="0" max="200" step="1" inputmode="numeric" value="10" />
+          </div>
+          <div class="field">
+            <label for="ci-months">Months</label>
+            <input id="ci-months" name="months" type="number" min="0" max="11" step="1" inputmode="numeric" value="0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">Interest type</span>
+          <div class="segmented" role="radiogroup">
+            <label><input type="radio" name="mode" value="compound" checked /><span>Compound</span></label>
+            <label><input type="radio" name="mode" value="simple" /><span>Simple</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ci-cf">Compounding frequency</label>
+          <select id="ci-cf" name="compoundFreq" data-freq="all+continuous"></select>
+        </div>
+
+        <fieldset>
+          <legend>Regular deposits / withdrawals</legend>
+          <div class="field">
+            <label for="ci-contrib">Amount each period</label>
+            <input id="ci-contrib" name="contribution" type="number" step="any" inputmode="decimal" value="200" />
+            <small>Positive = deposit, negative = withdrawal.</small>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="ci-df">Frequency</label>
+              <select id="ci-df" name="contribFreq" data-freq="all"></select>
+            </div>
+            <div class="field">
+              <label for="ci-timing">Timing</label>
+              <select id="ci-timing" name="contribTiming">
+                <option value="end">End of period</option>
+                <option value="start">Start of period</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary>Advanced contribution options</summary>
+            <div class="row-2">
+              <div class="field">
+                <label for="ci-chg">Change each year</label>
+                <select id="ci-chg" name="contribChangeType">
+                  <option value="none">No change</option>
+                  <option value="percent">By percentage</option>
+                  <option value="amount">By fixed amount</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ci-chgv">Change by</label>
+                <input id="ci-chgv" name="contribChangeValue" type="number" step="any" inputmode="decimal" value="0" />
+                <small>Negative to decrease.</small>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="ci-cs">Start after year</label>
+                <input id="ci-cs" name="contribStart" type="number" min="0" step="any" inputmode="decimal" value="0" />
+              </div>
+              <div class="field">
+                <label for="ci-ce">Stop after year</label>
+                <input id="ci-ce" name="contribEnd" type="number" min="0" step="any" inputmode="decimal" placeholder="End of term" />
+              </div>
+            </div>
+          </details>
+        </fieldset>
+
+        <fieldset>
+          <legend>One-off lump sums</legend>
+          <div class="list" data-list="lumps" data-cols="year:After year (e.g. 2.5),amount:Amount (− to withdraw)"></div>
+          <button type="button" class="btn ghost small" data-add="lumps">+ Add lump sum</button>
+        </fieldset>
+      </form>
+
+      <div class="results">
+        <div class="card hero">
+          <p class="hero-label">Future value</p>
+          <p class="hero-value" data-out="futureValue">—</p>
+          <p class="hero-sub" data-out="heroSub"></p>
+        </div>
+        <div class="stats" data-stats></div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>Growth over time</h3></div>
+          <div class="chart-wrap"><canvas id="chart-compound" aria-label="Growth chart" role="img"></canvas></div>
+        </div>
+        <div class="card table-card">
+          <div class="card-head">
+            <h3>Schedule</h3>
+            <div class="segmented small" role="radiogroup" aria-label="Schedule view">
+              <label><input type="radio" name="view-compound" value="years" checked /><span>Yearly</span></label>
+              <label><input type="radio" name="view-compound" value="months" /><span>Monthly</span></label>
+            </div>
+          </div>
+          <div class="table-wrap"><table data-table></table></div>
+        </div>
+        <div class="actions" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ================= LOAN ================= -->
+    <section class="panel" id="panel-loan" role="tabpanel" data-calc="loan" hidden>
+      <form class="card form" id="form-loan" autocomplete="off" novalidate>
+        <h2>Loan / mortgage</h2>
+
+        <div class="field">
+          <label for="ln-solve">Calculate</label>
+          <select id="ln-solve" name="solveFor">
+            <option value="repayment">Repayment</option>
+            <option value="amount">Loan amount (how much can I borrow?)</option>
+            <option value="rate">Interest rate</option>
+            <option value="term">Loan term (how long?)</option>
+          </select>
+        </div>
+
+        <div class="field" data-solve="amount">
+          <label for="ln-amount">Loan amount</label>
+          <input id="ln-amount" name="amount" type="number" min="0" step="any" inputmode="decimal" value="400000" />
+        </div>
+        <div class="field" data-solve="rate">
+          <label for="ln-rate">Interest rate <span class="unit">% p.a.</span></label>
+          <input id="ln-rate" name="rate" type="number" min="0" step="any" inputmode="decimal" value="6.25" />
+        </div>
+        <div class="row-2" data-solve="term">
+          <div class="field">
+            <label for="ln-years">Years</label>
+            <input id="ln-years" name="years" type="number" min="0" max="100" step="1" inputmode="numeric" value="30" />
+          </div>
+          <div class="field">
+            <label for="ln-months">Months</label>
+            <input id="ln-months" name="months" type="number" min="0" max="11" step="1" inputmode="numeric" value="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ln-freq">Repayment frequency</label>
+          <select id="ln-freq" name="freq">
+            <option value="monthly">Monthly</option>
+            <option value="fortnightly">Fortnightly</option>
+            <option value="weekly">Weekly</option>
+          </select>
+        </div>
+        <div class="field" data-solve="repayment">
+          <label for="ln-repay">Repayment (principal &amp; interest)</label>
+          <input id="ln-repay" name="repayment" type="number" min="0" step="any" inputmode="decimal" value="2462.87" />
+        </div>
+
+        <details class="advanced">
+          <summary>Extra repayments &amp; offset</summary>
+          <div class="field">
+            <label for="ln-extra">Extra repayment each period</label>
+            <input id="ln-extra" name="extra" type="number" min="0" step="any" inputmode="decimal" value="0" />
+          </div>
+          <div class="field">
+            <label for="ln-offset">Offset account balance</label>
+            <input id="ln-offset" name="offset" type="number" min="0" step="any" inputmode="decimal" value="0" />
+            <small>Interest is charged on loan balance minus offset.</small>
+          </div>
+        </details>
+
+        <details class="advanced">
+          <summary>Interest-only period &amp; rate changes</summary>
+          <div class="field">
+            <label for="ln-io">Interest-only / repayment holiday (years)</label>
+            <input id="ln-io" name="ioYears" type="number" min="0" step="any" inputmode="decimal" value="0" />
+          </div>
+          <div class="field">
+            <span class="label">Rate changes</span>
+            <div class="list" data-list="rateChanges" data-cols="year:From year,rate:New rate %"></div>
+            <button type="button" class="btn ghost small" data-add="rateChanges">+ Add rate change</button>
+          </div>
+          <div class="field">
+            <label for="ln-rcm">When the rate changes</label>
+            <select id="ln-rcm" name="rateChangeMode">
+              <option value="keepTerm">Recalculate repayment (keep term)</option>
+              <option value="keepPayment">Keep repayment (term changes)</option>
+            </select>
+          </div>
+        </details>
+
+        <details class="advanced">
+          <summary>Fees &amp; extra costs</summary>
+          <div class="field">
+            <label for="ln-fu">Upfront fees</label>
+            <input id="ln-fu" name="feeUpfront" type="number" min="0" step="any" inputmode="decimal" value="0" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="ln-fm">Monthly fees</label>
+              <input id="ln-fm" name="feeMonthly" type="number" min="0" step="any" inputmode="decimal" value="0" />
+            </div>
+            <div class="field">
+              <label for="ln-fa">Yearly costs</label>
+              <input id="ln-fa" name="feeAnnual" type="number" min="0" step="any" inputmode="decimal" value="0" />
+              <small>Insurance, tax, maintenance…</small>
+            </div>
+          </div>
+        </details>
+      </form>
+
+      <div class="results">
+        <div class="card hero">
+          <p class="hero-label" data-out="heroLabel">Repayment</p>
+          <p class="hero-value" data-out="hero">—</p>
+          <p class="hero-sub" data-out="heroSub"></p>
+        </div>
+        <div class="notice" data-notice hidden></div>
+        <div class="stats" data-stats></div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>Balance &amp; interest</h3></div>
+          <div class="chart-wrap"><canvas id="chart-loan" aria-label="Loan chart" role="img"></canvas></div>
+        </div>
+        <div class="card table-card">
+          <div class="card-head">
+            <h3>Amortization schedule</h3>
+            <div class="segmented small" role="radiogroup" aria-label="Schedule view">
+              <label><input type="radio" name="view-loan" value="years" checked /><span>Yearly</span></label>
+              <label><input type="radio" name="view-loan" value="rows" /><span>Each repayment</span></label>
+            </div>
+          </div>
+          <div class="table-wrap"><table data-table></table></div>
+        </div>
+        <div class="actions" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ================= SIMPLE ================= -->
+    <section class="panel" id="panel-simple" role="tabpanel" data-calc="simple" hidden>
+      <form class="card form" id="form-simple" autocomplete="off" novalidate>
+        <h2>Simple interest</h2>
+        <div class="field">
+          <label for="si-p">Principal</label>
+          <input id="si-p" name="principal" type="number" step="any" inputmode="decimal" value="10000" />
+        </div>
+        <div class="field">
+          <label for="si-r">Annual interest rate <span class="unit">%</span></label>
+          <input id="si-r" name="rate" type="number" step="any" inputmode="decimal" value="5" />
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="si-y">Years</label>
+            <input id="si-y" name="years" type="number" min="0" step="1" inputmode="numeric" value="3" />
+          </div>
+          <div class="field">
+            <label for="si-m">Months</label>
+            <input id="si-m" name="months" type="number" min="0" step="1" inputmode="numeric" value="0" />
+          </div>
+          <div class="field">
+            <label for="si-d">Days</label>
+            <input id="si-d" name="days" type="number" min="0" step="1" inputmode="numeric" value="0" />
+          </div>
+        </div>
+        <p class="formula">Interest = Principal × Rate × Time</p>
+      </form>
+
+      <div class="results">
+        <div class="card hero">
+          <p class="hero-label">Maturity amount</p>
+          <p class="hero-value" data-out="hero">—</p>
+          <p class="hero-sub" data-out="heroSub"></p>
+        </div>
+        <div class="stats" data-stats></div>
+        <div class="card table-card">
+          <div class="card-head"><h3>Year by year</h3></div>
+          <div class="table-wrap"><table data-table></table></div>
+        </div>
+        <div class="actions" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ================= SAVED ================= -->
+    <section class="panel" id="panel-saved" role="tabpanel" hidden>
+      <div class="card">
+        <h2>Saved calculations</h2>
+        <p class="muted">Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.</p>
+        <div id="savedList" class="saved-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= GUIDE ================= -->
+    <section class="panel" id="panel-guide" role="tabpanel" hidden>
+      <article class="card guide">
+        <h2>User guide</h2>
+
+        <h3>Compound interest</h3>
+        <ul>
+          <li><b>Initial amount</b>: what you start with. Use a negative amount for a starting debt.</li>
+          <li><b>Rate</b>: annual nominal rate. Negative rates model losses.</li>
+          <li><b>Compounding frequency</b>: how often earned interest is added to the balance, from daily to yearly, or continuously. Interest accrues between compounding dates and is always credited at maturity.</li>
+          <li><b>Simple</b> interest type: interest is paid on deposits only and never on earlier interest. The frequency then sets how often interest is credited.</li>
+          <li><b>Regular deposits / withdrawals</b>: a recurring amount at any frequency, at the start or end of each period. Enter a negative number for regular withdrawals.</li>
+          <li><b>Change each year</b>: raise or lower the recurring amount every year by a percentage (e.g. 3% to follow pay rises) or a fixed amount.</li>
+          <li><b>Start / stop after year</b>: limit contributions to part of the term, e.g. deposit for 10 years and then let it grow.</li>
+          <li><b>Lump sums</b>: one-off deposits or withdrawals at any point, e.g. year 2.5 = 2 years 6 months in.</li>
+        </ul>
+
+        <h3>Loan</h3>
+        <ul>
+          <li><b>Calculate</b>: choose the unknown. Repayment, loan amount, rate or term is solved from the other three.</li>
+          <li><b>Extra repayments</b>: added to every scheduled repayment. The results show the interest and time saved compared with the same loan without extras or offset.</li>
+          <li><b>Offset account</b>: a savings balance that reduces the balance interest is charged on. Your repayment stays the same, so the loan is repaid sooner.</li>
+          <li><b>Interest-only period</b>: repayments cover interest only for the first years (also useful for a repayment holiday). Principal and interest repayments then repay the loan over the rest of the term.</li>
+          <li><b>Rate changes</b>: set a new rate from a given year. Choose whether the repayment is recalculated or kept the same, which changes the term.</li>
+          <li><b>Fees &amp; costs</b>: upfront, monthly and yearly costs added to the total cost of the loan.</li>
+        </ul>
+
+        <h3>Formulas</h3>
+        <p class="formula">Compound: A = P (1 + r/n)<sup>nt</sup> &nbsp;·&nbsp; Continuous: A = P e<sup>rt</sup></p>
+        <p class="formula">Loan repayment: PMT = L · i / (1 − (1 + i)<sup>−N</sup>)</p>
+        <p class="formula">Simple: I = P · r · t</p>
+
+        <h3>Tips</h3>
+        <ul>
+          <li>Results update as you type.</li>
+          <li><b>Save</b> stores a calculation in this browser. <b>Copy link</b> puts every input into a URL you can bookmark or share.</li>
+          <li><b>Print / PDF</b> prints a clean report; choose “Save as PDF” in the print dialog.</li>
+          <li>Install it as an app from your browser menu (“Install app” or “Add to Home screen”). It works offline.</li>
+        </ul>
+
+        <p class="disclaimer">These results are estimates for guidance only and are not financial advice. Lenders and banks may calculate interest differently (e.g. daily interest, rounding, fees). Check figures with your provider before making decisions.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Estimates only — not financial advice. Runs entirely in your browser; nothing is sent anywhere.</p>
+  </footer>
+
+  <button id="miniBar" class="mini-bar" type="button" hidden aria-label="Jump to results">
+    <span class="mini-label"></span>
+    <span class="mini-value"></span>
+    <span class="mini-go" aria-hidden="true">Results ↓</span>
+  </button>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/chart.umd.js" defer></script>
+  <script src="js/calc.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
