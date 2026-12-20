@@ -5,7 +5,10 @@
  */
 (function () {
   'use strict';
-  const cfg = window.APP_CONFIG || {};
+  const cfg = { ...(window.APP_CONFIG || {}) };
+  // Accept the URL with a pasted API path or trailing slash: the client wants the bare project URL.
+  cfg.supabaseUrl = String(cfg.supabaseUrl || '').trim().replace(/\/(rest|auth)\/v1\/?.*$/, '').replace(/\/+$/, '');
+  cfg.supabaseAnonKey = String(cfg.supabaseAnonKey || '').trim();
   const enabled = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase && window.supabase.createClient);
 
   // Read what an email link brought back before the client tidies the URL.

@@ -8,6 +8,6 @@
  * schema.sql makes sure each user can only read and change their own calculations.
  */
 window.APP_CONFIG = {
-  supabaseUrl: '',      // e.g. 'https://abcdefghijklmno.supabase.co'
-  supabaseAnonKey: '',  // the "anon" / "publishable" key, never the service_role key
+  supabaseUrl: 'https://sfnghgluslbvmcysewsk.supabase.co',
+  supabaseAnonKey: 'sb_publishable_2pikpkOR1nJUDbfXAY5SPA_m4lS2BZQ',
 };
