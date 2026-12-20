@@ -68,10 +68,20 @@
     get ready() { return ready || !enabled; },
     onChange(f) { subs.add(f); return () => subs.delete(f); },
 
+    /**
+     * Returns { exists: true } when the email already has an account. With "Confirm email" on,
+     * Supabase doesn't report that as an error (so emails can't be probed); it returns a
+     * placeholder user with no identities. With it off, it returns a "user already registered" error.
+     */
     async signUp(email, password) {
       need();
-      const data = await call(client.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } }));
-      return { signedIn: !!data.session };
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } });
+      if (error) {
+        if (error.code === 'user_already_exists' || /already registered|already exists/i.test(error.message || '')) return { exists: true };
+        const e = new Error(friendly(error)); e.raw = error; throw e;
+      }
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return { exists: true };
+      return { signedIn: !!data?.session };
     },
     async signIn(email, password) { need(); await call(client.auth.signInWithPassword({ email, password })); },
     async signOut() { need(); await client.auth.signOut(); },

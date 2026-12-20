@@ -445,3 +445,4 @@ label.check input { width: 1rem; height: 1rem; accent-color: var(--brand); }
 .tip.info::before { content: "ℹ"; color: var(--muted); }
 .fine a { color: inherit; }
 #panel-strategy [data-table] td:last-child { white-space: normal; min-width: 11rem; }
+.auth-msg-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
