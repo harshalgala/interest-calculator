@@ -113,7 +113,7 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .field small { color: var(--muted); font-size: .75rem; }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
-input[type="number"], input[type="text"], input[type="date"], select {
+input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"], select {
   width: 100%; padding: .6rem .75rem; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface-2);
   font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
@@ -227,6 +227,42 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--border); }
 tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb, var(--brand) 10%, transparent); }
 .pill.alt { background: var(--surface-2); color: var(--muted); }
 
+/* ------------------------------ Account & saving ------------------------------ */
+.account-btn { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-btn.signed-in::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--pos); margin-right: .45rem; vertical-align: middle; }
+.dialog {
+  width: min(420px, calc(100vw - 2rem)); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); padding: 1.5rem; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.dialog::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur(2px); }
+.dialog h2 { margin: 0 2rem .35rem 0; }
+.dialog > .muted { margin: 0 0 1rem; font-size: .88rem; }
+.dialog .notice { margin-bottom: 1rem; }
+.dialog-x { position: absolute; top: .9rem; right: .9rem; width: 2rem; height: 2rem; }
+.auth-form { display: grid; gap: .85rem; }
+.auth-form .btn { margin-top: .25rem; padding: .7rem 1rem; }
+.auth-form [hidden], .auth-account[hidden], .auth-links [hidden] { display: none !important; }
+.auth-account p { margin: 0 0 1rem; overflow-wrap: anywhere; }
+.auth-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-top: 1rem; }
+.link { border: 0; background: none; padding: .2rem 0; color: var(--brand); font-weight: 600; font-size: .85rem; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.notice.ok { background: color-mix(in srgb, var(--pos) 14%, var(--surface)); border-color: color-mix(in srgb, var(--pos) 40%, var(--border)); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.docbar {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap;
+  padding: .6rem .9rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--border));
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface)); font-size: .88rem;
+}
+.docbar[hidden] { display: none; }
+#panel-saved:not([hidden]) { display: grid; gap: 1rem; }
+.docbar .doc-name { font-weight: 700; overflow-wrap: anywhere; }
+.docbar .doc-state { color: var(--muted); }
+.docbar .doc-state.dirty { color: var(--c3); font-weight: 600; }
+.docbar .doc-actions { display: flex; gap: .4rem; }
+.saved-meta .where { font-weight: 600; }
+.saved-item.loading { opacity: .6; }
+
 /* ------------------------------ Saved & guide ------------------------------ */
 .panel:not([data-calc]) { max-width: 820px; margin: 0 auto; }
 .saved-list { display: grid; gap: .6rem; margin-top: 1rem; }
@@ -276,7 +312,7 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 @media print {
   :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #555; --border: #ccc; --shadow: none; }
   body { font-size: 11pt; }
-  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small { display: none !important; }
+  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog { display: none !important; }
   .panel[data-calc] { grid-template-columns: 1fr; }
   .form { position: static; max-height: none; overflow: visible; }
   details.advanced { display: grid !important; }
