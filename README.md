@@ -34,6 +34,7 @@ Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`co
 - A loan starting mid-month pays a broken-period interest first (start 14 Nov → 17 days paid on 1 Dec, then 31 days of December on 1 Jan)
 - Per loan: **interest only** (principal repaid at the end) or **principal + interest** (EMI), with both shown side by side
 - Lump-sum prepayments on any date; for EMI loans, keep the EMI and finish sooner, or keep the end date and lower the EMI
+- Rate changes from any date: days before it use the old rate, days from it the new one (e.g. 19 days at 8.45% + 12 days at 8.95% for a change on 20 Dec); for EMI loans, recalculate the EMI (same end date) or keep it (end date moves)
 - Loans are summed on each 1st, e.g. 1 Jan = 31 days of a November loan + 21 days of one started 11 Dec
 - Monthly, yearly and **day-by-day** schedules; charts of each month's interest/principal, the principal still owed per loan, and interest only vs principal + interest
 - Day count: Actual/365, Actual/Actual or Actual/360
