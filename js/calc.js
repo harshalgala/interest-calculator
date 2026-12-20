@@ -421,7 +421,241 @@
     };
   }
 
-  const api = { FREQ, FREQ_LABEL, LOAN_FREQ, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num };
+  /* ------------------------------------------------------------------ */
+  /* Daily-interest loans, paid on the 1st of every month                */
+  /* ------------------------------------------------------------------ */
+
+  // Dates are whole day numbers (days since 1970-01-01, UTC) so DST never shifts a day.
+  const DAY_MS = 86400000;
+  function dayNum(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    const t = Date.UTC(y, mo - 1, d);
+    const dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return NaN;
+    return Math.round(t / DAY_MS);
+  }
+  function ymd(n) { const d = new Date(n * DAY_MS); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }
+  function isoDay(n) { const { y, m, d } = ymd(n); return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  function firstOf(y, m) { return Math.round(Date.UTC(y, m - 1, 1) / DAY_MS); } // m may overflow, Date.UTC normalises
+  /** The first day of the month after day n (if n is the 1st, that is a full month later). */
+  function nextFirst(n) { const { y, m } = ymd(n); return firstOf(y, m + 1); }
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysInMonth(y, m) { return firstOf(y, m + 1) - firstOf(y, m); }
+
+  const DAY_BASIS = {
+    act365: 'Actual / 365',
+    actact: 'Actual / Actual (366 in leap years)',
+    act360: 'Actual / 360',
+  };
+  function yearLen(n, basis) {
+    if (basis === 'act360') return 360;
+    if (basis === 'actact') return isLeap(ymd(n).y) ? 366 : 365;
+    return 365;
+  }
+  /** Interest on balance B for each day from a to b inclusive. */
+  function accrue(B, r, a, b, basis) {
+    if (b < a || !B || !r) return 0;
+    if (basis !== 'actact') return (B * r * (b - a + 1)) / yearLen(a, basis);
+    let s = 0;
+    for (let x = a; x <= b;) {
+      const y = ymd(x).y;
+      const end = Math.min(b, firstOf(y + 1, 1) - 1);
+      s += (B * r * (end - x + 1)) / (isLeap(y) ? 366 : 365);
+      x = end + 1;
+    }
+    return s;
+  }
+
+  /**
+   * One loan, interest charged daily on the outstanding balance (start date included)
+   * and paid on the 1st of each month for the days of the month before.
+   *
+   * loan = {
+   *   amount, rate (% p.a.), months (number of monthly instalments), start: 'YYYY-MM-DD',
+   *   mode: 'emi' (principal + interest) | 'io' (interest only, principal repaid at the end),
+   *   prepayMode: 'tenure' (keep EMI, finish sooner) | 'emi' (keep end date, lower EMI),
+   *   lumps: [{ date: 'YYYY-MM-DD', amount }]   one-off prepayments that cut the principal
+   * }
+   * If the start is not the 1st, the first payment is interest for the broken period only
+   * (e.g. 14 Nov → paid 1 Dec for 17 days); the instalments then run for `months` months.
+   * EMI = standard formula at rate/12; each month's interest is on the actual days, and the
+   * last payment clears whatever is left.
+   */
+  function dailyLoan(loan, opt = {}) {
+    const basis = opt.basis || 'act365';
+    const mode = (opt.mode || loan.mode) === 'io' ? 'io' : 'emi';
+    const keepTenure = loan.prepayMode !== 'emi';
+    const P0 = Math.max(0, num(loan.amount));
+    const r = num(loan.rate) / 100;
+    const n = Math.max(0, Math.round(num(loan.months)));
+    const s = dayNum(loan.start);
+    const base = { mode, amount: P0, rate: num(loan.rate), months: n, start: s, periods: [], emi: 0, totalInterest: 0, totalPrincipal: 0, totalPrepaid: 0, totalPaid: 0, ignoredLumps: 0 };
+    if (!Number.isFinite(s)) return { ...base, error: 'Enter a valid start date.' };
+    if (P0 <= 0) return { ...base, error: 'Enter a loan amount greater than zero.' };
+    if (n <= 0) return { ...base, error: 'Enter a term of at least 1 month.' };
+
+    const broken = ymd(s).d !== 1;
+    const total = n + (broken ? 1 : 0);
+    const emiFrom = broken ? 1 : 0; // index of the first instalment
+    const lastDue = (() => { let d = s; for (let k = 0; k < total; k++) d = nextFirst(d); return d; })();
+    const lumps = [];
+    for (const l of loan.lumps || []) {
+      const a = num(l.amount), d = dayNum(l.date);
+      if (!(a > 0) || !Number.isFinite(d)) continue;
+      if (d < s || d >= lastDue) { base.ignoredLumps++; continue; }
+      lumps.push({ d, a });
+    }
+    lumps.sort((x, y) => x.d - y.d);
+
+    const i = r / 12;
+    let emi = mode === 'emi' ? round2(pmt(P0, i, n)) : 0;
+    let bal = P0, from = s, li = 0, k = 0;
+    let lumpSinceRecalc = false;
+    const out = { ...base, periods: [] };
+
+    while (k < total && bal > 1e-6) {
+      const due = nextFirst(from);
+      const to = due - 1;
+      const open = bal;
+      const segs = [];
+      let interest = 0, prepaid = 0, cur = from;
+      while (li < lumps.length && lumps[li].d <= to) {
+        const L = lumps[li++];
+        if (L.d > cur) { segs.push({ a: cur, b: L.d - 1, bal }); interest += accrue(bal, r, cur, L.d - 1, basis); cur = L.d; }
+        const cut = Math.min(L.a, bal);
+        bal -= cut; prepaid += cut; lumpSinceRecalc = true;
+      }
+      if (cur <= to) { segs.push({ a: cur, b: to, bal }); interest += accrue(bal, r, cur, to, basis); }
+
+      // "Lower EMI": re-amortise the reduced balance over the instalments left, keeping the end date.
+      if (mode === 'emi' && !keepTenure && lumpSinceRecalc && k >= emiFrom && bal > 1e-6) {
+        emi = round2(pmt(bal, i, total - k));
+        lumpSinceRecalc = false;
+      }
+
+      let principal = 0;
+      const isLast = k === total - 1;
+      if (mode === 'emi' && k >= emiFrom) principal = Math.max(0, emi - interest);
+      if (isLast || principal > bal) principal = bal;
+      bal -= principal;
+      if (Math.abs(bal) < 1e-6) bal = 0;
+      const payment = interest + principal;
+      out.periods.push({
+        k, due, from, to, days: to - from + 1, open, interest, principal, prepaid, payment,
+        balance: bal, emi: mode === 'emi' && k >= emiFrom ? emi : 0, preEmi: mode === 'emi' && k < emiFrom, segs,
+      });
+      out.totalInterest += interest; out.totalPrincipal += principal; out.totalPrepaid += prepaid; out.totalPaid += payment;
+      from = due; k++;
+    }
+    out.emi = mode === 'emi' ? round2(pmt(P0, i, n)) : 0;
+    out.firstEmi = out.periods.find((p) => p.emi)?.emi ?? 0;
+    out.lastEmi = out.periods.filter((p) => p.emi).at(-1)?.emi ?? 0;
+    out.endDue = out.periods.length ? out.periods.at(-1).due : s;
+    out.scheduledEnd = lastDue;
+    out.dailyInterest = (P0 * r) / yearLen(s, basis);
+    let c = 0; for (const p of out.periods) { c += p.interest; p.cumInterest = c; }
+    return out;
+  }
+
+  /** Outstanding balance of a loan just after the payments due on day d (0 before it starts). */
+  function balanceAt(res, d) {
+    if (res.error || d < res.start) return 0;
+    let b = res.amount;
+    for (const p of res.periods) { if (p.due > d) break; b = p.balance; }
+    return b;
+  }
+
+  /**
+   * Several loans paid on the same 1st-of-month grid, summed by due date.
+   * p = { basis, loans: [loan, ...] }  (see dailyLoan)
+   * Each loan is also run as all interest-only and all principal + interest, for comparison.
+   */
+  function portfolio(p) {
+    const basis = DAY_BASIS[p.basis] ? p.basis : 'act365';
+    const loans = (p.loans || []).map((l, idx) => {
+      const sel = dailyLoan(l, { basis });
+      return {
+        idx, name: (l.name || '').trim() || `Loan ${idx + 1}`, input: l,
+        selected: sel,
+        io: sel.mode === 'io' ? sel : dailyLoan(l, { basis, mode: 'io' }),
+        emi: sel.mode === 'emi' ? sel : dailyLoan(l, { basis, mode: 'emi' }),
+      };
+    });
+    const valid = loans.filter((l) => !l.selected.error);
+
+    function aggregate(key) {
+      const map = new Map();
+      for (const l of valid) {
+        for (const pr of l[key].periods) {
+          let row = map.get(pr.due);
+          if (!row) { row = { due: pr.due, interest: 0, principal: 0, prepaid: 0, payment: 0, per: [] }; map.set(pr.due, row); }
+          row.interest += pr.interest; row.principal += pr.principal; row.prepaid += pr.prepaid; row.payment += pr.payment;
+          row.per[l.idx] = pr;
+        }
+      }
+      const rows = [...map.values()].sort((a, b) => a.due - b.due);
+      let ci = 0, cp = 0;
+      for (const row of rows) {
+        row.balance = valid.reduce((s, l) => s + balanceAt(l[key], row.due), 0);
+        row.balances = loans.map((l) => (l.selected.error ? 0 : balanceAt(l[key], row.due)));
+        ci += row.interest; cp += row.principal + row.prepaid;
+        row.cumInterest = ci; row.cumPrincipal = cp;
+        const { y, m } = ymd(row.due - 1);
+        row.month = `${y}-${String(m).padStart(2, '0')}`; // calendar month the interest is for
+      }
+      const tot = (f) => valid.reduce((s, l) => s + l[key][f], 0);
+      return {
+        rows,
+        totalInterest: tot('totalInterest'), totalPrincipal: tot('totalPrincipal'),
+        totalPrepaid: tot('totalPrepaid'), totalPaid: tot('totalPaid'),
+        endDue: rows.length ? rows.at(-1).due : null,
+      };
+    }
+
+    return {
+      basis, loans,
+      errors: loans.filter((l) => l.selected.error).map((l) => `${l.name}: ${l.selected.error}`),
+      totalBorrowed: valid.reduce((s, l) => s + l.selected.amount, 0),
+      selected: aggregate('selected'),
+      io: aggregate('io'),
+      emi: aggregate('emi'),
+    };
+  }
+
+  /** Day-by-day interest for one calendar month ('YYYY-MM') of a portfolio scenario. */
+  function portfolioDays(pf, month, key = 'selected') {
+    const [y, m] = month.split('-').map(Number);
+    const a = firstOf(y, m), b = firstOf(y, m + 1) - 1;
+    const days = [];
+    let run = 0;
+    for (let d = a; d <= b; d++) {
+      const per = pf.loans.map(() => null);
+      let tot = 0;
+      for (const l of pf.loans) {
+        const res = l[key];
+        if (res.error) continue;
+        for (const pr of res.periods) {
+          if (d < pr.from || d > pr.to) continue;
+          const seg = pr.segs.find((sg) => d >= sg.a && d <= sg.b);
+          if (!seg) break;
+          const it = accrue(seg.bal, res.rate / 100, d, d, pf.basis);
+          per[l.idx] = { balance: seg.bal, interest: it };
+          tot += it;
+          break;
+        }
+      }
+      run += tot;
+      days.push({ day: d, per, interest: tot, cumInterest: run });
+    }
+    return days;
+  }
+
+  const api = {
+    FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
+    dayNum, isoDay, ymd, nextFirst, daysInMonth, dailyLoan, portfolio, portfolioDays,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

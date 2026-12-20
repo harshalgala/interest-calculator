@@ -1,6 +1,6 @@
 # Interest & Loan Calculator
 
-A fast, free, installable web app for **compound interest**, **loans / mortgages** and **simple interest**. It is plain HTML, CSS and JavaScript with no build step and no server, so it runs on **GitHub Pages** as it is.
+A fast, free, installable web app for **compound interest**, **loans / mortgages**, **simple interest** and **daily-interest multi-loan schedules**. It is plain HTML, CSS and JavaScript with no build step and no server, so it runs on **GitHub Pages** as it is.
 
 Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`com.rkayapps.compoundinterestcalculator`). This is an independent project and is not affiliated with RK Apps.
 
@@ -27,6 +27,16 @@ Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`co
 - Multiple future rate changes (recalculate the repayment or keep it the same)
 - Upfront, monthly and yearly costs (fees, insurance, tax, maintenance)
 - Balance and interest chart, plus yearly and per-repayment amortization schedules
+
+**Daily interest · multiple loans**
+- Add any number of loans, each with its own amount, rate, term in months and start date
+- Interest is charged daily on the balance, counting the start date, and paid on the **1st of every month** for the month before (28, 29, 30 or 31 days)
+- A loan starting mid-month pays a broken-period interest first (start 14 Nov → 17 days paid on 1 Dec, then 31 days of December on 1 Jan)
+- Per loan: **interest only** (principal repaid at the end) or **principal + interest** (EMI), with both shown side by side
+- Lump-sum prepayments on any date; for EMI loans, keep the EMI and finish sooner, or keep the end date and lower the EMI
+- Loans are summed on each 1st, e.g. 1 Jan = 31 days of a November loan + 21 days of one started 11 Dec
+- Monthly, yearly and **day-by-day** schedules; charts of each month's interest/principal, the principal still owed per loan, and interest only vs principal + interest
+- Day count: Actual/365, Actual/Actual or Actual/360
 
 **Simple interest**: interest, maturity, per-year/month/day interest and a comparison with monthly compounding.
 
@@ -73,7 +83,7 @@ python3 -m http.server 8000
 The calculation engine (`js/calc.js`) has no DOM dependencies. To check it against the standard formulas:
 
 ```bash
-node tests/calc.test.js
+node --test tests/
 ```
 
 ## Project structure
@@ -81,7 +91,7 @@ node tests/calc.test.js
 ```
 index.html            App shell and all forms
 css/styles.css        Styling (light/dark, print)
-js/calc.js            Calculation engine (compound, loan, simple)
+js/calc.js            Calculation engine (compound, loan, simple, daily multi-loan)
 js/app.js             UI: inputs, charts, tables, save/share/export
 vendor/chart.umd.js   Chart.js 4.4.6 (MIT), bundled for offline use
 sw.js                 Service worker (offline support)
@@ -93,6 +103,7 @@ tests/                Engine tests (Node)
 ## How the maths works
 
 - **Compound interest** is simulated event by event. Interest accrues between events and is added to the balance at each compounding date, and always at maturity. Deposits made between compounding dates earn interest pro rata, as banks do.
+- **Daily multi-loan**: each day's interest is balance × rate ÷ 365 (or 366 / 360). The EMI is the standard formula at rate ÷ 12 over the number of months entered, starting on the 1st after any broken period; each month's interest uses the actual days and the last instalment clears the rest.
 - **Loans** use the standard amortization formula `PMT = L·i / (1 − (1+i)^−N)` with `i = rate / periods per year`. Offset balances reduce the balance that interest is charged on. The rate is solved numerically by bisection.
 
 ## Disclaimer
