@@ -80,3 +80,47 @@ test('bad input is reported, not thrown', () => {
   assert.equal(pf.errors.length, 1);
   assert.equal(pf.selected.rows[0].per.length, 1);
 });
+
+test('rate change splits the month: old rate before the date, new rate from it', () => {
+  const RC = { ...L1, rateChanges: [{ date: '2026-12-20', rate: 8.95 }] };
+  const r = C.dailyLoan(RC);
+  const jan = r.periods[1];
+  assert.equal(C.isoDay(jan.due), '2027-01-01');
+  assert.deepEqual(jan.segs.map((s) => [s.b - s.a + 1, s.rate]), [[19, 8.45], [12, 8.95]]);
+  near(jan.interest, (800000 * 0.0845 * 19) / 365 + (800000 * 0.0895 * 12) / 365);
+  near(r.periods[0].interest, (800000 * 0.0845 * 17) / 365); // 1 Dec payment untouched
+  near(r.periods[2].interest, (jan.balance * 0.0895 * 31) / 365); // all of January at 8.95%
+});
+
+test('rate change: recalculate EMI keeps the end date, keep EMI moves it', () => {
+  const RC = { ...L1, rateChanges: [{ date: '2026-12-20', rate: 8.95 }] };
+  const base = C.dailyLoan(L1);
+  const recalc = C.dailyLoan({ ...RC, rateMode: 'emi' });
+  assert.equal(recalc.endDue, base.endDue);
+  assert.ok(recalc.periods[1].emi > base.emi); // new EMI from 1 Jan
+  near(recalc.periods[1].emi, Math.round(C.pmt(800000, 8.95 / 1200, 149) * 100) / 100);
+  near(recalc.totalPrincipal, 800000);
+  const keep = C.dailyLoan({ ...RC, rateMode: 'tenure' });
+  near(keep.periods[1].emi, base.emi);
+  assert.ok(keep.endDue > base.endDue);
+  near(keep.totalPrincipal, 800000);
+  assert.equal(keep.periods.at(-1).balance, 0);
+});
+
+test('rate change before the EMIs start sets the first EMI; interest-only follows the rate', () => {
+  const pre = C.dailyLoan({ ...L1, rateChanges: [{ date: '2026-11-20', rate: 9 }] });
+  near(pre.periods[0].interest, (800000 * 0.0845 * 6) / 365 + (800000 * 0.09 * 11) / 365);
+  near(pre.firstEmi, Math.round(C.pmt(800000, 9 / 1200, 149) * 100) / 100);
+  const io = C.dailyLoan({ ...L1, mode: 'io', rateChanges: [{ date: '2027-03-01', rate: 7 }] });
+  near(io.periods.find((p) => C.isoDay(p.due) === '2027-04-01').interest, (800000 * 0.07 * 31) / 365);
+  assert.equal(C.dailyLoan({ ...L1, rateChanges: [{ date: '2026-11-14', rate: 9 }] }).ignoredRates, 1);
+});
+
+test('portfolio daily view uses each day\'s rate', () => {
+  const pf = C.portfolio({ loans: [{ ...L1, rateChanges: [{ date: '2026-12-20', rate: 8.95 }] }, L2] });
+  const dec = C.portfolioDays(pf, '2026-12');
+  assert.equal(dec[18].per[0].rate, 8.45); // 19 Dec
+  assert.equal(dec[19].per[0].rate, 8.95); // 20 Dec
+  const jan = pf.selected.rows.find((r) => C.isoDay(r.due) === '2027-01-01');
+  near(dec.at(-1).cumInterest, jan.interest);
+});

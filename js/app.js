@@ -233,9 +233,19 @@
     const row = document.createElement('div');
     row.className = 'list-row lump-row';
     row.innerHTML = `
-      <label class="field"><span class="label">Date</span><input type="date" data-k="date" value="${escapeHtml(v.date ?? '')}" /></label>
-      <label class="field"><span class="label">Amount</span><input type="number" min="0" step="any" inputmode="decimal" data-k="amount" value="${escapeHtml(v.amount ?? '')}" /></label>
+      <label class="field"><span class="label">Date</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
+      <label class="field"><span class="label">Amount</span><input type="number" min="0" step="any" inputmode="decimal" data-r="amount" value="${escapeHtml(v.amount ?? '')}" /></label>
       <button type="button" class="icon-btn remove" data-del-lump aria-label="Remove prepayment">×</button>`;
+    list.appendChild(row);
+    return row;
+  }
+  function addRateRow(list, v = {}) {
+    const row = document.createElement('div');
+    row.className = 'list-row rate-row';
+    row.innerHTML = `
+      <label class="field"><span class="label">From date</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
+      <label class="field"><span class="label">New rate % p.a.</span><input type="number" min="0" step="any" inputmode="decimal" data-r="rate" value="${escapeHtml(v.rate ?? '')}" /></label>
+      <button type="button" class="icon-btn remove" data-del-rate aria-label="Remove rate change">×</button>`;
     list.appendChild(row);
     return row;
   }
@@ -277,9 +287,23 @@
         <span class="label">Lump-sum prepayments <span class="unit">(cut the principal)</span></span>
         <div class="list" data-lumps></div>
         <button type="button" class="btn ghost small" data-add-lump>+ Add prepayment</button>
+      </div>
+      <div class="field">
+        <span class="label">Rate changes <span class="unit">(new rate charged from that date)</span></span>
+        <div class="list" data-rates></div>
+        <button type="button" class="btn ghost small" data-add-rate>+ Add rate change</button>
+      </div>
+      <div class="field" data-emi-only data-rate-only>
+        <label for="pf-rm-${id}">When the rate changes</label>
+        <select id="pf-rm-${id}" data-k="rateMode">
+          <option value="emi">Change EMI, keep end date</option>
+          <option value="tenure">Keep EMI, end date moves</option>
+        </select>
       </div>`;
     for (const k of ['name', 'amount', 'rate', 'months', 'start']) $(`[data-k="${k}"]`, el).value = v[k] ?? '';
     $(`[data-k="prepayMode"]`, el).value = v.prepayMode === 'emi' ? 'emi' : 'tenure';
+    $(`[data-k="rateMode"]`, el).value = v.rateMode === 'tenure' ? 'tenure' : 'emi';
+    for (const r of v.rateChanges || []) addRateRow($('[data-rates]', el), r);
     for (const r of $$('input[data-k="mode"]', el)) r.checked = r.value === (v.mode === 'io' ? 'io' : 'emi');
     for (const l of v.lumps || []) addLump($('[data-lumps]', el), l);
     pfLoans.appendChild(el);
@@ -292,7 +316,9 @@
       $('[data-title]', el).textContent = name || `Loan ${idx + 1}`;
       $('.loan-dot', el).style.setProperty('--dot', `var(${loanColorVar(idx, els.length)})`);
       $('[data-del-loan]', el).hidden = els.length < 2;
-      $('[data-emi-only]', el).hidden = $('input[data-k="mode"]:checked', el)?.value === 'io';
+      const io = $('input[data-k="mode"]:checked', el)?.value === 'io';
+      const hasRates = $$('.rate-row', el).length > 0;
+      for (const f of $$('[data-emi-only]', el)) f.hidden = io || (f.hasAttribute('data-rate-only') && !hasRates);
     });
   }
   function pfGather() {
@@ -300,10 +326,12 @@
       basis: $('#pf-basis').value,
       loans: $$('[data-loan]', pfLoans).map((el) => {
         const o = {};
-        for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode']) o[k] = $(`[data-k="${k}"]`, el).value;
+        for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode', 'rateMode']) o[k] = $(`[data-k="${k}"]`, el).value;
         o.mode = $('input[data-k="mode"]:checked', el)?.value || 'emi';
-        o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-k="date"]', r).value, amount: $('[data-k="amount"]', r).value }))
+        o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, amount: $('[data-r="amount"]', r).value }))
           .filter((l) => l.date || l.amount);
+        o.rateChanges = $$('.rate-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, rate: $('[data-r="rate"]', r).value }))
+          .filter((c) => c.date || c.rate);
         return o;
       }),
     };
@@ -329,6 +357,8 @@
     if (e.target.closest('[data-del-loan]')) { loan.remove(); pfRelabel(); pfChanged(); }
     else if (e.target.closest('[data-add-lump]')) { addLump($('[data-lumps]', loan)).querySelector('input').focus(); }
     else if (e.target.closest('[data-del-lump]')) { e.target.closest('.lump-row').remove(); pfChanged(); }
+    else if (e.target.closest('[data-add-rate]')) { addRateRow($('[data-rates]', loan)).querySelector('input').focus(); pfRelabel(); }
+    else if (e.target.closest('[data-del-rate]')) { e.target.closest('.rate-row').remove(); pfRelabel(); pfChanged(); }
   });
 
   /* ------------------------------ Daily · multi-loan: results ------------------------------ */
@@ -343,6 +373,9 @@
     const msgs = [...pf.errors];
     const ignored = valid.reduce((s, l) => s + l.selected.ignoredLumps, 0);
     if (ignored) msgs.push(`${ignored} prepayment${ignored > 1 ? 's fall' : ' falls'} outside the loan's dates and ${ignored > 1 ? 'were' : 'was'} ignored.`);
+    const ignoredR = valid.reduce((s, l) => s + l.selected.ignoredRates, 0);
+    if (ignoredR) msgs.push(`${ignoredR} rate change${ignoredR > 1 ? 's are' : ' is'} not after the loan's start or after it is repaid, so ${ignoredR > 1 ? 'they were' : 'it was'} ignored. Use the loan's own rate for its first day.`);
+    for (const l of valid) for (const w of l.selected.warnings) msgs.push(`${l.name}: ${w}`);
     notice.hidden = !msgs.length;
     notice.className = pf.errors.length ? 'notice error' : 'notice';
     notice.textContent = msgs.join(' ');
@@ -387,14 +420,16 @@
       const ioMonth = sel.dailyInterest * 31;
       const balloon = io.periods.at(-1)?.principal ?? 0;
       tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += io.totalInterest; tot.emiPay += em.firstEmi; tot.emi += em.totalInterest;
-      const emiSub = em.lastEmi && Math.abs(em.lastEmi - em.firstEmi) > 0.005
-        ? `then ${money(em.lastEmi)} after prepaying`
+      const chg = em.emiChanges[0];
+      const emiSub = chg
+        ? `${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (${em.emiChanges.length} changes)` : ''}`
         : firstEmiRow ? `${em.months} months from ${fmtDate(firstEmiRow.due)}` : '';
+      const rateTxt = [`${sel.rate}%`, ...sel.rateChanges.map((c) => `${c.rate}% from ${fmtDate(c.d)}`)].join(' → ');
       return `<tr class="chosen-${sel.mode}">
-        <td><span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}<span class="sub">${money(sel.amount)} · ${sel.rate}% · from ${fmtDate(sel.start)} · ${sel.months} months</span></td>
+        <td><span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}<span class="sub">${money(sel.amount)} · ${rateTxt}</span><span class="sub">from ${fmtDate(sel.start)} · ${sel.months} months</span></td>
         <td class="num">${money(sel.dailyInterest)}</td>
         <td class="num">${money(first.payment)}<span class="sub">${fmtDate(first.due)} · ${first.days} day${first.days === 1 ? '' : 's'}</span></td>
-        <td class="num col-io">${money(ioMonth)}<span class="sub">in a 31-day month</span></td>
+        <td class="num col-io">${money(ioMonth)}<span class="sub">31 days at ${sel.rate}%</span></td>
         <td class="num col-io">${money(io.totalInterest)}<span class="sub">+ ${money(balloon)} principal at the end</span></td>
         <td class="num col-emi">${money(em.firstEmi)}<span class="sub">${emiSub}</span></td>
         <td class="num col-emi">${money(em.totalInterest)}<span class="sub">ends ${fmtDate(em.endDue)}</span></td>
@@ -468,7 +503,7 @@
     monthSel.hidden = view !== 'days';
     const loanCols = (fmtFn, csvParts) => valid.flatMap((l) => [
       { key: `p${l.idx}`, label: `<span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}`, csvLabel: `${l.name} paid`, money: true, num: true, fmt: (v, row) => fmtFn(l, row) },
-      ...csvParts.map(([k, lab]) => ({ key: `${k}${l.idx}`, csvLabel: `${l.name} ${lab}`, csvOnly: true, csv: (v) => (typeof v === 'number' && k !== 'd' ? v.toFixed(2) : v ?? '') })),
+      ...csvParts.map(([k, lab]) => ({ key: `${k}${l.idx}`, csvLabel: `${l.name} ${lab}`, csvOnly: true, csv: (v) => (typeof v === 'number' && k !== 'd' && k !== 'q' ? v.toFixed(2) : v ?? '') })),
     ]);
     const anyPrepaid = S.totalPrepaid > 0;
 
@@ -479,6 +514,7 @@
           const p = r.per[l.idx];
           o[`p${l.idx}`] = p ? p.payment : 0; o[`d${l.idx}`] = p ? p.days : ''; o[`i${l.idx}`] = p ? p.interest : 0;
           o[`r${l.idx}`] = p ? p.principal : 0; o[`x${l.idx}`] = p ? p.prepaid : 0; o[`b${l.idx}`] = r.balances[l.idx];
+          o[`q${l.idx}`] = p ? [...new Set(p.segs.map((sg) => sg.rate))].join(' / ') : '';
         }
         return o;
       });
@@ -488,18 +524,22 @@
         ...loanCols((l, row) => {
           const p = row.per[l.idx];
           if (!p) return '<span class="muted">–</span>';
-          const bits = [`${p.days} d`, `int ${money(p.interest)}`];
+          const bits = [`${p.days} d`];
+          const rs = [...new Set(p.segs.map((sg) => sg.rate))];
+          if (rs.length > 1) bits.push(p.segs.map((sg) => `${sg.b - sg.a + 1} d @ ${sg.rate}%`).filter((x, j, a) => a.indexOf(x) === j).join(' + '));
+          else if (l.selected.rateChanges.length) bits.push(`@ ${rs[0]}%`);
+          bits.push(`int ${money(p.interest)}`);
           if (p.principal > 0.005) bits.push(`prin ${money(p.principal)}`);
           if (p.prepaid > 0) bits.push(`prepaid ${money(p.prepaid)}`);
           return `${money(p.payment)}<span class="sub">${bits.join(' · ')}</span>`;
-        }, [['d', 'days'], ['i', 'interest'], ['r', 'principal'], ['x', 'prepaid'], ['b', 'owed after']]),
+        }, [['d', 'days'], ['q', 'rate %'], ['i', 'interest'], ['r', 'principal'], ['x', 'prepaid'], ['b', 'owed after']]),
         { key: 'interest', label: 'Interest', money: true, num: true },
         { key: 'principal', label: 'Principal', money: true, num: true },
         anyPrepaid && { key: 'prepaid', label: 'Prepaid', money: true, num: true },
         { key: 'payment', label: 'Total due', money: true, num: true },
         { key: 'balance', label: 'Owed after', money: true, num: true },
       ].filter(Boolean), rows);
-      out(panel, 'tableNote', 'Each row is the payment due on that 1st, for the days of the month before. Under each loan: days charged, interest and principal.');
+      out(panel, 'tableNote', 'Each row is the payment due on that 1st, for the days of the month before. Under each loan: days charged (split by rate when the rate changed that month), interest and principal.');
     } else if (view === 'years') {
       const byYear = new Map();
       for (const r of S.rows) {
@@ -528,15 +568,15 @@
       const days = C.portfolioDays(pf, month).filter((d) => d.per.some(Boolean));
       const rows = days.map((d) => {
         const o = { ...d };
-        for (const l of valid) { o[`p${l.idx}`] = d.per[l.idx]?.interest ?? 0; o[`b${l.idx}`] = d.per[l.idx]?.balance ?? ''; }
+        for (const l of valid) { o[`p${l.idx}`] = d.per[l.idx]?.interest ?? 0; o[`b${l.idx}`] = d.per[l.idx]?.balance ?? ''; o[`q${l.idx}`] = d.per[l.idx]?.rate ?? ''; }
         return o;
       });
       renderTable(panel, [
         { key: 'day', label: 'Date', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
         ...loanCols((l, row) => {
           const p = row.per[l.idx];
-          return p ? `${money(p.interest)}<span class="sub">on ${money(p.balance)}</span>` : '<span class="muted">–</span>';
-        }, [['b', 'balance']]),
+          return p ? `${money(p.interest)}<span class="sub">on ${money(p.balance)} @ ${p.rate}%</span>` : '<span class="muted">–</span>';
+        }, [['b', 'balance'], ['q', 'rate %']]),
         { key: 'interest', label: 'Interest that day', money: true, num: true },
         { key: 'cumInterest', label: 'Month so far', money: true, num: true },
       ], rows);
