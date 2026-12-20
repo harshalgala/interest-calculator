@@ -86,7 +86,7 @@
     const row = document.createElement('div');
     row.className = 'list-row';
     row.innerHTML = listCols(list).map(({ k, l }) =>
-      `<label class="field"><span class="label">${l}</span><input type="number" step="any" inputmode="decimal" data-k="${k}" value="${values[k] ?? ''}" /></label>`
+      `<label class="field"><span class="label">${l}</span><input type="number" step="any" inputmode="decimal" data-k="${k}" value="${escapeHtml(values[k] ?? '')}" /></label>`
     ).join('') + '<button type="button" class="icon-btn remove" aria-label="Remove">×</button>';
     row.querySelector('.remove').addEventListener('click', () => { row.remove(); list.closest('form').dispatchEvent(new Event('input')); });
     list.appendChild(row);
@@ -766,6 +766,7 @@
       console.error(e);
     }
     store.set(`cic.last.${type}`, inp);
+    if (typeof updateDocbar === 'function') updateDocbar(type);
     updateMiniBar();
   }
 
@@ -801,8 +802,17 @@
     for (const r of $$(`input[name^="view-"]`, panel)) r.addEventListener('change', () => run(type));
 
     // Action buttons
+    $('[data-actions]', panel).insertAdjacentHTML('beforebegin', '<div class="docbar" data-docbar hidden></div>');
+    $('[data-docbar]', panel).addEventListener('click', (e) => {
+      const act = e.target.closest('[data-doc]')?.dataset.doc;
+      const doc = editing[type];
+      if (!act || !doc) return;
+      if (act === 'close') { setEditing(type, null); toast('Closed. Your inputs are unchanged.'); }
+      if (act === 'rename') renameSaved(doc.where, doc.id, doc.name, [e.target]);
+    });
     $('[data-actions]', panel).innerHTML = `
       <button type="button" class="btn" data-act="save">Save</button>
+      <button type="button" class="btn ghost" data-act="saveas" hidden>Save as new</button>
       <button type="button" class="btn ghost" data-act="link">Copy link</button>
       ${$('[data-table]', panel) ? '<button type="button" class="btn ghost" data-act="csv">Export CSV</button>' : ''}
       <button type="button" class="btn ghost" data-act="print">Print / PDF</button>
@@ -811,6 +821,7 @@
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (!act) return;
       if (act === 'save') saveCalc(type);
+      if (act === 'saveas') saveCalc(type, { asNew: true });
       if (act === 'link') copyLink(type);
       if (act === 'csv') csvFor(panel, `${type}-schedule`);
       if (act === 'print') window.print();
@@ -831,37 +842,337 @@
   for (const b of $$('[role="tab"]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
 
   /* ------------------------------ Save / share ------------------------------ */
-  function saveCalc(type) {
-    const name = prompt('Name this calculation:', `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`);
-    if (name == null) return;
-    const list = store.get('cic.saved', []);
-    list.unshift({ id: Date.now().toString(36), name: name.trim() || calcs[type].title, type, inputs: getInputs(type), summary: lastSummary[type] || '', created: Date.now() });
-    store.set('cic.saved', list);
-    toast('Saved');
+  /* ------------------------------ Saving: account & device ------------------------------ */
+  const Cloud = window.Cloud || { enabled: false, user: null, ready: true, fromLink: {}, onChange() {} };
+  const signedIn = () => Cloud.enabled && !!Cloud.user;
+  // What each calculator has open: { where: 'cloud' | 'local', id, name, saved: inputs JSON when last saved }
+  const editing = store.get('cic.editing', {});
+  let cloudItems = null; // null until loaded for the signed-in user
+  let cloudError = '';
+  let cloudLoading = false;
+  const inputsJson = (type) => JSON.stringify(getInputs(type));
+  const fmtWhen = (t) => new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const savedTabOpen = () => !$('#panel-saved').hidden;
+
+  function setEditing(type, doc) {
+    if (doc) editing[type] = doc; else delete editing[type];
+    store.set('cic.editing', editing);
+    updateDocbar(type);
   }
-  function renderSaved() {
-    const list = store.get('cic.saved', []);
-    const el = $('#savedList');
-    if (!list.length) { el.innerHTML = '<p class="empty">No saved calculations yet. Use the <b>Save</b> button on any calculator.</p>'; return; }
-    el.innerHTML = list.map((s) => `
-      <div class="saved-item" data-id="${s.id}">
+  function updateDocbar(type) {
+    const panel = document.getElementById(`panel-${type}`);
+    const bar = $('[data-docbar]', panel);
+    if (!bar) return;
+    const doc = editing[type];
+    const saveBtn = $('[data-act="save"]', panel), asNew = $('[data-act="saveas"]', panel);
+    if (!doc) { bar.hidden = true; saveBtn.textContent = 'Save'; asNew.hidden = true; return; }
+    const dirty = inputsJson(type) !== doc.saved;
+    bar.hidden = false;
+    bar.innerHTML = `
+      <div><span class="doc-state">Editing</span> <span class="doc-name">${escapeHtml(doc.name)}</span>
+        <span class="doc-state">· ${doc.where === 'cloud' ? 'in your account' : 'on this device'} ·</span>
+        <span class="doc-state${dirty ? ' dirty' : ''}">${dirty ? 'Unsaved changes' : 'All changes saved'}</span></div>
+      <div class="doc-actions">
+        <button type="button" class="btn ghost small" data-doc="rename">Rename</button>
+        <button type="button" class="btn ghost small" data-doc="close" title="Stop editing; your inputs stay as they are">Close</button>
+      </div>`;
+    saveBtn.textContent = 'Save changes';
+    asNew.hidden = false;
+  }
+  function upsertCloud(row) {
+    if (!cloudItems) return;
+    cloudItems = [row, ...cloudItems.filter((x) => x.id !== row.id)];
+  }
+  async function guarded(btns, fn) {
+    btns.forEach((b) => { b.disabled = true; });
+    try { await fn(); return true; } catch (e) { console.error(e); toast(e.message || 'Something went wrong', 4000); return false; } finally { btns.forEach((b) => { b.disabled = false; }); }
+  }
+
+  async function saveCalc(type, { asNew = false } = {}) {
+    const doc = editing[type];
+    const inputs = getInputs(type);
+    const summary = lastSummary[type] || '';
+    const btns = $$(`#panel-${type} [data-act^="save"]`);
+    if (doc && !asNew) {
+      if (doc.where === 'cloud') {
+        if (!signedIn()) { openAuth('signin', `Sign in to save your changes to “${doc.name}”.`, 'ok'); return; }
+        const ok = await guarded(btns, async () => upsertCloud(await Cloud.update(doc.id, { inputs, summary })));
+        if (!ok) return;
+      } else {
+        const list = store.get('cic.saved', []);
+        const item = list.find((x) => x.id === doc.id);
+        if (!item) { setEditing(type, null); saveCalc(type); return; } // deleted elsewhere: save as new
+        Object.assign(item, { inputs, summary, updated: Date.now() });
+        store.set('cic.saved', list);
+      }
+      setEditing(type, { ...doc, saved: JSON.stringify(inputs) });
+      toast(`Saved changes to “${doc.name}”`);
+      if (savedTabOpen()) renderSaved();
+      return;
+    }
+    const where = signedIn() ? 'cloud' : 'local';
+    const suggestion = asNew && doc ? `${doc.name} (copy)` : `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`;
+    const raw = prompt(where === 'cloud' ? 'Name this calculation (saved to your account):' : 'Name this calculation (saved in this browser):', suggestion);
+    if (raw == null) return;
+    const name = raw.trim().slice(0, 120) || calcs[type].title;
+    if (where === 'cloud') {
+      let row;
+      const ok = await guarded(btns, async () => { row = await Cloud.create({ name, type, inputs, summary }); upsertCloud(row); });
+      if (!ok) return;
+      setEditing(type, { where, id: row.id, name, uid: Cloud.user?.id, saved: JSON.stringify(inputs) });
+      toast(`Saved “${name}” to your account`);
+    } else {
+      const list = store.get('cic.saved', []);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      list.unshift({ id, name, type, inputs, summary, created: Date.now(), updated: Date.now() });
+      store.set('cic.saved', list);
+      setEditing(type, { where, id, name, saved: JSON.stringify(inputs) });
+      toast(Cloud.enabled ? `Saved “${name}” in this browser. Sign in to keep calculations in your account.` : `Saved “${name}”`, Cloud.enabled ? 3500 : 1800);
+    }
+    if (savedTabOpen()) renderSaved();
+  }
+
+  async function renameSaved(where, id, oldName, btns = []) {
+    const raw = prompt('New name:', oldName);
+    if (raw == null) return;
+    const name = raw.trim().slice(0, 120);
+    if (!name || name === oldName) return;
+    if (where === 'cloud') {
+      if (!signedIn()) { openAuth('signin', 'Sign in to rename calculations in your account.', 'ok'); return; }
+      const ok = await guarded(btns, async () => upsertCloud(await Cloud.update(id, { name })));
+      if (!ok) return;
+    } else {
+      const list = store.get('cic.saved', []);
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+      item.name = name; item.updated = Date.now();
+      store.set('cic.saved', list);
+    }
+    for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, { ...doc, name });
+    toast(`Renamed to “${name}”`);
+    if (savedTabOpen()) renderSaved();
+  }
+
+  function renderSaved() { renderCloud(); renderLocal(); }
+  function savedItemHtml(s, where) {
+    const open = Object.values(editing).some((d) => d.where === where && d.id === s.id);
+    const updated = s.updated_at || s.updated || s.created_at || s.created;
+    return `
+      <div class="saved-item" data-where="${where}" data-id="${escapeHtml(s.id)}">
         <div>
-          <p class="saved-name">${escapeHtml(s.name)}</p>
-          <p class="saved-meta"><span class="pill">${calcs[s.type]?.title || s.type}</span> ${escapeHtml(s.summary)} · ${new Date(s.created).toLocaleDateString(locale)}</p>
+          <p class="saved-name">${escapeHtml(s.name)}${open ? ' <span class="pill alt">open</span>' : ''}</p>
+          <p class="saved-meta"><span class="pill">${escapeHtml(calcs[s.type]?.title || s.type)}</span> ${escapeHtml(s.summary || '')}${updated ? ` · ${fmtWhen(updated)}` : ''}</p>
         </div>
         <div class="saved-actions">
           <button class="btn small" data-open>Open</button>
+          <button class="btn ghost small" data-rename>Rename</button>
+          ${where === 'local' && signedIn() ? '<button class="btn ghost small" data-move>Move to account</button>' : ''}
           <button class="btn ghost small" data-del>Delete</button>
         </div>
-      </div>`).join('');
+      </div>`;
   }
-  $('#savedList').addEventListener('click', (e) => {
-    const item = e.target.closest('.saved-item'); if (!item) return;
+  function renderLocal() {
     const list = store.get('cic.saved', []);
-    const s = list.find((x) => x.id === item.dataset.id); if (!s) return;
-    if (e.target.closest('[data-open]')) { applyInputs(s.type, s.inputs); run(s.type); showTab(s.type); }
-    if (e.target.closest('[data-del]') && confirm(`Delete “${s.name}”?`)) { store.set('cic.saved', list.filter((x) => x.id !== s.id)); renderSaved(); }
+    $('[data-local-intro]').textContent = signedIn()
+      ? 'Saved in this browser before you signed in. Move them to your account to open them anywhere.'
+      : 'Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.';
+    $('#savedList').innerHTML = list.length
+      ? list.map((s) => savedItemHtml(s, 'local')).join('')
+      : `<p class="empty">${signedIn() ? 'Nothing saved only on this device.' : 'No saved calculations yet. Use the <b>Save</b> button on any calculator.'}</p>`;
+  }
+  function renderCloud() {
+    const card = $('#cloudCard');
+    card.hidden = !Cloud.enabled;
+    if (!Cloud.enabled) return;
+    const intro = $('[data-cloud-intro]', card), el = $('#cloudList');
+    $('#cloudRefresh').hidden = !signedIn();
+    if (!Cloud.ready) { intro.textContent = ''; el.innerHTML = '<p class="empty">Loading…</p>'; return; }
+    if (!signedIn()) {
+      intro.textContent = 'Sign in to save calculations to your account, then open and change them on any device.';
+      el.innerHTML = '<p><button type="button" class="btn" data-signin>Sign in or create an account</button></p>';
+      return;
+    }
+    intro.textContent = `Signed in as ${Cloud.user.email}.`;
+    if (cloudItems === null) { el.innerHTML = '<p class="empty">Loading your calculations…</p>'; loadCloud(); return; }
+    if (cloudError) { el.innerHTML = `<div class="notice error">${escapeHtml(cloudError)} <button type="button" class="link" data-retry>Try again</button></div>`; return; }
+    el.innerHTML = cloudItems.length
+      ? cloudItems.map((s) => savedItemHtml(s, 'cloud')).join('')
+      : '<p class="empty">Nothing in your account yet. Use the <b>Save</b> button on any calculator.</p>';
+  }
+  async function loadCloud() {
+    if (cloudLoading || !signedIn()) return;
+    cloudLoading = true;
+    try { cloudItems = await Cloud.list(); cloudError = ''; }
+    catch (e) { cloudItems = []; cloudError = e.message || 'Could not load your calculations.'; }
+    finally { cloudLoading = false; if (savedTabOpen()) renderSaved(); }
+  }
+  $('#cloudRefresh').addEventListener('click', () => { cloudItems = null; renderCloud(); });
+
+  $('#panel-saved').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-signin]')) { openAuth('signin'); return; }
+    if (e.target.closest('[data-retry]')) { cloudItems = null; cloudError = ''; renderCloud(); return; }
+    const itemEl = e.target.closest('.saved-item');
+    if (!itemEl) return;
+    const { where, id } = itemEl.dataset;
+    const local = store.get('cic.saved', []);
+    const s = where === 'cloud' ? (cloudItems || []).find((x) => x.id === id) : local.find((x) => x.id === id);
+    if (!s || !calcs[s.type]) return;
+    const btns = $$('button', itemEl);
+
+    if (e.target.closest('[data-open]')) {
+      applyInputs(s.type, s.inputs);
+      run(s.type);
+      setEditing(s.type, { where, id: s.id, name: s.name, uid: where === 'cloud' ? Cloud.user?.id : undefined, saved: inputsJson(s.type) });
+      showTab(s.type);
+      window.scrollTo({ top: 0 });
+      toast(`Opened “${s.name}”`);
+    } else if (e.target.closest('[data-rename]')) {
+      renameSaved(where, id, s.name, btns);
+    } else if (e.target.closest('[data-move]')) {
+      let row;
+      const ok = await guarded(btns, async () => { row = await Cloud.create({ name: s.name, type: s.type, inputs: s.inputs, summary: s.summary }); upsertCloud(row); });
+      if (!ok) return;
+      store.set('cic.saved', store.get('cic.saved', []).filter((x) => x.id !== id));
+      for (const [type, doc] of Object.entries(editing)) if (doc.where === 'local' && doc.id === id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
+      toast(`Moved “${s.name}” to your account`);
+      renderSaved();
+    } else if (e.target.closest('[data-del]')) {
+      if (!confirm(`Delete “${s.name}”${where === 'cloud' ? ' from your account' : ''}? This can’t be undone.`)) return;
+      if (where === 'cloud') {
+        const ok = await guarded(btns, () => Cloud.remove(id));
+        if (!ok) return;
+        cloudItems = (cloudItems || []).filter((x) => x.id !== id);
+      } else {
+        store.set('cic.saved', local.filter((x) => x.id !== id));
+      }
+      for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, null);
+      toast('Deleted');
+      renderSaved();
+    }
   });
+
+  /* ------------------------------ Account: sign in / sign up ------------------------------ */
+  const dlg = $('#authDialog');
+  const authForm = $('#authForm');
+  const accountBtn = $('#accountBtn');
+  let authMode = 'signin';
+  let pendingEmail = '';
+  const AUTH_MODES = {
+    signin: { title: 'Sign in', intro: 'Keep calculations in your account and open them on any device.', fields: ['email', 'password'], submit: 'Sign in', links: ['signup', 'forgot'] },
+    signup: { title: 'Create an account', intro: 'Use your email and choose a password. We’ll email you a link to confirm your address.', fields: ['email', 'password', 'pwhint', 'confirm'], submit: 'Create account', links: ['signin'] },
+    forgot: { title: 'Reset your password', intro: 'Enter your email and we’ll send you a link to choose a new password.', fields: ['email'], submit: 'Send reset link', links: ['signin'] },
+    reset: { title: 'Choose a new password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
+    change: { title: 'Change password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
+    account: { title: 'Your account', intro: 'Your saved calculations are in the Saved tab.', fields: ['account'], submit: null, links: [] },
+  };
+  function authMsg(text, kind) {
+    const el = $('[data-auth-msg]', dlg);
+    el.hidden = !text;
+    el.className = `notice${kind ? ` ${kind}` : ''}`;
+    el.textContent = text || '';
+  }
+  function setAuthMode(mode, msg, kind) {
+    authMode = mode;
+    const m = AUTH_MODES[mode];
+    $('#authTitle').textContent = m.title;
+    $('[data-auth-intro]', dlg).textContent = m.intro;
+    for (const f of $$('[data-f]', dlg)) f.hidden = !m.fields.includes(f.dataset.f);
+    authForm.hidden = !m.submit;
+    $('[data-auth-submit]', dlg).textContent = m.submit || '';
+    for (const b of $$('.auth-links [data-mode]', dlg)) b.hidden = !m.links.includes(b.dataset.mode);
+    $('[data-auth-resend]', dlg).hidden = true;
+    $('#auth-pw').setAttribute('autocomplete', mode === 'signin' ? 'current-password' : 'new-password');
+    $('#auth-pw').value = ''; $('#auth-pw2').value = '';
+    $('[data-auth-email]', dlg).textContent = Cloud.user?.email || '';
+    authMsg(msg, kind);
+  }
+  function openAuth(mode, msg, kind) {
+    if (!Cloud.enabled) return;
+    setAuthMode(mode, msg, kind);
+    if (!dlg.open) dlg.showModal();
+    const first = $$('input', dlg).find((i) => !i.closest('[hidden]') && !i.value) || $$('input', dlg).find((i) => !i.closest('[hidden]'));
+    (first || $('[data-auth-close]', dlg)).focus();
+  }
+  $('[data-auth-close]', dlg).addEventListener('click', () => dlg.close());
+  for (const b of $$('[data-mode]', dlg)) b.addEventListener('click', () => openAuth(b.dataset.mode));
+  $('[data-auth-resend]', dlg).addEventListener('click', async (e) => {
+    const email = pendingEmail || $('#auth-email').value.trim();
+    if (!email) return;
+    const ok = await guarded([e.currentTarget], () => Cloud.resendConfirmation(email));
+    if (ok) authMsg(`We sent a new confirmation link to ${email}.`, 'ok');
+  });
+  $('[data-auth-signout]', dlg).addEventListener('click', async (e) => {
+    const ok = await guarded([e.currentTarget], () => Cloud.signOut());
+    if (ok) { dlg.close(); toast('Signed out'); }
+  });
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#auth-email').value.trim();
+    const pw = $('#auth-pw').value, pw2 = $('#auth-pw2').value;
+    const mode = authMode;
+    if (['signin', 'signup', 'forgot'].includes(mode) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authMsg('Enter a valid email address.', 'error');
+    if (mode !== 'forgot') {
+      if (!pw) return authMsg('Enter your password.', 'error');
+      if (mode !== 'signin' && pw.length < 8) return authMsg('Use at least 8 characters for your password.', 'error');
+      if (mode !== 'signin' && pw !== pw2) return authMsg('The two passwords don’t match.', 'error');
+    }
+    const btn = $('[data-auth-submit]', dlg);
+    btn.disabled = true;
+    try {
+      if (mode === 'signin') {
+        await Cloud.signIn(email, pw);
+        dlg.close(); toast('Signed in');
+      } else if (mode === 'signup') {
+        const r = await Cloud.signUp(email, pw);
+        if (r.signedIn) { dlg.close(); toast('Account created. You’re signed in.'); }
+        else {
+          pendingEmail = email;
+          setAuthMode('signin', `Almost done: we sent a confirmation link to ${email}. Open it to activate your account, then sign in here.`, 'ok');
+          $('#auth-email').value = email;
+          $('[data-auth-resend]', dlg).hidden = false;
+        }
+      } else if (mode === 'forgot') {
+        await Cloud.sendPasswordReset(email);
+        setAuthMode('signin', `If there’s an account for ${email}, a password reset link is on its way.`, 'ok');
+        $('#auth-email').value = email;
+      } else {
+        await Cloud.setPassword(pw);
+        dlg.close(); toast('Password updated');
+      }
+    } catch (err) {
+      authMsg(err.message, 'error');
+      if (/confirm your email/i.test(err.message)) { pendingEmail = email; $('[data-auth-resend]', dlg).hidden = false; }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function updateAccountBtn() {
+    accountBtn.hidden = !Cloud.enabled;
+    const u = Cloud.user;
+    accountBtn.classList.toggle('signed-in', !!u);
+    accountBtn.textContent = u ? u.email : 'Sign in';
+    accountBtn.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+  }
+  accountBtn.addEventListener('click', () => openAuth(signedIn() ? 'account' : 'signin'));
+
+  let lastUserId = null;
+  let welcomed = false;
+  Cloud.onChange((event, user) => {
+    const uid = user?.id ?? null;
+    if (uid !== lastUserId) {
+      cloudItems = null; cloudError = '';
+      // Calculations opened from another account (or after signing out) can't be saved back.
+      for (const [type, doc] of Object.entries(editing)) if (doc.where === 'cloud' && (!uid || (doc.uid && doc.uid !== uid))) setEditing(type, null);
+      lastUserId = uid;
+    }
+    updateAccountBtn();
+    if (event === 'PASSWORD_RECOVERY') openAuth('reset');
+    else if (event === 'SIGNED_IN' && user && Cloud.fromLink.type === 'signup' && !welcomed) { welcomed = true; toast('Email confirmed. You’re signed in.', 3500); }
+    if (savedTabOpen()) renderSaved();
+  });
+  updateAccountBtn();
+  if (Cloud.fromLink.error) openAuth('signin', `That link didn’t work (${Cloud.fromLink.error}). Links expire after a while; request a new one below.`, 'error');
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   async function copyLink(type) {
@@ -873,9 +1184,9 @@
   }
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms = 1800) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   /* ------------------------------ Init ------------------------------ */

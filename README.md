@@ -43,11 +43,12 @@ Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`co
 
 **Everywhere**
 - Results update as you type
+- **Optional accounts**: sign in with email + password (email confirmed) to save named calculations to your account, then open, change and re-save them on any device
 - Save calculations in the browser, and share them with a link that holds all the inputs
 - CSV export and print / save-as-PDF report
 - 14 currencies, light/dark theme, mobile-friendly layout
 - Installable PWA that works offline
-- No tracking, no ads, no network calls (Chart.js is bundled in `vendor/`)
+- No tracking, no ads. Without accounts set up there are no network calls at all (Chart.js and supabase-js are bundled in `vendor/`)
 
 ## Host it on GitHub Pages
 
@@ -69,6 +70,19 @@ Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`co
 **Custom domain (optional):** in **Settings → Pages**, enter your domain and add the DNS record GitHub shows you.
 
 **Updating:** after changing any file, bump `VERSION` in `sw.js` (e.g. `'v2'`) so installed copies pick up the update.
+
+## Accounts & cloud saving (optional)
+
+Accounts use [Supabase](https://supabase.com) (open source: Postgres + Auth). The site stays static; the browser talks to Supabase directly, and Postgres row-level security makes sure each user can only read and change their own calculations. Until you fill in `js/config.js`, the app runs without accounts and saves in the browser only.
+
+1. **Create a project** at [supabase.com](https://supabase.com) (the free tier is enough), or [self-host Supabase](https://supabase.com/docs/guides/self-hosting).
+2. **Create the table**: open **SQL Editor → New query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**.
+3. **Email sign-in**: in **Authentication → Sign In / Providers → Email**, keep **Email** enabled and **Confirm email** on, and set the minimum password length to **8**.
+4. **Links in emails**: in **Authentication → URL Configuration**, set **Site URL** to your site, e.g. `https://<your-username>.github.io/interest-calculator/`, and add it under **Redirect URLs** (add `http://localhost:8000/**` too for local testing).
+5. **Sending email**: Supabase's built-in mailer is for testing only. It sends a handful of emails per hour, and only to your project team's addresses. For real users, set up your own SMTP provider (e.g. Resend, Brevo, Amazon SES, Postmark) in **Authentication → Emails → SMTP Settings**.
+6. **Connect the site**: from **Project Settings → API Keys**, copy the **Project URL** and the **anon / publishable** key into `js/config.js`, then commit and push. Never use the `service_role` / secret key here.
+
+What users get: a **Sign in** button (top right) to create an account (email + password, confirmed by an emailed link), sign in, reset a forgotten password, change it, and sign out. **Save** asks for a name and saves to the account. Opening a saved calculation from **Saved** shows an “Editing …” bar: **Save changes** updates it, **Save as new** keeps a copy, and **Rename**/**Delete** are in the list. Calculations saved in the browser before signing in can be moved into the account.
 
 ## Run locally
 
@@ -93,7 +107,11 @@ node --test tests/
 index.html            App shell and all forms
 css/styles.css        Styling (light/dark, print)
 js/calc.js            Calculation engine (compound, loan, simple, daily multi-loan)
-js/app.js             UI: inputs, charts, tables, save/share/export
+js/app.js             UI: inputs, charts, tables, save/share/export, accounts
+js/cloud.js           Accounts & saved calculations (Supabase)
+js/config.js          Supabase URL + anon key (blank = no accounts)
+supabase/schema.sql   Database table + row-level security policies
+vendor/supabase.js    supabase-js 2.120.1 (MIT), bundled
 vendor/chart.umd.js   Chart.js 4.4.6 (MIT), bundled for offline use
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest

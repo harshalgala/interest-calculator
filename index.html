@@ -25,6 +25,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button id="accountBtn" class="btn ghost small account-btn" type="button" hidden>Sign in</button>
       <label class="currency">
         <span class="sr-only">Currency</span>
         <select id="currency" aria-label="Currency"></select>
@@ -412,9 +413,17 @@
 
     <!-- ================= SAVED ================= -->
     <section class="panel" id="panel-saved" role="tabpanel" hidden>
+      <div class="card" id="cloudCard" hidden>
+        <div class="card-head">
+          <h2>In your account</h2>
+          <button type="button" class="btn ghost small" id="cloudRefresh" hidden>Refresh</button>
+        </div>
+        <p class="muted" data-cloud-intro></p>
+        <div id="cloudList" class="saved-list"></div>
+      </div>
       <div class="card">
-        <h2>Saved calculations</h2>
-        <p class="muted">Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.</p>
+        <h2>On this device</h2>
+        <p class="muted" data-local-intro>Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.</p>
         <div id="savedList" class="saved-list"></div>
       </div>
     </section>
@@ -467,7 +476,9 @@
         <h3>Tips</h3>
         <ul>
           <li>Results update as you type.</li>
-          <li><b>Save</b> stores a calculation in this browser. <b>Copy link</b> puts every input into a URL you can bookmark or share.</li>
+          <li><b>Save</b> asks for a name and stores the calculation: in your account when you are signed in, otherwise in this browser. Open it later from <b>Saved</b>, change it, and press <b>Save changes</b> to update it, or <b>Save as new</b> to keep both.</li>
+          <li><b>Sign in</b> (top right) with your email and a password to keep calculations in your account and open them on any device. New accounts confirm their email address first.</li>
+          <li><b>Copy link</b> puts every input into a URL you can bookmark or share.</li>
           <li><b>Print / PDF</b> prints a clean report; choose “Save as PDF” in the print dialog.</li>
           <li>Install it as an app from your browser menu (“Install app” or “Add to Home screen”). It works offline.</li>
         </ul>
@@ -478,7 +489,7 @@
   </main>
 
   <footer class="footer">
-    <p>Estimates only — not financial advice. Runs entirely in your browser; nothing is sent anywhere.</p>
+    <p>Estimates only — not financial advice. Calculations stay in your browser unless you sign in and save them to your account.</p>
   </footer>
 
   <button id="miniBar" class="mini-bar" type="button" hidden aria-label="Jump to results">
@@ -489,8 +500,47 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="authDialog" class="dialog" aria-labelledby="authTitle">
+    <button type="button" class="icon-btn dialog-x" data-auth-close aria-label="Close">×</button>
+    <h2 id="authTitle">Sign in</h2>
+    <p class="muted" data-auth-intro></p>
+    <div class="notice" data-auth-msg role="alert" hidden></div>
+    <form id="authForm" class="auth-form" novalidate>
+      <div class="field" data-f="email">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="username" inputmode="email" required />
+      </div>
+      <div class="field" data-f="password">
+        <label for="auth-pw">Password</label>
+        <input id="auth-pw" name="password" type="password" autocomplete="current-password" minlength="8" required />
+        <small data-f="pwhint">At least 8 characters.</small>
+      </div>
+      <div class="field" data-f="confirm">
+        <label for="auth-pw2">Confirm password</label>
+        <input id="auth-pw2" name="confirm" type="password" autocomplete="new-password" minlength="8" />
+      </div>
+      <button class="btn" type="submit" data-auth-submit>Sign in</button>
+    </form>
+    <div class="auth-account" data-f="account">
+      <p>Signed in as <b data-auth-email></b></p>
+      <div class="auth-row">
+        <button type="button" class="btn ghost" data-mode="change">Change password</button>
+        <button type="button" class="btn" data-auth-signout>Sign out</button>
+      </div>
+    </div>
+    <div class="auth-links">
+      <button type="button" class="link" data-mode="signup">New here? Create an account</button>
+      <button type="button" class="link" data-mode="forgot">Forgot password?</button>
+      <button type="button" class="link" data-mode="signin">Back to sign in</button>
+      <button type="button" class="link" data-auth-resend hidden>Resend confirmation email</button>
+    </div>
+  </dialog>
+
   <script src="vendor/chart.umd.js" defer></script>
   <script src="js/calc.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/cloud.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
