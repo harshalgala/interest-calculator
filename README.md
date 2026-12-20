@@ -1,134 +1,64 @@
 # Interest & Loan Calculator
 
-A fast, free, installable web app for **compound interest**, **loans / mortgages**, **simple interest** and **daily-interest multi-loan schedules**. It is plain HTML, CSS and JavaScript with no build step and no server, so it runs on **GitHub Pages** as it is.
+[![Deploy](https://github.com/harshalgala/interest-calculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/harshalgala/interest-calculator/actions/workflows/deploy.yml)
+![Works offline](https://img.shields.io/badge/PWA-works%20offline-1f9e7a)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-Inspired by the feature set of the Android app *Loan Calculator* by RK Apps (`com.rkayapps.compoundinterestcalculator`). This is an independent project and is not affiliated with RK Apps.
+**Savings, loans and EMIs, worked out to the day.**
+
+Add all your loans and see exactly what is due on the 1st of each month. Compare interest-only with EMI, and plan for prepayments and rate changes. Your calculations can be saved to a free account and opened on any device.
+
+### ▶ [Open the calculator](https://harshalgala.github.io/interest-calculator/)
+
+![My loans: two loans added up, with the payment due on 1 Jan](docs/screenshots/my-loans.png)
 
 ## Features
 
-**Compound interest**
-- Initial amount plus recurring deposits **or withdrawals** (negative amounts)
-- Positive or negative interest rates (profit or loss)
-- Compound or simple interest
-- Compounding: daily, weekly, fortnightly, monthly, bi-monthly, quarterly, thrice-yearly, half-yearly, yearly or continuous
-- Deposits at any of those frequencies, at the start or end of each period
-- Recurring amounts that rise or fall every year by a % or a fixed amount
-- Contributions limited to part of the term (e.g. deposit for 10 years, then let it grow)
-- One-off lump-sum deposits and withdrawals at any point
-- Future value, deposits, withdrawals, total interest and effective annual rate
-- Stacked growth chart, plus yearly and monthly schedules
+- **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date.
+- **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
+- **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
+- **Simple interest:** a quick P × R × T, compared with compounding.
+- **Saved:** named calculations in your account that you can open, change and save again.
+- **Guide:** short help in **English, ગુજરાતી and हिन्दी**.
 
-**Loan / mortgage**
-- Solve for **repayment, loan amount, interest rate or term**
-- Weekly, fortnightly or monthly repayments
-- Extra repayments, showing interest saved and time saved
-- Offset account
-- Interest-only period / repayment holiday
-- Multiple future rate changes (recalculate the repayment or keep it the same)
-- Upfront, monthly and yearly costs (fees, insurance, tax, maintenance)
-- Balance and interest chart, plus yearly and per-repayment amortization schedules
+Every tab has charts, schedules, CSV export, print to PDF and share-by-link. You can choose from 14 currencies (₹ uses lakh and crore). It has light and dark themes, works on phones and can be installed as an app.
 
-**Daily interest · multiple loans**
-- Add any number of loans, each with its own amount, rate, term in months and start date
-- Interest is charged daily on the balance, counting the start date, and paid on the **1st of every month** for the month before (28, 29, 30 or 31 days)
-- A loan starting mid-month pays a broken-period interest first (start 14 Nov → 17 days paid on 1 Dec, then 31 days of December on 1 Jan)
-- Per loan: **interest only** (principal repaid at the end) or **principal + interest** (EMI), with both shown side by side
-- Lump-sum prepayments on any date; for EMI loans, keep the EMI and finish sooner, or keep the end date and lower the EMI
-- Rate changes from any date: days before it use the old rate, days from it the new one (e.g. 19 days at 8.45% + 12 days at 8.95% for a change on 20 Dec); for EMI loans, recalculate the EMI (same end date) or keep it (end date moves)
-- Loans are summed on each 1st, e.g. 1 Jan = 31 days of a November loan + 21 days of one started 11 Dec
-- Monthly, yearly and **day-by-day** schedules; charts of each month's interest/principal, the principal still owed per loan, and interest only vs principal + interest
-- Day count: Actual/365, Actual/Actual or Actual/360
+## How a month is worked out
 
-**Simple interest**: interest, maturity, per-year/month/day interest and a comparison with monthly compounding.
+Interest is charged **every day** on what you owe, **counting the start date**. It is paid on the **1st** for the month before. A rate change applies **from its date**, so that month is split between the old and new rates.
 
-**Everywhere**
-- Results update as you type
-- **Optional accounts**: sign in with email + password (email confirmed) to save named calculations to your account, then open, change and re-save them on any device
-- Save calculations in the browser, and share them with a link that holds all the inputs
-- CSV export and print / save-as-PDF report
-- 14 currencies, light/dark theme, mobile-friendly layout
-- Installable PWA that works offline
-- No tracking, no ads. Without accounts set up there are no network calls at all (Chart.js and supabase-js are bundled in `vendor/`)
+Here is an example. A ₹8,00,000 home loan at 8.45% starts on 14 Nov, and its rate rises to 8.95% on 20 Dec. A ₹14,00,000 top-up at 8.55% starts on 11 Dec. Both are on EMIs for 149 months.
 
-## Host it on GitHub Pages
+| Due | Home loan | Top-up loan | **Total** |
+|---|---|---|---|
+| 1 Dec | 17 days of interest | not started | **₹3,148.49** |
+| 1 Jan | 19 days at 8.45% and 12 days at 8.95%, plus principal | 21 days of interest | **₹15,798.89** |
+| 1 Feb | EMI | first EMI | **₹24,192.32** |
 
-1. Create a new **public** repository on GitHub, e.g. `interest-calculator`.
-2. Upload every file in this folder to the repository root, keeping the folders (`css/`, `js/`, `vendor/`, `icons/`, `tests/`). You can drag and drop them on the repo page under **Add file → Upload files**, or use git:
-   ```bash
-   cd interest-calculator
-   git init
-   git add .
-   git commit -m "Interest & loan calculator"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/interest-calculator.git
-   git push -u origin main
-   ```
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Source: Deploy from a branch**, set the branch to **main** and the folder to **/ (root)**, then press **Save**.
-5. After a minute or two, the site is live at `https://<your-username>.github.io/interest-calculator/`.
+| Interest only or EMI, side by side | What you pay each month |
+|---|---|
+| ![Comparison of interest only and EMI](docs/screenshots/compare.png) | ![Interest and principal in each payment](docs/screenshots/charts.png) |
 
-**Custom domain (optional):** in **Settings → Pages**, enter your domain and add the DNS record GitHub shows you.
+## Guest or signed in
 
-**Updating:** after changing any file, bump `VERSION` in `sw.js` (e.g. `'v2'`) so installed copies pick up the update.
+Everything works without an account. A guest's saves are **temporary**: they disappear when the tab is closed, and the app says so clearly before saving. With a free account (email and password, confirmed by email), your saves are kept and available on any device. Any temporary saves move into the account when you sign in.
 
-## Accounts & cloud saving (optional)
+| Saving as a guest | Your saved calculations |
+|---|---|
+| ![Guest save warning](docs/screenshots/guest-save.png) | ![Saved calculations in an account](docs/screenshots/saved.png) |
 
-Accounts use [Supabase](https://supabase.com) (open source: Postgres + Auth). The site stays static; the browser talks to Supabase directly, and Postgres row-level security makes sure each user can only read and change their own calculations. Until you fill in `js/config.js`, the app runs without accounts and saves in the browser only.
+| Guide in Gujarati | Day-by-day view | On a phone |
+|---|---|---|
+| ![Guide in Gujarati](docs/screenshots/guide-gujarati.png) | ![Daily interest with the rate change](docs/screenshots/daily-view.png) | ![My loans on a phone](docs/screenshots/mobile.png) |
 
-1. **Create a project** at [supabase.com](https://supabase.com) (the free tier is enough), or [self-host Supabase](https://supabase.com/docs/guides/self-hosting).
-2. **Create the table**: open **SQL Editor → New query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**.
-3. **Email sign-in**: in **Authentication → Sign In / Providers → Email**, keep **Email** enabled and **Confirm email** on, and set the minimum password length to **8**.
-4. **Links in emails**: in **Authentication → URL Configuration**, set **Site URL** to your site, e.g. `https://<your-username>.github.io/interest-calculator/`, and add it under **Redirect URLs** (add `http://localhost:8000/**` too for local testing).
-5. **Sending email**: Supabase's built-in mailer is for testing only. It sends a handful of emails per hour, and only to your project team's addresses. For real users, set up your own SMTP provider (e.g. Resend, Brevo, Amazon SES, Postmark) in **Authentication → Emails → SMTP Settings**.
-6. **Connect the site**: from **Project Settings → API Keys**, copy the **Project URL** and the **anon / publishable** key into `js/config.js`, then commit and push. Never use the `service_role` / secret key here.
+## For developers
 
-What users get: a **Sign in** button (top right) to create an account (email + password, confirmed by an emailed link), sign in, reset a forgotten password, change it, and sign out. **Save** asks for a name and saves to the account. Opening a saved calculation from **Saved** shows an “Editing …” bar: **Save changes** updates it, **Save as new** keeps a copy, and **Rename**/**Delete** are in the list. Calculations saved in the browser before signing in can be moved into the account.
-
-## Run locally
-
-Open `index.html` directly in a browser, or serve the folder:
-
-```bash
-python3 -m http.server 8000
-# then visit http://localhost:8000
-```
-
-## Tests
-
-The calculation engine (`js/calc.js`) has no DOM dependencies. To check it against the standard formulas:
-
-```bash
-node --test tests/
-```
-
-## Project structure
-
-```
-index.html            App shell and all forms
-css/styles.css        Styling (light/dark, print)
-js/calc.js            Calculation engine (compound, loan, simple, daily multi-loan)
-js/app.js             UI: inputs, charts, tables, save/share/export, accounts
-js/cloud.js           Accounts & saved calculations (Supabase)
-js/config.js          Supabase URL + anon key (blank = no accounts)
-supabase/schema.sql   Database table + row-level security policies
-vendor/supabase.js    supabase-js 2.120.1 (MIT), bundled
-vendor/chart.umd.js   Chart.js 4.4.6 (MIT), bundled for offline use
-sw.js                 Service worker (offline support)
-manifest.webmanifest  PWA manifest
-icons/                App icons
-tests/                Engine tests (Node)
-```
-
-## How the maths works
-
-- **Compound interest** is simulated event by event. Interest accrues between events and is added to the balance at each compounding date, and always at maturity. Deposits made between compounding dates earn interest pro rata, as banks do.
-- **Daily multi-loan**: each day's interest is balance × rate ÷ 365 (or 366 / 360). The EMI is the standard formula at rate ÷ 12 over the number of months entered, starting on the 1st after any broken period; each month's interest uses the actual days and the last instalment clears the rest.
-- **Loans** use the standard amortization formula `PMT = L·i / (1 − (1+i)^−N)` with `i = rate / periods per year`. Offset balances reduce the balance that interest is charged on. The rate is solved numerically by bisection.
+Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths, running it locally and setting up accounts are covered in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Disclaimer
 
-Results are estimates for guidance only and are not financial advice. Lenders may calculate interest differently (daily interest, rounding, fees).
+Estimates for guidance only, not financial advice. Banks may round or count days differently, so check figures with your lender.
 
 ## License
 
-MIT. Chart.js is © Chart.js Contributors under the MIT license (`vendor/chart.js-LICENSE.md`).
+MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `vendor/`). Inspired by the feature set of the Android app *Loan Calculator* by RK Apps. This is an independent project, not affiliated with RK Apps.

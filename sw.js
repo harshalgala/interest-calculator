@@ -1,7 +1,7 @@
 // Offline cache. Bump VERSION whenever you change any file so users get the update.
-const VERSION = 'v6';
+const VERSION = 'v8';
 const ASSETS = [
-  './', 'index.html', 'css/styles.css', 'js/calc.js', 'js/config.js', 'js/cloud.js', 'js/app.js',
+  './', 'index.html', 'css/styles.css', 'js/calc.js', 'js/guide.js', 'js/config.js', 'js/cloud.js', 'js/app.js',
   'vendor/chart.umd.js', 'vendor/supabase.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

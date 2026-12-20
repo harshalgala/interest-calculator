@@ -20,8 +20,8 @@
     <div class="brand">
       <img src="icons/icon.svg" alt="" width="32" height="32" />
       <div>
-        <h1>Interest &amp; Loan Calculator</h1>
-        <p class="tagline">Compound interest · Loans · Simple interest · Daily multi-loan</p>
+        <h1><span class="long">Interest &amp; </span>Loan Calculator</h1>
+        <p class="tagline">Savings, loans and EMIs, worked out to the day</p>
       </div>
     </div>
     <div class="top-actions">
@@ -35,23 +35,32 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Calculators">
-    <button role="tab" data-tab="compound" aria-selected="true">Compound</button>
-    <button role="tab" data-tab="loan" aria-selected="false">Loan</button>
-    <button role="tab" data-tab="simple" aria-selected="false">Simple</button>
-    <button role="tab" data-tab="portfolio" aria-selected="false">Daily · Multi-loan</button>
+    <button role="tab" data-tab="portfolio" aria-selected="false">My loans</button>
+    <button role="tab" data-tab="loan" aria-selected="false">Loan / EMI</button>
+    <button role="tab" data-tab="compound" aria-selected="true">Savings</button>
+    <button role="tab" data-tab="simple" aria-selected="false">Simple interest</button>
     <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
     <button role="tab" data-tab="guide" aria-selected="false">Guide</button>
   </nav>
+
+  <div id="guestBar" class="guest-bar" role="status" hidden>
+    <span class="guest-text"><b>👤 Guest mode.</b> Anything you save lasts only until you close this tab. Create a free account to keep it.</span>
+    <span class="guest-actions">
+      <button type="button" class="btn small" data-guest="signup">Create free account</button>
+      <button type="button" class="link" data-guest="signin">Sign in</button>
+    </span>
+  </div>
 
   <main>
     <!-- ================= COMPOUND ================= -->
     <section class="panel" id="panel-compound" role="tabpanel" data-calc="compound">
       <form class="card form" id="form-compound" autocomplete="off" novalidate>
-        <h2>Compound interest</h2>
+        <h2>Savings growth</h2>
+        <p class="form-intro">How much your money grows with compound interest, regular deposits or withdrawals.</p>
 
         <div class="field">
           <label for="ci-initial">Initial amount</label>
-          <input id="ci-initial" name="initial" type="number" step="any" inputmode="decimal" value="10000" />
+          <input id="ci-initial" name="initial" type="number" step="any" inputmode="decimal" value="10000" data-echo />
         </div>
 
         <div class="field">
@@ -170,7 +179,8 @@
     <!-- ================= LOAN ================= -->
     <section class="panel" id="panel-loan" role="tabpanel" data-calc="loan" hidden>
       <form class="card form" id="form-loan" autocomplete="off" novalidate>
-        <h2>Loan / mortgage</h2>
+        <h2>Loan / EMI</h2>
+        <p class="form-intro">Work out the EMI, how much you can borrow, the rate or the term, from the other three.</p>
 
         <div class="field">
           <label for="ln-solve">Calculate</label>
@@ -184,7 +194,7 @@
 
         <div class="field" data-solve="amount">
           <label for="ln-amount">Loan amount</label>
-          <input id="ln-amount" name="amount" type="number" min="0" step="any" inputmode="decimal" value="400000" />
+          <input id="ln-amount" name="amount" type="number" min="0" step="any" inputmode="decimal" value="400000" data-echo />
         </div>
         <div class="field" data-solve="rate">
           <label for="ln-rate">Interest rate <span class="unit">% p.a.</span></label>
@@ -296,9 +306,10 @@
     <section class="panel" id="panel-simple" role="tabpanel" data-calc="simple" hidden>
       <form class="card form" id="form-simple" autocomplete="off" novalidate>
         <h2>Simple interest</h2>
+        <p class="form-intro">Interest on the principal only, never on earlier interest.</p>
         <div class="field">
           <label for="si-p">Principal</label>
-          <input id="si-p" name="principal" type="number" step="any" inputmode="decimal" value="10000" />
+          <input id="si-p" name="principal" type="number" step="any" inputmode="decimal" value="10000" data-echo />
         </div>
         <div class="field">
           <label for="si-r">Annual interest rate <span class="unit">%</span></label>
@@ -339,17 +350,20 @@
     <!-- ================= DAILY · MULTI-LOAN ================= -->
     <section class="panel" id="panel-portfolio" role="tabpanel" data-calc="portfolio" hidden>
       <form class="card form" id="form-portfolio" autocomplete="off" novalidate>
-        <h2>Daily interest · multiple loans</h2>
-        <p class="form-note">Interest is charged every day on what you owe, counting the start date, and paid on the <b>1st of each month</b> for the month before. Add as many loans as you like; the results add them up month by month.</p>
-
-        <div class="field">
-          <label for="pf-basis">Day count</label>
-          <select id="pf-basis" name="basis"></select>
-          <small>Actual / 365 is what most banks use.</small>
-        </div>
+        <h2>My loans</h2>
+        <p class="form-intro">Interest charged every day, paid on the <b>1st of each month</b>. Add all your loans to see what you pay each month.</p>
 
         <div class="loans" id="pf-loans"></div>
-        <button type="button" class="btn ghost" id="pf-add">+ Add loan</button>
+        <button type="button" class="btn ghost" id="pf-add">+ Add another loan</button>
+
+        <details class="advanced">
+          <summary>Day count</summary>
+          <div class="field">
+            <label for="pf-basis">Days in a year</label>
+            <select id="pf-basis" name="basis"></select>
+            <small>Actual / 365 is what most banks use.</small>
+          </div>
+        </details>
       </form>
 
       <div class="results">
@@ -362,9 +376,9 @@
         <div class="stats" data-stats></div>
 
         <div class="card table-card">
-          <div class="card-head"><h3>Interest only vs principal + interest</h3></div>
-          <p class="card-note">Both options for every loan, with the prepayments you entered. The schedule and charts below follow the option you picked for each loan.</p>
-          <div class="table-wrap"><table data-compare></table></div>
+          <div class="card-head"><h3>Interest only or EMI?</h3></div>
+          <p class="card-note">Both ways of paying, for each loan. The highlighted one is what you picked; the schedule and charts use it.</p>
+          <div class="cmp-grid" data-compare></div>
         </div>
 
         <div class="card chart-card">
@@ -421,7 +435,12 @@
         <p class="muted" data-cloud-intro></p>
         <div id="cloudList" class="saved-list"></div>
       </div>
-      <div class="card">
+      <div class="card temp-card" id="tabCard" hidden>
+        <h2>This tab only <span class="pill warn">temporary</span></h2>
+        <p class="muted">Saved as a guest. These disappear when you close this tab or window. Sign in or create a free account and they move into your account automatically.</p>
+        <div id="tabList" class="saved-list"></div>
+      </div>
+      <div class="card" id="deviceCard">
         <h2>On this device</h2>
         <p class="muted" data-local-intro>Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.</p>
         <div id="savedList" class="saved-list"></div>
@@ -430,60 +449,16 @@
 
     <!-- ================= GUIDE ================= -->
     <section class="panel" id="panel-guide" role="tabpanel" hidden>
-      <article class="card guide">
-        <h2>User guide</h2>
-
-        <h3>Compound interest</h3>
-        <ul>
-          <li><b>Initial amount</b>: what you start with. Use a negative amount for a starting debt.</li>
-          <li><b>Rate</b>: annual nominal rate. Negative rates model losses.</li>
-          <li><b>Compounding frequency</b>: how often earned interest is added to the balance, from daily to yearly, or continuously. Interest accrues between compounding dates and is always credited at maturity.</li>
-          <li><b>Simple</b> interest type: interest is paid on deposits only and never on earlier interest. The frequency then sets how often interest is credited.</li>
-          <li><b>Regular deposits / withdrawals</b>: a recurring amount at any frequency, at the start or end of each period. Enter a negative number for regular withdrawals.</li>
-          <li><b>Change each year</b>: raise or lower the recurring amount every year by a percentage (e.g. 3% to follow pay rises) or a fixed amount.</li>
-          <li><b>Start / stop after year</b>: limit contributions to part of the term, e.g. deposit for 10 years and then let it grow.</li>
-          <li><b>Lump sums</b>: one-off deposits or withdrawals at any point, e.g. year 2.5 = 2 years 6 months in.</li>
-        </ul>
-
-        <h3>Loan</h3>
-        <ul>
-          <li><b>Calculate</b>: choose the unknown. Repayment, loan amount, rate or term is solved from the other three.</li>
-          <li><b>Extra repayments</b>: added to every scheduled repayment. The results show the interest and time saved compared with the same loan without extras or offset.</li>
-          <li><b>Offset account</b>: a savings balance that reduces the balance interest is charged on. Your repayment stays the same, so the loan is repaid sooner.</li>
-          <li><b>Interest-only period</b>: repayments cover interest only for the first years (also useful for a repayment holiday). Principal and interest repayments then repay the loan over the rest of the term.</li>
-          <li><b>Rate changes</b>: set a new rate from a given year. Choose whether the repayment is recalculated or kept the same, which changes the term.</li>
-          <li><b>Fees &amp; costs</b>: upfront, monthly and yearly costs added to the total cost of the loan.</li>
-        </ul>
-
-        <h3>Daily interest · multiple loans</h3>
-        <ul>
-          <li><b>How interest is charged</b>: every day, on the amount still owed, counting the start date. Each loan is paid on the <b>1st of the month</b> for the days of the month before, so a 31-day month costs more than a 28-day one.</li>
-          <li><b>First payment</b>: if a loan starts on any day but the 1st, the first payment on the next 1st is interest for those days only. A loan starting 14 Nov pays 17 days of interest on 1 Dec, then a full month (31 days of December) on 1 Jan.</li>
-          <li><b>Interest only</b>: you pay just the interest each month and repay the whole principal with the last payment.</li>
-          <li><b>Principal + interest (EMI)</b>: a fixed monthly instalment for the number of months you enter, starting after the first broken-period payment. The EMI uses the standard formula at rate ÷ 12; each month's interest is on the actual days, and the last instalment clears what is left.</li>
-          <li><b>Lump-sum prepayments</b>: an extra payment on any date cuts the principal from that day. For EMI loans choose whether to keep the EMI and finish sooner, or keep the end date and pay a lower EMI.</li>
-          <li><b>Rate changes</b>: add the date a new rate takes effect. Interest is charged at the old rate up to the day before and at the new rate from that date, so 8.45% changing to 8.95% on 20 Dec charges 19 days at 8.45% and 12 days at 8.95% in the 1 Jan payment. For EMI loans choose whether the EMI is recalculated from the next instalment (same end date) or kept the same (the end date moves).</li>
-          <li><b>Several loans</b>: every loan is paid on the same 1st, so the schedule adds them up. A loan that starts 11 Dec adds 21 days of interest to the 1 Jan payment, next to the full December of an earlier loan.</li>
-          <li><b>Daily view</b>: pick a month to see each day's interest for every loan. The days add up to the payment due on the next 1st.</li>
-        </ul>
-
-        <h3>Formulas</h3>
-        <p class="formula">Compound: A = P (1 + r/n)<sup>nt</sup> &nbsp;·&nbsp; Continuous: A = P e<sup>rt</sup></p>
-        <p class="formula">Loan repayment: PMT = L · i / (1 − (1 + i)<sup>−N</sup>)</p>
-        <p class="formula">Simple: I = P · r · t</p>
-        <p class="formula">Daily: interest for a day = balance × rate ÷ 365 (or 366 / 360, as chosen)</p>
-
-        <h3>Tips</h3>
-        <ul>
-          <li>Results update as you type.</li>
-          <li><b>Save</b> asks for a name and stores the calculation: in your account when you are signed in, otherwise in this browser. Open it later from <b>Saved</b>, change it, and press <b>Save changes</b> to update it, or <b>Save as new</b> to keep both.</li>
-          <li><b>Sign in</b> (top right) with your email and a password to keep calculations in your account and open them on any device. New accounts confirm their email address first.</li>
-          <li><b>Copy link</b> puts every input into a URL you can bookmark or share.</li>
-          <li><b>Print / PDF</b> prints a clean report; choose “Save as PDF” in the print dialog.</li>
-          <li>Install it as an app from your browser menu (“Install app” or “Add to Home screen”). It works offline.</li>
-        </ul>
-
-        <p class="disclaimer">These results are estimates for guidance only and are not financial advice. Lenders and banks may calculate interest differently (e.g. daily interest, rounding, fees). Check figures with your provider before making decisions.</p>
+      <article class="card guide" id="guide">
+        <div class="guide-top">
+          <h2 data-g="title">How to use</h2>
+          <div class="segmented small" role="radiogroup" aria-label="Language / ભાષા / भाषा">
+            <label><input type="radio" name="guide-lang" value="en" /><span lang="en">English</span></label>
+            <label><input type="radio" name="guide-lang" value="gu" /><span lang="gu">ગુજરાતી</span></label>
+            <label><input type="radio" name="guide-lang" value="hi" /><span lang="hi">हिन्दी</span></label>
+          </div>
+        </div>
+        <div id="guideBody"></div>
       </article>
     </section>
   </main>
@@ -500,6 +475,26 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="saveDialog" class="dialog" aria-labelledby="saveTitle">
+    <button type="button" class="icon-btn dialog-x" data-save-close aria-label="Close">×</button>
+    <h2 id="saveTitle">Save calculation</h2>
+    <p class="muted" data-save-where></p>
+    <div class="notice warn" data-guest-only>
+      <b>You’re not signed in.</b> A guest save is temporary: it <b>disappears when you close this tab or window</b>. Create a free account to keep your calculations and open them on any device.
+    </div>
+    <form id="saveForm" class="auth-form" novalidate>
+      <div class="field">
+        <label for="save-name">Name</label>
+        <input id="save-name" type="text" maxlength="120" autocomplete="off" required />
+      </div>
+      <div class="save-actions">
+        <button type="button" class="btn" data-guest-only data-save-account="signup">Create free account &amp; save</button>
+        <button type="button" class="btn ghost" data-guest-only data-save-account="signin">Sign in &amp; save</button>
+        <button type="submit" class="btn" data-save-submit>Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="authDialog" class="dialog" aria-labelledby="authTitle">
     <button type="button" class="icon-btn dialog-x" data-auth-close aria-label="Close">×</button>
     <h2 id="authTitle">Sign in</h2>
@@ -512,12 +507,18 @@
       </div>
       <div class="field" data-f="password">
         <label for="auth-pw">Password</label>
-        <input id="auth-pw" name="password" type="password" autocomplete="current-password" minlength="8" required />
+        <div class="pw-wrap">
+          <input id="auth-pw" name="password" type="password" autocomplete="current-password" minlength="8" required />
+          <button type="button" class="pw-eye" data-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eye-open" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle class="eye-open" cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18" hidden/></svg></button>
+        </div>
         <small data-f="pwhint">At least 8 characters.</small>
       </div>
       <div class="field" data-f="confirm">
         <label for="auth-pw2">Confirm password</label>
-        <input id="auth-pw2" name="confirm" type="password" autocomplete="new-password" minlength="8" />
+        <div class="pw-wrap">
+          <input id="auth-pw2" name="confirm" type="password" autocomplete="new-password" minlength="8" />
+          <button type="button" class="pw-eye" data-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eye-open" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle class="eye-open" cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18" hidden/></svg></button>
+        </div>
       </div>
       <button class="btn" type="submit" data-auth-submit>Sign in</button>
     </form>
@@ -538,6 +539,7 @@
 
   <script src="vendor/chart.umd.js" defer></script>
   <script src="js/calc.js" defer></script>
+  <script src="js/guide.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="vendor/supabase.js" defer></script>
   <script src="js/cloud.js" defer></script>
