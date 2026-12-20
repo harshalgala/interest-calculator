@@ -1,0 +1,7 @@
+-- Allow saving the Strategy tab to accounts.
+-- Run once in the Supabase SQL Editor on projects created before this change.
+-- (New projects get it from schema.sql.)
+alter table public.calculations drop constraint if exists calculations_type_check;
+alter table public.calculations
+  add constraint calculations_type_check
+  check (type in ('compound', 'loan', 'simple', 'portfolio', 'strategy'));

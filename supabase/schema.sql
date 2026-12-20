@@ -6,7 +6,7 @@ create table if not exists public.calculations (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name        text not null check (char_length(btrim(name)) between 1 and 120),
-  type        text not null check (type in ('compound', 'loan', 'simple', 'portfolio')),
+  type        text not null check (type in ('compound', 'loan', 'simple', 'portfolio', 'strategy')),
   inputs      jsonb not null check (jsonb_typeof(inputs) = 'object' and pg_column_size(inputs) <= 200000),
   summary     text not null default '' check (char_length(summary) <= 300),
   created_at  timestamptz not null default now(),

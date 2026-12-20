@@ -50,6 +50,7 @@
     if (/rate limit|security purposes|too many/i.test(m)) return 'Too many attempts. Please wait a minute and try again.';
     if (/failed to fetch|network|load failed/i.test(m)) return 'Can’t reach the server. Check your connection and try again.';
     if (/jwt|refresh token|not authenticated|session/i.test(m)) return 'Your session has ended. Please sign in again.';
+    if (/calculations_type_check|violates check constraint/i.test(m)) return 'Saving this kind of calculation to accounts isn’t switched on for this site yet. Use “Copy link” to keep it for now.';
     return m || 'Something went wrong. Please try again.';
   }
   async function call(promise) {
