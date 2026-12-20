@@ -21,7 +21,7 @@
       <img src="icons/icon.svg" alt="" width="32" height="32" />
       <div>
         <h1>Interest &amp; Loan Calculator</h1>
-        <p class="tagline">Compound interest · Loans · Simple interest</p>
+        <p class="tagline">Compound interest · Loans · Simple interest · Daily multi-loan</p>
       </div>
     </div>
     <div class="top-actions">
@@ -37,6 +37,7 @@
     <button role="tab" data-tab="compound" aria-selected="true">Compound</button>
     <button role="tab" data-tab="loan" aria-selected="false">Loan</button>
     <button role="tab" data-tab="simple" aria-selected="false">Simple</button>
+    <button role="tab" data-tab="portfolio" aria-selected="false">Daily · Multi-loan</button>
     <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
     <button role="tab" data-tab="guide" aria-selected="false">Guide</button>
   </nav>
@@ -334,6 +335,81 @@
       </div>
     </section>
 
+    <!-- ================= DAILY · MULTI-LOAN ================= -->
+    <section class="panel" id="panel-portfolio" role="tabpanel" data-calc="portfolio" hidden>
+      <form class="card form" id="form-portfolio" autocomplete="off" novalidate>
+        <h2>Daily interest · multiple loans</h2>
+        <p class="form-note">Interest is charged every day on what you owe, counting the start date, and paid on the <b>1st of each month</b> for the month before. Add as many loans as you like; the results add them up month by month.</p>
+
+        <div class="field">
+          <label for="pf-basis">Day count</label>
+          <select id="pf-basis" name="basis"></select>
+          <small>Actual / 365 is what most banks use.</small>
+        </div>
+
+        <div class="loans" id="pf-loans"></div>
+        <button type="button" class="btn ghost" id="pf-add">+ Add loan</button>
+      </form>
+
+      <div class="results">
+        <div class="card hero">
+          <p class="hero-label" data-out="heroLabel">Next payment</p>
+          <p class="hero-value" data-out="hero">—</p>
+          <p class="hero-sub" data-out="heroSub"></p>
+        </div>
+        <div class="notice" data-notice hidden></div>
+        <div class="stats" data-stats></div>
+
+        <div class="card table-card">
+          <div class="card-head"><h3>Interest only vs principal + interest</h3></div>
+          <p class="card-note">Both options for every loan, with the prepayments you entered. The schedule and charts below follow the option you picked for each loan.</p>
+          <div class="table-wrap"><table data-compare></table></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head"><h3>What you pay on each 1st</h3></div>
+          <p class="card-note" data-out="payNote"></p>
+          <div class="chart-wrap"><canvas id="chart-pf-pay" aria-label="Monthly payments chart: interest and principal paid on each due date" role="img"></canvas></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head"><h3>Principal still owed</h3></div>
+          <div class="chart-wrap"><canvas id="chart-pf-bal" aria-label="Outstanding principal chart, one band per loan" role="img"></canvas></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head"><h3>Interest only vs principal + interest, all loans</h3></div>
+          <div class="chart-pair">
+            <div>
+              <p class="chart-sub">Total interest paid so far</p>
+              <div class="chart-wrap"><canvas id="chart-pf-cmpint" aria-label="Cumulative interest: interest only compared with principal and interest" role="img"></canvas></div>
+            </div>
+            <div>
+              <p class="chart-sub">Principal still owed</p>
+              <div class="chart-wrap"><canvas id="chart-pf-cmpbal" aria-label="Outstanding principal: interest only compared with principal and interest" role="img"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <h3>Schedule</h3>
+            <div class="head-controls">
+              <select id="pf-month" class="small-select" aria-label="Month to show day by day" hidden></select>
+              <div class="segmented small" role="radiogroup" aria-label="Schedule view">
+                <label><input type="radio" name="view-portfolio" value="months" checked /><span>Monthly</span></label>
+                <label><input type="radio" name="view-portfolio" value="years" /><span>Yearly</span></label>
+                <label><input type="radio" name="view-portfolio" value="days" /><span>Daily</span></label>
+              </div>
+            </div>
+          </div>
+          <p class="card-note" data-out="tableNote"></p>
+          <div class="table-wrap"><table data-table></table></div>
+        </div>
+        <div class="actions" data-actions></div>
+      </div>
+    </section>
+
     <!-- ================= SAVED ================= -->
     <section class="panel" id="panel-saved" role="tabpanel" hidden>
       <div class="card">
@@ -370,10 +446,22 @@
           <li><b>Fees &amp; costs</b>: upfront, monthly and yearly costs added to the total cost of the loan.</li>
         </ul>
 
+        <h3>Daily interest · multiple loans</h3>
+        <ul>
+          <li><b>How interest is charged</b>: every day, on the amount still owed, counting the start date. Each loan is paid on the <b>1st of the month</b> for the days of the month before, so a 31-day month costs more than a 28-day one.</li>
+          <li><b>First payment</b>: if a loan starts on any day but the 1st, the first payment on the next 1st is interest for those days only. A loan starting 14 Nov pays 17 days of interest on 1 Dec, then a full month (31 days of December) on 1 Jan.</li>
+          <li><b>Interest only</b>: you pay just the interest each month and repay the whole principal with the last payment.</li>
+          <li><b>Principal + interest (EMI)</b>: a fixed monthly instalment for the number of months you enter, starting after the first broken-period payment. The EMI uses the standard formula at rate ÷ 12; each month's interest is on the actual days, and the last instalment clears what is left.</li>
+          <li><b>Lump-sum prepayments</b>: an extra payment on any date cuts the principal from that day. For EMI loans choose whether to keep the EMI and finish sooner, or keep the end date and pay a lower EMI.</li>
+          <li><b>Several loans</b>: every loan is paid on the same 1st, so the schedule adds them up. A loan that starts 11 Dec adds 21 days of interest to the 1 Jan payment, next to the full December of an earlier loan.</li>
+          <li><b>Daily view</b>: pick a month to see each day's interest for every loan. The days add up to the payment due on the next 1st.</li>
+        </ul>
+
         <h3>Formulas</h3>
         <p class="formula">Compound: A = P (1 + r/n)<sup>nt</sup> &nbsp;·&nbsp; Continuous: A = P e<sup>rt</sup></p>
         <p class="formula">Loan repayment: PMT = L · i / (1 − (1 + i)<sup>−N</sup>)</p>
         <p class="formula">Simple: I = P · r · t</p>
+        <p class="formula">Daily: interest for a day = balance × rate ÷ 365 (or 366 / 360, as chosen)</p>
 
         <h3>Tips</h3>
         <ul>

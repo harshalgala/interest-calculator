@@ -132,29 +132,36 @@
   /* ------------------------------ Charts ------------------------------ */
   const charts = {};
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  function drawChart(id, labels, datasets, { stacked = false } = {}) {
+  function drawChart(id, labels, datasets, { stacked = false, type = 'line', xTitle = 'Year', tipTitle = null, maxTicks = 10, yMax } = {}) {
     if (!window.Chart) return;
     const canvas = document.getElementById(id);
     if (charts[id]) charts[id].destroy();
     const grid = cssVar('--border'), text = cssVar('--muted');
     charts[id] = new Chart(canvas, {
-      type: 'line',
+      type,
       data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
         interaction: { mode: 'index', intersect: false },
-        elements: { point: { radius: 0, hoverRadius: 4 }, line: { tension: 0.15, borderWidth: 2 } },
+        elements: { point: { radius: 0, hoverRadius: 4, hitRadius: 8 }, line: { tension: 0.15, borderWidth: 2 } },
         scales: {
-          x: { grid: { display: false }, ticks: { color: text, maxTicksLimit: 10, autoSkip: true }, title: { display: true, text: 'Year', color: text } },
-          y: { stacked, grid: { color: grid }, border: { display: false }, ticks: { color: text, callback: (v) => compactFmt.format(v) } },
+          x: { stacked: stacked && type === 'bar', grid: { display: false }, ticks: { color: text, maxTicksLimit: maxTicks, autoSkip: true, maxRotation: 0 }, title: { display: !!xTitle, text: xTitle, color: text } },
+          y: { stacked, max: yMax, grid: { color: grid }, border: { display: false }, ticks: { color: text, callback: (v) => compactFmt.format(v) } },
         },
         plugins: {
           legend: { labels: { color: text, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10 } },
-          tooltip: { callbacks: { title: (it) => `Year ${it[0].label}`, label: (c) => ` ${c.dataset.label}: ${money(c.parsed.y)}` } },
+          tooltip: {
+            callbacks: {
+              title: (it) => (tipTitle ? tipTitle(it[0].dataIndex) : `Year ${it[0].label}`),
+              label: (c) => (c.parsed.y == null ? null : ` ${c.dataset.label}: ${money(c.parsed.y)}`),
+              footer: stacked ? (it) => (it.length > 1 ? `Total: ${money(it.reduce((s, c) => s + (c.parsed.y || 0), 0))}` : '') : undefined,
+            },
+          },
         },
       },
     });
   }
+  function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
   function ds(label, data, color, fill) {
     return { label, data, borderColor: color, backgroundColor: color + (fill ? '55' : ''), fill: fill || false };
   }
@@ -163,10 +170,11 @@
   /* ------------------------------ Tables ------------------------------ */
   function renderTable(panel, cols, rows, opening) {
     const table = $('[data-table]', panel);
-    const head = `<thead><tr>${cols.map((c) => `<th${c.num ? ' class="num"' : ''}>${c.label}</th>`).join('')}</tr></thead>`;
+    const vis = cols.filter((c) => !c.csvOnly);
+    const head = `<thead><tr>${vis.map((c) => `<th${c.num ? ' class="num"' : ''}>${c.label}</th>`).join('')}</tr></thead>`;
     const body = [];
-    if (opening) body.push(`<tr class="opening">${cols.map((c, i) => `<td${c.num ? ' class="num"' : ''}>${i === 0 ? 'Start' : (opening[c.key] != null ? fmtCell(c, opening[c.key]) : '')}</td>`).join('')}</tr>`);
-    for (const r of rows) body.push(`<tr>${cols.map((c) => `<td${c.num ? ' class="num"' : ''}>${fmtCell(c, r[c.key], r)}</td>`).join('')}</tr>`);
+    if (opening) body.push(`<tr class="opening">${vis.map((c, i) => `<td${c.num ? ' class="num"' : ''}>${i === 0 ? 'Start' : (opening[c.key] != null ? fmtCell(c, opening[c.key]) : '')}</td>`).join('')}</tr>`);
+    for (const r of rows) body.push(`<tr>${vis.map((c) => `<td${c.num ? ' class="num"' : ''}>${fmtCell(c, r[c.key], r)}</td>`).join('')}</tr>`);
     table.innerHTML = head + `<tbody>${body.join('')}</tbody>`;
     panel._table = { cols, rows, opening };
   }
@@ -178,8 +186,8 @@
   function csvFor(panel, name) {
     const t = panel._table; if (!t) return;
     const esc = (s) => (/[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s);
-    const lines = [t.cols.map((c) => esc(c.label)).join(',')];
-    const raw = (c, r) => (c.money ? (Math.round((r[c.key] ?? 0) * 100) / 100).toFixed(2) : (c.csv ? c.csv(r[c.key], r) : r[c.key] ?? ''));
+    const lines = [t.cols.map((c) => esc(c.csvLabel ?? c.label)).join(',')];
+    const raw = (c, r) => (c.csv ? c.csv(r[c.key], r) : c.money ? (Math.round((r[c.key] ?? 0) * 100) / 100).toFixed(2) : r[c.key] ?? '');
     if (t.opening) lines.push(t.cols.map((c, i) => (i === 0 ? 'Start' : t.opening[c.key] != null ? raw(c, t.opening) : '')).join(','));
     for (const r of t.rows) lines.push(t.cols.map((c) => esc(String(raw(c, r)))).join(','));
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
@@ -195,6 +203,351 @@
     ).join('');
   }
   const out = (panel, key, val) => { const el = $(`[data-out="${key}"]`, panel); if (el) el.textContent = val; };
+
+  /* ------------------------------ Daily · multi-loan: form ------------------------------ */
+  const C = window.Calc;
+  const DAY = 86400000;
+  const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const monthFmt = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const fmtDate = (n) => dateFmt.format(new Date(n * DAY));
+  const fmtShort = (n) => monthFmt.format(new Date(n * DAY));
+  const fmtMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return monthFmt.format(new Date(Date.UTC(y, m - 1, 1))); };
+  const todayNum = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+  const monthOf = (n) => C.isoDay(n).slice(0, 7);
+
+  const pfForm = $('#form-portfolio');
+  const pfLoans = $('#pf-loans');
+  $('#pf-basis').innerHTML = Object.entries(C.DAY_BASIS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  const PF_DEFAULTS = {
+    basis: 'act365',
+    loans: [
+      { name: '', amount: '800000', rate: '8.45', months: '149', start: '2026-11-14', mode: 'emi', prepayMode: 'tenure', lumps: [] },
+      { name: '', amount: '1400000', rate: '8.55', months: '149', start: '2026-12-11', mode: 'emi', prepayMode: 'tenure', lumps: [] },
+    ],
+  };
+  /** Series colour for a loan: 8 fixed slots in order; past 8 loans, the 8th slot onward folds into "Other". */
+  const loanColorVar = (idx, count) => (count <= 8 ? `--v${idx + 1}` : idx < 7 ? `--v${idx + 1}` : '--v-other');
+
+  let loanUid = 0;
+  function addLump(list, v = {}) {
+    const row = document.createElement('div');
+    row.className = 'list-row lump-row';
+    row.innerHTML = `
+      <label class="field"><span class="label">Date</span><input type="date" data-k="date" value="${escapeHtml(v.date ?? '')}" /></label>
+      <label class="field"><span class="label">Amount</span><input type="number" min="0" step="any" inputmode="decimal" data-k="amount" value="${escapeHtml(v.amount ?? '')}" /></label>
+      <button type="button" class="icon-btn remove" data-del-lump aria-label="Remove prepayment">×</button>`;
+    list.appendChild(row);
+    return row;
+  }
+  function addLoan(v = {}) {
+    const id = ++loanUid;
+    const el = document.createElement('fieldset');
+    el.className = 'loan';
+    el.dataset.loan = '';
+    el.innerHTML = `
+      <legend><span class="loan-dot" aria-hidden="true"></span><span data-title>Loan</span></legend>
+      <button type="button" class="icon-btn loan-remove" data-del-loan aria-label="Remove this loan" title="Remove loan">×</button>
+      <div class="field">
+        <label for="pf-name-${id}">Name <span class="unit">(optional)</span></label>
+        <input id="pf-name-${id}" type="text" data-k="name" maxlength="40" placeholder="e.g. Home loan" />
+      </div>
+      <div class="row-2">
+        <div class="field"><label for="pf-amt-${id}">Amount</label><input id="pf-amt-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="amount" /></div>
+        <div class="field"><label for="pf-rate-${id}">Rate <span class="unit">% p.a.</span></label><input id="pf-rate-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="rate" /></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label for="pf-m-${id}">Term <span class="unit">months</span></label><input id="pf-m-${id}" type="number" min="1" step="1" inputmode="numeric" data-k="months" /></div>
+        <div class="field"><label for="pf-s-${id}">Start date</label><input id="pf-s-${id}" type="date" data-k="start" /></div>
+      </div>
+      <div class="field">
+        <span class="label">Pay each month</span>
+        <div class="segmented" role="radiogroup" aria-label="Repayment option">
+          <label><input type="radio" name="pf-mode-${id}" value="io" data-k="mode" /><span>Interest only</span></label>
+          <label><input type="radio" name="pf-mode-${id}" value="emi" data-k="mode" /><span>Principal + interest</span></label>
+        </div>
+      </div>
+      <div class="field" data-emi-only>
+        <label for="pf-pm-${id}">After a prepayment</label>
+        <select id="pf-pm-${id}" data-k="prepayMode">
+          <option value="tenure">Keep EMI, finish sooner</option>
+          <option value="emi">Keep end date, lower EMI</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label">Lump-sum prepayments <span class="unit">(cut the principal)</span></span>
+        <div class="list" data-lumps></div>
+        <button type="button" class="btn ghost small" data-add-lump>+ Add prepayment</button>
+      </div>`;
+    for (const k of ['name', 'amount', 'rate', 'months', 'start']) $(`[data-k="${k}"]`, el).value = v[k] ?? '';
+    $(`[data-k="prepayMode"]`, el).value = v.prepayMode === 'emi' ? 'emi' : 'tenure';
+    for (const r of $$('input[data-k="mode"]', el)) r.checked = r.value === (v.mode === 'io' ? 'io' : 'emi');
+    for (const l of v.lumps || []) addLump($('[data-lumps]', el), l);
+    pfLoans.appendChild(el);
+    return el;
+  }
+  function pfRelabel() {
+    const els = $$('[data-loan]', pfLoans);
+    els.forEach((el, idx) => {
+      const name = $('[data-k="name"]', el).value.trim();
+      $('[data-title]', el).textContent = name || `Loan ${idx + 1}`;
+      $('.loan-dot', el).style.setProperty('--dot', `var(${loanColorVar(idx, els.length)})`);
+      $('[data-del-loan]', el).hidden = els.length < 2;
+      $('[data-emi-only]', el).hidden = $('input[data-k="mode"]:checked', el)?.value === 'io';
+    });
+  }
+  function pfGather() {
+    return {
+      basis: $('#pf-basis').value,
+      loans: $$('[data-loan]', pfLoans).map((el) => {
+        const o = {};
+        for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode']) o[k] = $(`[data-k="${k}"]`, el).value;
+        o.mode = $('input[data-k="mode"]:checked', el)?.value || 'emi';
+        o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-k="date"]', r).value, amount: $('[data-k="amount"]', r).value }))
+          .filter((l) => l.date || l.amount);
+        return o;
+      }),
+    };
+  }
+  function pfSet(data) {
+    if (!data) return;
+    if (data.basis && C.DAY_BASIS[data.basis]) $('#pf-basis').value = data.basis;
+    pfLoans.innerHTML = '';
+    const loans = Array.isArray(data.loans) && data.loans.length ? data.loans : PF_DEFAULTS.loans;
+    for (const l of loans) addLoan(l);
+    pfRelabel();
+  }
+  const pfChanged = () => pfForm.dispatchEvent(new Event('input'));
+  $('#pf-add').addEventListener('click', () => {
+    const el = addLoan({ start: C.isoDay(todayNum()), mode: 'emi', prepayMode: 'tenure' });
+    pfRelabel();
+    $('[data-k="amount"]', el).focus();
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  pfLoans.addEventListener('click', (e) => {
+    const loan = e.target.closest('[data-loan]');
+    if (!loan) return;
+    if (e.target.closest('[data-del-loan]')) { loan.remove(); pfRelabel(); pfChanged(); }
+    else if (e.target.closest('[data-add-lump]')) { addLump($('[data-lumps]', loan)).querySelector('input').focus(); }
+    else if (e.target.closest('[data-del-lump]')) { e.target.closest('.lump-row').remove(); pfChanged(); }
+  });
+
+  /* ------------------------------ Daily · multi-loan: results ------------------------------ */
+  function pfRun(panel, inp) {
+    pfRelabel();
+    const pf = C.portfolio(inp);
+    const S = pf.selected;
+    const valid = pf.loans.filter((l) => !l.selected.error);
+    const color = (l) => cssVar(loanColorVar(l.idx, pf.loans.length));
+
+    const notice = $('[data-notice]', panel);
+    const msgs = [...pf.errors];
+    const ignored = valid.reduce((s, l) => s + l.selected.ignoredLumps, 0);
+    if (ignored) msgs.push(`${ignored} prepayment${ignored > 1 ? 's fall' : ' falls'} outside the loan's dates and ${ignored > 1 ? 'were' : 'was'} ignored.`);
+    notice.hidden = !msgs.length;
+    notice.className = pf.errors.length ? 'notice error' : 'notice';
+    notice.textContent = msgs.join(' ');
+
+    if (!S.rows.length) {
+      out(panel, 'heroLabel', 'Next payment'); out(panel, 'hero', '—'); out(panel, 'heroSub', 'Enter at least one loan');
+      renderStats(panel, []); $('[data-compare]', panel).innerHTML = ''; renderTable(panel, [], []); out(panel, 'tableNote', '');
+      for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal']) destroyChart(id);
+      return { summary: 'No valid loans' };
+    }
+
+    // Hero: the next payment on or after today (or the first one, if all loans start later).
+    const today = todayNum();
+    const next = S.rows.find((r) => r.due >= today) || S.rows.at(-1);
+    const active = next.per.filter(Boolean).length;
+    out(panel, 'heroLabel', `Due ${fmtDate(next.due)}`);
+    out(panel, 'hero', money(next.payment));
+    out(panel, 'heroSub', `Interest ${money(next.interest)} + principal ${money(next.principal)} · for ${fmtMonth(next.month)} · ${active} loan${active === 1 ? '' : 's'}`);
+
+    // Stats
+    const hasLumps = inp.loans.some((l) => l.lumps.length);
+    const saved = hasLumps ? C.portfolio({ ...inp, loans: inp.loans.map((l) => ({ ...l, lumps: [] })) }).selected.totalInterest - S.totalInterest : 0;
+    const todayRow = C.portfolioDays(pf, monthOf(today)).find((d) => d.day === today);
+    renderStats(panel, [
+      ['Total borrowed', money(pf.totalBorrowed)],
+      ['Total interest', money(S.totalInterest), 'neg'],
+      ['Total paid', money(S.totalPaid + S.totalPrepaid)],
+      S.totalPrepaid > 0 && ['Prepayments', money(S.totalPrepaid), 'pos'],
+      saved > 0.005 && ['Interest saved by prepaying', money(saved), 'pos'],
+      todayRow && todayRow.interest > 0 && ['Interest per day today', money(todayRow.interest)],
+      ['Debt-free on', fmtDate(S.endDue), 'accent'],
+      ['Monthly payments', String(S.rows.length)],
+    ]);
+
+    // Comparison table: both options for every loan.
+    const cmp = $('[data-compare]', panel);
+    const tot = { daily: 0, ioMonth: 0, io: 0, emiPay: 0, emi: 0 };
+    const body = valid.map((l) => {
+      const sel = l.selected, io = l.io, em = l.emi;
+      const first = sel.periods[0];
+      const firstEmiRow = em.periods.find((p) => p.emi);
+      const ioMonth = sel.dailyInterest * 31;
+      const balloon = io.periods.at(-1)?.principal ?? 0;
+      tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += io.totalInterest; tot.emiPay += em.firstEmi; tot.emi += em.totalInterest;
+      const emiSub = em.lastEmi && Math.abs(em.lastEmi - em.firstEmi) > 0.005
+        ? `then ${money(em.lastEmi)} after prepaying`
+        : firstEmiRow ? `${em.months} months from ${fmtDate(firstEmiRow.due)}` : '';
+      return `<tr class="chosen-${sel.mode}">
+        <td><span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}<span class="sub">${money(sel.amount)} · ${sel.rate}% · from ${fmtDate(sel.start)} · ${sel.months} months</span></td>
+        <td class="num">${money(sel.dailyInterest)}</td>
+        <td class="num">${money(first.payment)}<span class="sub">${fmtDate(first.due)} · ${first.days} day${first.days === 1 ? '' : 's'}</span></td>
+        <td class="num col-io">${money(ioMonth)}<span class="sub">in a 31-day month</span></td>
+        <td class="num col-io">${money(io.totalInterest)}<span class="sub">+ ${money(balloon)} principal at the end</span></td>
+        <td class="num col-emi">${money(em.firstEmi)}<span class="sub">${emiSub}</span></td>
+        <td class="num col-emi">${money(em.totalInterest)}<span class="sub">ends ${fmtDate(em.endDue)}</span></td>
+        <td class="num">${money(io.totalInterest - em.totalInterest)}</td>
+        <td><span class="pill">${sel.mode === 'io' ? 'Interest only' : 'Principal + interest'}</span></td>
+      </tr>`;
+    });
+    if (valid.length > 1) {
+      body.push(`<tr class="total"><td>All loans</td><td class="num">${money(tot.daily)}</td><td class="num"></td>
+        <td class="num">${money(tot.ioMonth)}</td><td class="num">${money(tot.io)}</td><td class="num">${money(tot.emiPay)}</td>
+        <td class="num">${money(tot.emi)}</td><td class="num">${money(tot.io - tot.emi)}</td><td></td></tr>`);
+    }
+    cmp.innerHTML = `<thead><tr><th>Loan</th><th class="num">Interest / day</th><th class="num">First payment</th>
+      <th class="num">Interest only<br>monthly</th><th class="num">Interest only<br>total interest</th>
+      <th class="num">Principal + interest<br>EMI</th><th class="num">Principal + interest<br>total interest</th>
+      <th class="num">EMI saves</th><th>Your choice</th></tr></thead><tbody>${body.join('')}</tbody>`;
+
+    // Chart 1: what is paid on each 1st (as chosen), stacked.
+    const labels = S.rows.map((r) => fmtShort(r.due));
+    const dueTitle = (rows) => (i) => (rows[i] ? `Due ${fmtDate(rows[i].due)} · for ${fmtMonth(rows[i].month)}` : '');
+    const bar = (label, data, cssName) => ({ label, data, backgroundColor: cssVar(cssName), borderWidth: 0, categoryPercentage: 0.92, barPercentage: 1, stack: 'pay' });
+    const paySets = [bar('Interest', S.rows.map((r) => r.interest), '--v-int'), bar('Principal', S.rows.map((r) => r.principal), '--v-prin')];
+    if (S.totalPrepaid > 0) paySets.push(bar('Prepayment', S.rows.map((r) => r.prepaid), '--v-pre'));
+    // A balloon (interest-only principal at the end) or a big prepayment would flatten every
+    // ordinary month, so cap the scale near the regular payments and list what goes past it.
+    const totals = S.rows.map((r) => r.payment + r.prepaid);
+    const sorted = [...totals].sort((a, b) => a - b);
+    const typical = sorted[Math.floor((sorted.length - 1) * 0.95)] || 0;
+    const cap = typical > 0 && sorted.at(-1) > typical * 2.5 ? typical * 1.25 : undefined;
+    const over = cap ? S.rows.filter((r, i) => totals[i] > cap) : [];
+    out(panel, 'payNote', over.length
+      ? `Off the scale: ${over.slice(0, 4).map((r) => `${fmtDate(r.due)} ${money(r.payment + r.prepaid)}${r.prepaid > 0 ? ' (incl. prepayment)' : r.principal > typical ? ' (principal repaid at the end)' : ''}`).join(' · ')}${over.length > 4 ? ` and ${over.length - 4} more` : ''}. Hover a bar for its full amount.`
+      : 'Interest and principal due on each 1st, for the loans as you set them up.');
+    drawChart('chart-pf-pay', labels, paySets, { type: 'bar', stacked: true, xTitle: 'Payment date', tipTitle: dueTitle(S.rows), maxTicks: 12, yMax: cap });
+
+    // Chart 2: principal still owed, one band per loan (as chosen).
+    const surface = cssVar('--surface');
+    const series = pf.loans.length <= 8
+      ? valid.map((l) => ({ label: l.name, idxs: [l.idx], color: color(l) }))
+      : [...valid.filter((l) => l.idx < 7).map((l) => ({ label: l.name, idxs: [l.idx], color: color(l) })),
+        { label: 'Other loans', idxs: valid.filter((l) => l.idx >= 7).map((l) => l.idx), color: cssVar('--v-other') }];
+    drawChart('chart-pf-bal', labels, series.map((sr, i) => ({
+      label: sr.label, data: S.rows.map((r) => sr.idxs.reduce((s, x) => s + r.balances[x], 0)),
+      borderColor: sr.color, backgroundColor: sr.color + 'aa', fill: i === 0 ? 'origin' : '-1', borderWidth: 1.5,
+      pointHoverBorderColor: surface, pointHoverBorderWidth: 2, pointHoverBackgroundColor: sr.color,
+    })), { stacked: true, xTitle: 'Payment date', tipTitle: dueTitle(S.rows), maxTicks: 12 });
+
+    // Charts 3 + 4: all interest only vs all principal + interest.
+    const dues = [...new Set([...pf.io.rows, ...pf.emi.rows].map((r) => r.due))].sort((a, b) => a - b);
+    const carry = (rows, key, after) => {
+      const m = new Map(rows.map((r) => [r.due, r[key]]));
+      let last = 0, seen = false;
+      return dues.map((d) => { if (m.has(d)) { last = m.get(d); seen = true; } else if (seen && d > rows.at(-1).due) last = after; return last; });
+    };
+    const cLabels = dues.map(fmtShort);
+    const cTitle = (i) => `After the payment due ${fmtDate(dues[i])}`;
+    const ioC = cssVar('--v7'), emiC = cssVar('--v3');
+    const line = (label, data, c, dashed) => ({ label, data, borderColor: c, backgroundColor: c, borderDash: dashed ? [6, 4] : [], pointHoverBorderColor: surface, pointHoverBorderWidth: 2 });
+    drawChart('chart-pf-cmpint', cLabels, [
+      line('Interest only', carry(pf.io.rows, 'cumInterest', pf.io.totalInterest), ioC, true),
+      line('Principal + interest', carry(pf.emi.rows, 'cumInterest', pf.emi.totalInterest), emiC, false),
+    ], { xTitle: '', tipTitle: cTitle, maxTicks: 6 });
+    drawChart('chart-pf-cmpbal', cLabels, [
+      line('Interest only', carry(pf.io.rows, 'balance', 0), ioC, true),
+      line('Principal + interest', carry(pf.emi.rows, 'balance', 0), emiC, false),
+    ], { xTitle: '', tipTitle: cTitle, maxTicks: 6 });
+
+    // Schedule
+    const view = $('input[name="view-portfolio"]:checked').value;
+    const monthSel = $('#pf-month');
+    monthSel.hidden = view !== 'days';
+    const loanCols = (fmtFn, csvParts) => valid.flatMap((l) => [
+      { key: `p${l.idx}`, label: `<span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}`, csvLabel: `${l.name} paid`, money: true, num: true, fmt: (v, row) => fmtFn(l, row) },
+      ...csvParts.map(([k, lab]) => ({ key: `${k}${l.idx}`, csvLabel: `${l.name} ${lab}`, csvOnly: true, csv: (v) => (typeof v === 'number' && k !== 'd' ? v.toFixed(2) : v ?? '') })),
+    ]);
+    const anyPrepaid = S.totalPrepaid > 0;
+
+    if (view === 'months') {
+      const rows = S.rows.map((r) => {
+        const o = { ...r };
+        for (const l of valid) {
+          const p = r.per[l.idx];
+          o[`p${l.idx}`] = p ? p.payment : 0; o[`d${l.idx}`] = p ? p.days : ''; o[`i${l.idx}`] = p ? p.interest : 0;
+          o[`r${l.idx}`] = p ? p.principal : 0; o[`x${l.idx}`] = p ? p.prepaid : 0; o[`b${l.idx}`] = r.balances[l.idx];
+        }
+        return o;
+      });
+      renderTable(panel, [
+        { key: 'due', label: 'Due', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
+        { key: 'month', label: 'For', fmt: (v) => fmtMonth(v), csv: (v) => v },
+        ...loanCols((l, row) => {
+          const p = row.per[l.idx];
+          if (!p) return '<span class="muted">–</span>';
+          const bits = [`${p.days} d`, `int ${money(p.interest)}`];
+          if (p.principal > 0.005) bits.push(`prin ${money(p.principal)}`);
+          if (p.prepaid > 0) bits.push(`prepaid ${money(p.prepaid)}`);
+          return `${money(p.payment)}<span class="sub">${bits.join(' · ')}</span>`;
+        }, [['d', 'days'], ['i', 'interest'], ['r', 'principal'], ['x', 'prepaid'], ['b', 'owed after']]),
+        { key: 'interest', label: 'Interest', money: true, num: true },
+        { key: 'principal', label: 'Principal', money: true, num: true },
+        anyPrepaid && { key: 'prepaid', label: 'Prepaid', money: true, num: true },
+        { key: 'payment', label: 'Total due', money: true, num: true },
+        { key: 'balance', label: 'Owed after', money: true, num: true },
+      ].filter(Boolean), rows);
+      out(panel, 'tableNote', 'Each row is the payment due on that 1st, for the days of the month before. Under each loan: days charged, interest and principal.');
+    } else if (view === 'years') {
+      const byYear = new Map();
+      for (const r of S.rows) {
+        const y = C.ymd(r.due).y;
+        let o = byYear.get(y);
+        if (!o) { o = { period: y, interest: 0, principal: 0, prepaid: 0, payment: 0, count: 0 }; for (const l of valid) o[`p${l.idx}`] = 0; byYear.set(y, o); }
+        o.interest += r.interest; o.principal += r.principal; o.prepaid += r.prepaid; o.payment += r.payment; o.balance = r.balance; o.count++;
+        for (const l of valid) o[`p${l.idx}`] += r.per[l.idx]?.payment ?? 0;
+      }
+      renderTable(panel, [
+        { key: 'period', label: 'Year paid', fmt: (v, row) => `${v}<span class="sub">${row.count} payment${row.count === 1 ? '' : 's'}</span>`, csv: (v) => v },
+        ...loanCols((l, row) => money(row[`p${l.idx}`]), []),
+        { key: 'interest', label: 'Interest', money: true, num: true },
+        { key: 'principal', label: 'Principal', money: true, num: true },
+        anyPrepaid && { key: 'prepaid', label: 'Prepaid', money: true, num: true },
+        { key: 'payment', label: 'Total paid', money: true, num: true },
+        { key: 'balance', label: 'Owed at year end', money: true, num: true },
+      ].filter(Boolean), [...byYear.values()]);
+      out(panel, 'tableNote', 'Totals of the payments made in each calendar year.');
+    } else {
+      const months = [...new Set(S.rows.map((r) => r.month))];
+      const prev = monthSel.value;
+      monthSel.innerHTML = months.map((m) => `<option value="${m}">${fmtMonth(m)}</option>`).join('');
+      monthSel.value = months.includes(prev) ? prev : months.includes(monthOf(today)) ? monthOf(today) : months[0];
+      const month = monthSel.value;
+      const days = C.portfolioDays(pf, month).filter((d) => d.per.some(Boolean));
+      const rows = days.map((d) => {
+        const o = { ...d };
+        for (const l of valid) { o[`p${l.idx}`] = d.per[l.idx]?.interest ?? 0; o[`b${l.idx}`] = d.per[l.idx]?.balance ?? ''; }
+        return o;
+      });
+      renderTable(panel, [
+        { key: 'day', label: 'Date', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
+        ...loanCols((l, row) => {
+          const p = row.per[l.idx];
+          return p ? `${money(p.interest)}<span class="sub">on ${money(p.balance)}</span>` : '<span class="muted">–</span>';
+        }, [['b', 'balance']]),
+        { key: 'interest', label: 'Interest that day', money: true, num: true },
+        { key: 'cumInterest', label: 'Month so far', money: true, num: true },
+      ], rows);
+      const due = S.rows.find((r) => r.month === month);
+      out(panel, 'tableNote', due
+        ? `Interest charged each day of ${fmtMonth(month)}. It adds up to ${money(due.interest)}, paid on ${fmtDate(due.due)}.`
+        : '');
+    }
+
+    return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
+  }
 
   /* ------------------------------ Calculators ------------------------------ */
   const calcs = {
@@ -349,21 +702,30 @@
         return { summary: `${money(r.maturity)} (interest ${money(r.interest)})` };
       },
     },
+
+    portfolio: {
+      title: 'Daily · multi-loan',
+      gather: pfGather,
+      set: pfSet,
+      reset: () => pfSet(PF_DEFAULTS),
+      run: pfRun,
+    },
   };
+  const getInputs = (type) => (calcs[type].gather ? calcs[type].gather() : gather($(`#form-${type}`)));
+  const applyInputs = (type, data) => (calcs[type].set ? calcs[type].set(data) : setInputs($(`#form-${type}`), data));
 
   /* ------------------------------ Wiring ------------------------------ */
   const lastSummary = {};
   function run(type) {
     const panel = document.getElementById(`panel-${type}`);
-    const form = $('form', panel);
-    const inp = gather(form);
+    const inp = getInputs(type);
     try {
       const res = calcs[type].run(panel, inp);
       lastSummary[type] = res.summary;
     } catch (e) {
       console.error(e);
     }
-    store.set(`cic.last.${type}`, gather(form));
+    store.set(`cic.last.${type}`, inp);
     updateMiniBar();
   }
 
@@ -412,6 +774,7 @@
       if (act === 'link') copyLink(type);
       if (act === 'csv') csvFor(panel, `${type}-schedule`);
       if (act === 'print') window.print();
+      if (act === 'reset' && calcs[type].reset) { form.reset(); calcs[type].reset(); run(type); toast('Reset to defaults'); return; }
       if (act === 'reset') { form.reset(); for (const l of $$('[data-list]', form)) l.innerHTML = ''; for (const s of $$('select[data-freq]', form)) s.value = 'monthly'; run(type); toast('Reset to defaults'); }
     });
   }
@@ -422,18 +785,17 @@
     for (const p of $$('[role="tabpanel"]')) p.hidden = p.id !== `panel-${name}`;
     store.set('cic.tab', name);
     if (name === 'saved') renderSaved();
-    if (charts[`chart-${name}`]) charts[`chart-${name}`].resize();
+    for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
   for (const b of $$('[role="tab"]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
 
   /* ------------------------------ Save / share ------------------------------ */
   function saveCalc(type) {
-    const form = $(`#form-${type}`);
     const name = prompt('Name this calculation:', `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`);
     if (name == null) return;
     const list = store.get('cic.saved', []);
-    list.unshift({ id: Date.now().toString(36), name: name.trim() || calcs[type].title, type, inputs: gather(form), summary: lastSummary[type] || '', created: Date.now() });
+    list.unshift({ id: Date.now().toString(36), name: name.trim() || calcs[type].title, type, inputs: getInputs(type), summary: lastSummary[type] || '', created: Date.now() });
     store.set('cic.saved', list);
     toast('Saved');
   }
@@ -457,13 +819,13 @@
     const item = e.target.closest('.saved-item'); if (!item) return;
     const list = store.get('cic.saved', []);
     const s = list.find((x) => x.id === item.dataset.id); if (!s) return;
-    if (e.target.closest('[data-open]')) { setInputs($(`#form-${s.type}`), s.inputs); run(s.type); showTab(s.type); }
+    if (e.target.closest('[data-open]')) { applyInputs(s.type, s.inputs); run(s.type); showTab(s.type); }
     if (e.target.closest('[data-del]') && confirm(`Delete “${s.name}”?`)) { store.set('cic.saved', list.filter((x) => x.id !== s.id)); renderSaved(); }
   });
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   async function copyLink(type) {
-    const data = gather($(`#form-${type}`));
+    const data = getInputs(type);
     const url = `${location.origin}${location.pathname}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
     history.replaceState(null, '', url);
     try { await navigator.clipboard.writeText(url); toast('Link copied'); }
@@ -477,12 +839,14 @@
   }
 
   /* ------------------------------ Init ------------------------------ */
-  for (const type of Object.keys(calcs)) setInputs($(`#form-${type}`), store.get(`cic.last.${type}`, null));
+  pfSet(PF_DEFAULTS);
+  for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
+  $('#pf-month').addEventListener('change', () => run('portfolio'));
   let startTab = store.get('cic.tab', 'compound');
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     const c = h.get('c');
-    if (c && calcs[c] && h.get('d')) { setInputs($(`#form-${c}`), JSON.parse(h.get('d'))); startTab = c; }
+    if (c && calcs[c] && h.get('d')) { applyInputs(c, JSON.parse(h.get('d'))); startTab = c; }
   } catch { /* ignore malformed link */ }
   let t0 = null; try { t0 = localStorage.getItem('cic.theme'); } catch { /* blocked */ }
   setThemeIcon(t0 || 'auto');
