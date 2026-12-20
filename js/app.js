@@ -23,8 +23,9 @@
     const opts = currency === 'NONE'
       ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
       : { style: 'currency', currency, minimumFractionDigits: currency === 'JPY' ? 0 : 2, maximumFractionDigits: currency === 'JPY' ? 0 : 2 };
-    moneyFmt = new Intl.NumberFormat(locale, opts);
-    compactFmt = new Intl.NumberFormat(locale, { ...(currency === 'NONE' ? {} : { style: 'currency', currency }), notation: 'compact', maximumFractionDigits: 1 });
+    const numLocale = currency === 'INR' ? 'en-IN' : locale; // ₹ reads best as 8,00,000
+    moneyFmt = new Intl.NumberFormat(numLocale, opts);
+    compactFmt = new Intl.NumberFormat(numLocale, { ...(currency === 'NONE' ? {} : { style: 'currency', currency }), notation: 'compact', maximumFractionDigits: 1 });
   }
   const money = (v) => (Number.isFinite(v) ? moneyFmt.format(Math.abs(v) < 0.005 ? 0 : v) : '—');
   const pct = (v, d = 2) => (v == null || !Number.isFinite(v) ? '—' : `${(v * 100).toLocaleString(locale, { maximumFractionDigits: d })}%`);
@@ -67,8 +68,18 @@
   const curSel = $('#currency');
   curSel.innerHTML = CURRENCIES.map(([c, l]) => `<option value="${c}">${l}</option>`).join('');
   curSel.value = currency;
-  curSel.addEventListener('change', () => { currency = curSel.value; store.set('cic.currency', currency); buildFormatters(); refreshAll(); });
+  curSel.addEventListener('change', () => { currency = curSel.value; store.set('cic.currency', currency); buildFormatters(); refreshAll(); refreshEchoes(); });
   buildFormatters();
+
+  /* ------------------------------ Amount echo: shows 800000 as ₹8,00,000.00 ------------------------------ */
+  function echoFor(input) {
+    let el = input.parentElement.querySelector(':scope > .echo');
+    if (!el) { el = document.createElement('small'); el.className = 'echo'; el.setAttribute('aria-live', 'polite'); input.after(el); }
+    const v = parseFloat(input.value);
+    el.textContent = Number.isFinite(v) && Math.abs(v) >= 1000 ? money(v) : '';
+  }
+  function refreshEchoes() { for (const i of $$('input[data-echo]')) echoFor(i); }
+  document.addEventListener('input', (e) => { if (e.target.matches?.('input[data-echo]')) echoFor(e.target); });
 
   /* ------------------------------ Frequency selects ------------------------------ */
   for (const sel of $$('select[data-freq]')) {
@@ -262,7 +273,7 @@
         <input id="pf-name-${id}" type="text" data-k="name" maxlength="40" placeholder="e.g. Home loan" />
       </div>
       <div class="row-2">
-        <div class="field"><label for="pf-amt-${id}">Amount</label><input id="pf-amt-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="amount" /></div>
+        <div class="field"><label for="pf-amt-${id}">Amount</label><input id="pf-amt-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="amount" data-echo /></div>
         <div class="field"><label for="pf-rate-${id}">Rate <span class="unit">% p.a.</span></label><input id="pf-rate-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="rate" /></div>
       </div>
       <div class="row-2">
@@ -276,34 +287,38 @@
           <label><input type="radio" name="pf-mode-${id}" value="emi" data-k="mode" /><span>Principal + interest</span></label>
         </div>
       </div>
-      <div class="field" data-emi-only>
-        <label for="pf-pm-${id}">After a prepayment</label>
-        <select id="pf-pm-${id}" data-k="prepayMode">
-          <option value="tenure">Keep EMI, finish sooner</option>
-          <option value="emi">Keep end date, lower EMI</option>
-        </select>
-      </div>
-      <div class="field">
-        <span class="label">Lump-sum prepayments <span class="unit">(cut the principal)</span></span>
-        <div class="list" data-lumps></div>
-        <button type="button" class="btn ghost small" data-add-lump>+ Add prepayment</button>
-      </div>
-      <div class="field">
-        <span class="label">Rate changes <span class="unit">(new rate charged from that date)</span></span>
-        <div class="list" data-rates></div>
-        <button type="button" class="btn ghost small" data-add-rate>+ Add rate change</button>
-      </div>
-      <div class="field" data-emi-only data-rate-only>
-        <label for="pf-rm-${id}">When the rate changes</label>
-        <select id="pf-rm-${id}" data-k="rateMode">
-          <option value="emi">Change EMI, keep end date</option>
-          <option value="tenure">Keep EMI, end date moves</option>
-        </select>
-      </div>`;
+      <details class="more" data-more>
+        <summary>Prepayments &amp; rate changes <span class="count" data-more-count></span></summary>
+        <div class="field">
+          <span class="label">Prepayments <span class="unit">(extra amount that cuts the principal)</span></span>
+          <div class="list" data-lumps></div>
+          <button type="button" class="btn ghost small" data-add-lump>+ Add prepayment</button>
+        </div>
+        <div class="field" data-emi-only data-lump-only>
+          <label for="pf-pm-${id}">After a prepayment</label>
+          <select id="pf-pm-${id}" data-k="prepayMode">
+            <option value="tenure">Keep EMI, finish sooner</option>
+            <option value="emi">Keep end date, lower EMI</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="label">Rate changes <span class="unit">(new rate from that date)</span></span>
+          <div class="list" data-rates></div>
+          <button type="button" class="btn ghost small" data-add-rate>+ Add rate change</button>
+        </div>
+        <div class="field" data-emi-only data-rate-only>
+          <label for="pf-rm-${id}">When the rate changes</label>
+          <select id="pf-rm-${id}" data-k="rateMode">
+            <option value="emi">Change EMI, keep end date</option>
+            <option value="tenure">Keep EMI, end date moves</option>
+          </select>
+        </div>
+      </details>`;
     for (const k of ['name', 'amount', 'rate', 'months', 'start']) $(`[data-k="${k}"]`, el).value = v[k] ?? '';
     $(`[data-k="prepayMode"]`, el).value = v.prepayMode === 'emi' ? 'emi' : 'tenure';
     $(`[data-k="rateMode"]`, el).value = v.rateMode === 'tenure' ? 'tenure' : 'emi';
     for (const r of v.rateChanges || []) addRateRow($('[data-rates]', el), r);
+    if ((v.lumps || []).length || (v.rateChanges || []).length) $('[data-more]', el).open = true;
     for (const r of $$('input[data-k="mode"]', el)) r.checked = r.value === (v.mode === 'io' ? 'io' : 'emi');
     for (const l of v.lumps || []) addLump($('[data-lumps]', el), l);
     pfLoans.appendChild(el);
@@ -317,8 +332,13 @@
       $('.loan-dot', el).style.setProperty('--dot', `var(${loanColorVar(idx, els.length)})`);
       $('[data-del-loan]', el).hidden = els.length < 2;
       const io = $('input[data-k="mode"]:checked', el)?.value === 'io';
-      const hasRates = $$('.rate-row', el).length > 0;
-      for (const f of $$('[data-emi-only]', el)) f.hidden = io || (f.hasAttribute('data-rate-only') && !hasRates);
+      const nRates = $$('.rate-row', el).length, nLumps = $$('.lump-row', el).length;
+      for (const f of $$('[data-emi-only]', el)) {
+        f.hidden = io || (f.hasAttribute('data-rate-only') && !nRates) || (f.hasAttribute('data-lump-only') && !nLumps);
+      }
+      const bits = [nLumps && `${nLumps} prepayment${nLumps > 1 ? 's' : ''}`, nRates && `${nRates} rate change${nRates > 1 ? 's' : ''}`].filter(Boolean);
+      $('[data-more-count]', el).textContent = bits.length ? `(${bits.join(', ')})` : '';
+      echoFor($('[data-k="amount"]', el));
     });
   }
   function pfGather() {
@@ -355,8 +375,8 @@
     const loan = e.target.closest('[data-loan]');
     if (!loan) return;
     if (e.target.closest('[data-del-loan]')) { loan.remove(); pfRelabel(); pfChanged(); }
-    else if (e.target.closest('[data-add-lump]')) { addLump($('[data-lumps]', loan)).querySelector('input').focus(); }
-    else if (e.target.closest('[data-del-lump]')) { e.target.closest('.lump-row').remove(); pfChanged(); }
+    else if (e.target.closest('[data-add-lump]')) { addLump($('[data-lumps]', loan)).querySelector('input').focus(); pfRelabel(); }
+    else if (e.target.closest('[data-del-lump]')) { e.target.closest('.lump-row').remove(); pfRelabel(); pfChanged(); }
     else if (e.target.closest('[data-add-rate]')) { addRateRow($('[data-rates]', loan)).querySelector('input').focus(); pfRelabel(); }
     else if (e.target.closest('[data-del-rate]')) { e.target.closest('.rate-row').remove(); pfRelabel(); pfChanged(); }
   });
@@ -407,45 +427,59 @@
       saved > 0.005 && ['Interest saved by prepaying', money(saved), 'pos'],
       todayRow && todayRow.interest > 0 && ['Interest per day today', money(todayRow.interest)],
       ['Debt-free on', fmtDate(S.endDue), 'accent'],
-      ['Monthly payments', String(S.rows.length)],
     ]);
 
-    // Comparison table: both options for every loan.
+    // Interest only or EMI? One card per loan, both options side by side.
     const cmp = $('[data-compare]', panel);
     const tot = { daily: 0, ioMonth: 0, io: 0, emiPay: 0, emi: 0 };
-    const body = valid.map((l) => {
+    const opt = (title, chosen, big, bigNote, total, extra) => `
+      <div class="cmp-opt${chosen ? ' chosen' : ''}">
+        <span class="cmp-opt-title"><span>${title}</span>${chosen ? '<span>✓ your choice</span>' : ''}</span>
+        <span class="cmp-big">${big}</span><span class="cmp-small">${bigNote}</span>
+        <span class="cmp-small">Total interest <b>${total}</b></span>
+        ${extra ? `<span class="cmp-small">${extra}</span>` : ''}
+      </div>`;
+    const cards = valid.map((l) => {
       const sel = l.selected, io = l.io, em = l.emi;
       const first = sel.periods[0];
-      const firstEmiRow = em.periods.find((p) => p.emi);
       const ioMonth = sel.dailyInterest * 31;
       const balloon = io.periods.at(-1)?.principal ?? 0;
       tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += io.totalInterest; tot.emiPay += em.firstEmi; tot.emi += em.totalInterest;
       const chg = em.emiChanges[0];
-      const emiSub = chg
-        ? `${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (${em.emiChanges.length} changes)` : ''}`
-        : firstEmiRow ? `${em.months} months from ${fmtDate(firstEmiRow.due)}` : '';
+      const emiNote = chg
+        ? `a month, ${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (+${em.emiChanges.length - 1} more changes)` : ''}`
+        : `a month for ${em.months} months`;
       const rateTxt = [`${sel.rate}%`, ...sel.rateChanges.map((c) => `${c.rate}% from ${fmtDate(c.d)}`)].join(' → ');
-      return `<tr class="chosen-${sel.mode}">
-        <td><span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}<span class="sub">${money(sel.amount)} · ${rateTxt}</span><span class="sub">from ${fmtDate(sel.start)} · ${sel.months} months</span></td>
-        <td class="num">${money(sel.dailyInterest)}</td>
-        <td class="num">${money(first.payment)}<span class="sub">${fmtDate(first.due)} · ${first.days} day${first.days === 1 ? '' : 's'}</span></td>
-        <td class="num col-io">${money(ioMonth)}<span class="sub">31 days at ${sel.rate}%</span></td>
-        <td class="num col-io">${money(io.totalInterest)}<span class="sub">+ ${money(balloon)} principal at the end</span></td>
-        <td class="num col-emi">${money(em.firstEmi)}<span class="sub">${emiSub}</span></td>
-        <td class="num col-emi">${money(em.totalInterest)}<span class="sub">ends ${fmtDate(em.endDue)}</span></td>
-        <td class="num">${money(io.totalInterest - em.totalInterest)}</td>
-        <td><span class="pill">${sel.mode === 'io' ? 'Interest only' : 'Principal + interest'}</span></td>
-      </tr>`;
+      const saves = io.totalInterest - em.totalInterest;
+      return `
+        <div class="cmp-card">
+          <div class="cmp-head">
+            <span class="cmp-name"><span class="swatch" style="background:${color(l)}"></span>${escapeHtml(l.name)}</span>
+            <span class="cmp-meta">${money(sel.amount)} · ${rateTxt} · from ${fmtDate(sel.start)}</span>
+          </div>
+          <div class="cmp-opts">
+            ${opt('Interest only', sel.mode === 'io', money(ioMonth), `a month (31 days at ${sel.rate}%)`, money(io.totalInterest), `+ ${money(balloon)} principal at the end`)}
+            ${opt('Principal + interest (EMI)', sel.mode === 'emi', money(em.firstEmi), emiNote, money(em.totalInterest), `Paid off ${fmtDate(em.endDue)}`)}
+          </div>
+          <div class="cmp-foot">
+            <span>Interest per day <b>${money(sel.dailyInterest)}</b></span>
+            <span>First payment <b>${money(first.payment)}</b> on ${fmtDate(first.due)} (${first.days} day${first.days === 1 ? '' : 's'})</span>
+            ${saves > 0.005 ? `<span class="save">EMI saves <b>${money(saves)}</b> in interest</span>` : ''}
+          </div>
+        </div>`;
     });
     if (valid.length > 1) {
-      body.push(`<tr class="total"><td>All loans</td><td class="num">${money(tot.daily)}</td><td class="num"></td>
-        <td class="num">${money(tot.ioMonth)}</td><td class="num">${money(tot.io)}</td><td class="num">${money(tot.emiPay)}</td>
-        <td class="num">${money(tot.emi)}</td><td class="num">${money(tot.io - tot.emi)}</td><td></td></tr>`);
+      cards.push(`
+        <div class="cmp-card total">
+          <div class="cmp-head"><span class="cmp-name">All ${valid.length} loans</span></div>
+          <div class="cmp-opts">
+            ${opt('All interest only', false, money(tot.ioMonth), 'a month (31-day month)', money(tot.io))}
+            ${opt('All EMI', false, money(tot.emiPay), 'a month (first EMIs)', money(tot.emi))}
+          </div>
+          <div class="cmp-foot"><span>Interest per day <b>${money(tot.daily)}</b></span>${tot.io - tot.emi > 0.005 ? `<span class="save">EMI saves <b>${money(tot.io - tot.emi)}</b> in interest</span>` : ''}</div>
+        </div>`);
     }
-    cmp.innerHTML = `<thead><tr><th>Loan</th><th class="num">Interest / day</th><th class="num">First payment</th>
-      <th class="num">Interest only<br>monthly</th><th class="num">Interest only<br>total interest</th>
-      <th class="num">Principal + interest<br>EMI</th><th class="num">Principal + interest<br>total interest</th>
-      <th class="num">EMI saves</th><th>Your choice</th></tr></thead><tbody>${body.join('')}</tbody>`;
+    cmp.innerHTML = cards.join('');
 
     // Chart 1: what is paid on each 1st (as chosen), stacked.
     const labels = S.rows.map((r) => fmtShort(r.due));
@@ -592,7 +626,7 @@
   /* ------------------------------ Calculators ------------------------------ */
   const calcs = {
     compound: {
-      title: 'Compound interest',
+      title: 'Savings',
       run(panel, inp) {
         const r = window.Calc.compound(inp);
         out(panel, 'futureValue', money(r.futureValue));
@@ -629,7 +663,7 @@
     },
 
     loan: {
-      title: 'Loan',
+      title: 'Loan / EMI',
       run(panel, inp) {
         const notice = $('[data-notice]', panel);
         // Mark which field is being solved
@@ -744,7 +778,7 @@
     },
 
     portfolio: {
-      title: 'Daily · multi-loan',
+      title: 'My loans',
       gather: pfGather,
       set: pfSet,
       reset: () => pfSet(PF_DEFAULTS),
@@ -809,6 +843,7 @@
       if (!act || !doc) return;
       if (act === 'close') { setEditing(type, null); toast('Closed. Your inputs are unchanged.'); }
       if (act === 'rename') renameSaved(doc.where, doc.id, doc.name, [e.target]);
+      if (act === 'keep') openAuth('signup', `Create a free account to keep “${doc.name}”. It moves into your account as soon as you’re signed in.`, 'ok');
     });
     $('[data-actions]', panel).innerHTML = `
       <button type="button" class="btn" data-act="save">Save</button>
@@ -842,17 +877,39 @@
   for (const b of $$('[role="tab"]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
 
   /* ------------------------------ Save / share ------------------------------ */
-  /* ------------------------------ Saving: account & device ------------------------------ */
+  /* ------------------------------ Saving: account, this tab, this device ------------------------------ */
   const Cloud = window.Cloud || { enabled: false, user: null, ready: true, fromLink: {}, onChange() {} };
   const signedIn = () => Cloud.enabled && !!Cloud.user;
-  // What each calculator has open: { where: 'cloud' | 'local', id, name, saved: inputs JSON when last saved }
+  const isGuest = () => Cloud.enabled && !Cloud.user;
+  // Where a saved calculation lives:
+  //   'cloud'  : the signed-in user's account
+  //   'tab'    : a guest save, in sessionStorage, gone when the tab closes (accounts available)
+  //   'device' : localStorage (sites without accounts, and saves made before accounts existed)
+  const tabStore = {
+    get(k, d) { try { const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
+  };
+  const buckets = { tab: tabStore, device: store };
+  const listOf = (where) => buckets[where].get('cic.saved', []);
+  const setList = (where, list) => buckets[where].set('cic.saved', list);
+  const localBucket = () => (Cloud.enabled ? 'tab' : 'device');
+
+  // What each calculator has open: { where, id, name, uid?, saved: inputs JSON when last saved }
   const editing = store.get('cic.editing', {});
+  for (const [type, doc] of Object.entries(editing)) {
+    if (doc.where === 'local') doc.where = 'device';
+    // A guest save from a closed tab is gone: stop editing it.
+    if ((doc.where === 'tab' || doc.where === 'device') && !listOf(doc.where).some((x) => x.id === doc.id)) delete editing[type];
+  }
+  store.set('cic.editing', editing);
+
   let cloudItems = null; // null until loaded for the signed-in user
   let cloudError = '';
   let cloudLoading = false;
   const inputsJson = (type) => JSON.stringify(getInputs(type));
   const fmtWhen = (t) => new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const savedTabOpen = () => !$('#panel-saved').hidden;
+  const WHERE_LABEL = { cloud: 'in your account', tab: 'temporary: this tab only', device: 'on this device' };
 
   function setEditing(type, doc) {
     if (doc) editing[type] = doc; else delete editing[type];
@@ -865,20 +922,28 @@
     if (!bar) return;
     const doc = editing[type];
     const saveBtn = $('[data-act="save"]', panel), asNew = $('[data-act="saveas"]', panel);
-    if (!doc) { bar.hidden = true; saveBtn.textContent = 'Save'; asNew.hidden = true; return; }
+    if (!doc) {
+      bar.hidden = true;
+      saveBtn.textContent = signedIn() ? 'Save to account' : isGuest() ? 'Save (temporary)' : 'Save';
+      asNew.hidden = true;
+      return;
+    }
     const dirty = inputsJson(type) !== doc.saved;
     bar.hidden = false;
+    bar.classList.toggle('temp', doc.where === 'tab');
     bar.innerHTML = `
       <div><span class="doc-state">Editing</span> <span class="doc-name">${escapeHtml(doc.name)}</span>
-        <span class="doc-state">· ${doc.where === 'cloud' ? 'in your account' : 'on this device'} ·</span>
+        <span class="doc-state">· ${WHERE_LABEL[doc.where] || ''} ·</span>
         <span class="doc-state${dirty ? ' dirty' : ''}">${dirty ? 'Unsaved changes' : 'All changes saved'}</span></div>
       <div class="doc-actions">
+        ${doc.where === 'tab' && isGuest() ? '<button type="button" class="btn small" data-doc="keep">Keep it: create account</button>' : ''}
         <button type="button" class="btn ghost small" data-doc="rename">Rename</button>
         <button type="button" class="btn ghost small" data-doc="close" title="Stop editing; your inputs stay as they are">Close</button>
       </div>`;
     saveBtn.textContent = 'Save changes';
     asNew.hidden = false;
   }
+  const updateAllDocbars = () => { for (const t of Object.keys(calcs)) updateDocbar(t); };
   function upsertCloud(row) {
     if (!cloudItems) return;
     cloudItems = [row, ...cloudItems.filter((x) => x.id !== row.id)];
@@ -888,47 +953,107 @@
     try { await fn(); return true; } catch (e) { console.error(e); toast(e.message || 'Something went wrong', 4000); return false; } finally { btns.forEach((b) => { b.disabled = false; }); }
   }
 
+  /** Save button: update what is open, or ask for a name and save a new one. */
   async function saveCalc(type, { asNew = false } = {}) {
     const doc = editing[type];
+    if (!doc || asNew) { openSaveDialog(type, asNew && doc ? `${doc.name} (copy)` : null); return; }
     const inputs = getInputs(type);
     const summary = lastSummary[type] || '';
-    const btns = $$(`#panel-${type} [data-act^="save"]`);
-    if (doc && !asNew) {
-      if (doc.where === 'cloud') {
-        if (!signedIn()) { openAuth('signin', `Sign in to save your changes to “${doc.name}”.`, 'ok'); return; }
-        const ok = await guarded(btns, async () => upsertCloud(await Cloud.update(doc.id, { inputs, summary })));
-        if (!ok) return;
-      } else {
-        const list = store.get('cic.saved', []);
-        const item = list.find((x) => x.id === doc.id);
-        if (!item) { setEditing(type, null); saveCalc(type); return; } // deleted elsewhere: save as new
-        Object.assign(item, { inputs, summary, updated: Date.now() });
-        store.set('cic.saved', list);
-      }
-      setEditing(type, { ...doc, saved: JSON.stringify(inputs) });
-      toast(`Saved changes to “${doc.name}”`);
-      if (savedTabOpen()) renderSaved();
-      return;
-    }
-    const where = signedIn() ? 'cloud' : 'local';
-    const suggestion = asNew && doc ? `${doc.name} (copy)` : `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`;
-    const raw = prompt(where === 'cloud' ? 'Name this calculation (saved to your account):' : 'Name this calculation (saved in this browser):', suggestion);
-    if (raw == null) return;
-    const name = raw.trim().slice(0, 120) || calcs[type].title;
-    if (where === 'cloud') {
-      let row;
-      const ok = await guarded(btns, async () => { row = await Cloud.create({ name, type, inputs, summary }); upsertCloud(row); });
+    if (doc.where === 'cloud') {
+      if (!signedIn()) { openAuth('signin', `Sign in to save your changes to “${doc.name}”.`, 'ok'); return; }
+      const ok = await guarded($$(`#panel-${type} [data-act^="save"]`), async () => upsertCloud(await Cloud.update(doc.id, { inputs, summary })));
       if (!ok) return;
-      setEditing(type, { where, id: row.id, name, uid: Cloud.user?.id, saved: JSON.stringify(inputs) });
+    } else {
+      const list = listOf(doc.where);
+      const item = list.find((x) => x.id === doc.id);
+      if (!item) { setEditing(type, null); openSaveDialog(type, doc.name); return; } // gone (tab closed / deleted): save again
+      Object.assign(item, { inputs, summary, updated: Date.now() });
+      setList(doc.where, list);
+    }
+    setEditing(type, { ...doc, saved: JSON.stringify(inputs) });
+    toast(doc.where === 'tab' ? `Saved changes to “${doc.name}” (temporary)` : `Saved changes to “${doc.name}”`);
+    if (savedTabOpen()) renderSaved();
+  }
+
+  /** Save the current inputs as a new calculation: to the account when signed in, else locally. */
+  async function saveNew(type, name) {
+    const inputs = getInputs(type);
+    const summary = lastSummary[type] || '';
+    if (signedIn()) {
+      let row;
+      const ok = await guarded($$('#saveDialog button'), async () => { row = await Cloud.create({ name, type, inputs, summary }); upsertCloud(row); });
+      if (!ok) return false;
+      setEditing(type, { where: 'cloud', id: row.id, name, uid: Cloud.user?.id, saved: JSON.stringify(inputs) });
       toast(`Saved “${name}” to your account`);
     } else {
-      const list = store.get('cic.saved', []);
+      const where = localBucket();
+      const list = listOf(where);
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       list.unshift({ id, name, type, inputs, summary, created: Date.now(), updated: Date.now() });
-      store.set('cic.saved', list);
+      setList(where, list);
       setEditing(type, { where, id, name, saved: JSON.stringify(inputs) });
-      toast(Cloud.enabled ? `Saved “${name}” in this browser. Sign in to keep calculations in your account.` : `Saved “${name}”`, Cloud.enabled ? 3500 : 1800);
+      toast(where === 'tab' ? `Saved “${name}” for this tab only. Create an account to keep it.` : `Saved “${name}”`, where === 'tab' ? 4000 : 1800);
     }
+    if (savedTabOpen()) renderSaved();
+    return true;
+  }
+
+  // Save dialog: asks for a name; guests are warned and offered an account first.
+  const saveDlg = $('#saveDialog');
+  let saveType = null;
+  function openSaveDialog(type, suggestion) {
+    saveType = type;
+    const guest = isGuest();
+    for (const el of $$('[data-guest-only]', saveDlg)) el.hidden = !guest;
+    $('[data-save-where]', saveDlg).textContent = signedIn()
+      ? `Saved to your account (${Cloud.user.email}). Open it later from Saved, on any device.`
+      : guest ? '' : 'Saved in this browser. Open it later from Saved.';
+    const submit = $('[data-save-submit]', saveDlg);
+    submit.textContent = guest ? 'Save for this tab only' : signedIn() ? 'Save to account' : 'Save';
+    submit.className = guest ? 'btn ghost' : 'btn';
+    $('#save-name').value = (suggestion || `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`).slice(0, 120);
+    saveDlg.showModal();
+    $('#save-name').select();
+  }
+  const saveName = () => $('#save-name').value.trim().slice(0, 120) || calcs[saveType].title;
+  $('[data-save-close]', saveDlg).addEventListener('click', () => saveDlg.close());
+  $('#saveForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await saveNew(saveType, saveName())) saveDlg.close();
+  });
+  for (const b of $$('[data-save-account]', saveDlg)) {
+    b.addEventListener('click', async () => {
+      // Keep it in the tab now so nothing is lost; signing in moves it into the account.
+      const name = saveName();
+      if (!(await saveNew(saveType, name))) return;
+      saveDlg.close();
+      const intro = b.dataset.saveAccount === 'signup'
+        ? `Create a free account to keep “${name}”. It moves into your account as soon as you’re signed in.`
+        : `Sign in to keep “${name}”. It moves into your account as soon as you’re signed in.`;
+      openAuth(b.dataset.saveAccount, intro, 'ok');
+    });
+  }
+
+  /** After signing in, move this tab's guest saves into the account so nothing is lost. */
+  let moving = false;
+  async function moveTabSavesToAccount() {
+    if (moving || !signedIn()) return;
+    const list = listOf('tab');
+    if (!list.length) return;
+    moving = true;
+    let moved = 0;
+    try {
+      for (const s of list) {
+        try {
+          const row = await Cloud.create({ name: s.name, type: s.type, inputs: s.inputs, summary: s.summary });
+          upsertCloud(row);
+          setList('tab', listOf('tab').filter((x) => x.id !== s.id));
+          for (const [type, doc] of Object.entries(editing)) if (doc.where === 'tab' && doc.id === s.id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
+          moved++;
+        } catch (e) { console.error(e); toast(`Couldn’t move “${s.name}” to your account: ${e.message}`, 4000); break; }
+      }
+    } finally { moving = false; }
+    if (moved) toast(`Moved ${moved} temporary save${moved > 1 ? 's' : ''} into your account`, 3500);
     if (savedTabOpen()) renderSaved();
   }
 
@@ -942,11 +1067,11 @@
       const ok = await guarded(btns, async () => upsertCloud(await Cloud.update(id, { name })));
       if (!ok) return;
     } else {
-      const list = store.get('cic.saved', []);
+      const list = listOf(where);
       const item = list.find((x) => x.id === id);
       if (!item) return;
       item.name = name; item.updated = Date.now();
-      store.set('cic.saved', list);
+      setList(where, list);
     }
     for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, { ...doc, name });
     toast(`Renamed to “${name}”`);
@@ -966,19 +1091,24 @@
         <div class="saved-actions">
           <button class="btn small" data-open>Open</button>
           <button class="btn ghost small" data-rename>Rename</button>
-          ${where === 'local' && signedIn() ? '<button class="btn ghost small" data-move>Move to account</button>' : ''}
+          ${where !== 'cloud' && signedIn() ? '<button class="btn ghost small" data-move>Move to account</button>' : ''}
           <button class="btn ghost small" data-del>Delete</button>
         </div>
       </div>`;
   }
   function renderLocal() {
-    const list = store.get('cic.saved', []);
-    $('[data-local-intro]').textContent = signedIn()
-      ? 'Saved in this browser before you signed in. Move them to your account to open them anywhere.'
+    const tab = listOf('tab'), dev = listOf('device');
+    $('#tabCard').hidden = !Cloud.enabled || (!tab.length && !isGuest());
+    $('#tabList').innerHTML = tab.length
+      ? tab.map((s) => savedItemHtml(s, 'tab')).join('')
+      : '<p class="empty">Nothing saved in this tab yet.</p>';
+    $('#deviceCard').hidden = Cloud.enabled && !dev.length;
+    $('[data-local-intro]').textContent = Cloud.enabled
+      ? (signedIn() ? 'Saved in this browser before accounts were available. Move them to your account to keep them safe.' : 'Saved in this browser before accounts were available. Sign in to move them to your account.')
       : 'Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.';
-    $('#savedList').innerHTML = list.length
-      ? list.map((s) => savedItemHtml(s, 'local')).join('')
-      : `<p class="empty">${signedIn() ? 'Nothing saved only on this device.' : 'No saved calculations yet. Use the <b>Save</b> button on any calculator.'}</p>`;
+    $('#savedList').innerHTML = dev.length
+      ? dev.map((s) => savedItemHtml(s, 'device')).join('')
+      : '<p class="empty">No saved calculations yet. Use the <b>Save</b> button on any calculator.</p>';
   }
   function renderCloud() {
     const card = $('#cloudCard');
@@ -988,8 +1118,8 @@
     $('#cloudRefresh').hidden = !signedIn();
     if (!Cloud.ready) { intro.textContent = ''; el.innerHTML = '<p class="empty">Loading…</p>'; return; }
     if (!signedIn()) {
-      intro.textContent = 'Sign in to save calculations to your account, then open and change them on any device.';
-      el.innerHTML = '<p><button type="button" class="btn" data-signin>Sign in or create an account</button></p>';
+      intro.textContent = 'Keep your calculations safe in a free account, then open and change them on any device.';
+      el.innerHTML = '<p class="auth-row"><button type="button" class="btn" data-signin="signup">Create free account</button><button type="button" class="btn ghost" data-signin="signin">Sign in</button></p>';
       return;
     }
     intro.textContent = `Signed in as ${Cloud.user.email}.`;
@@ -1009,13 +1139,13 @@
   $('#cloudRefresh').addEventListener('click', () => { cloudItems = null; renderCloud(); });
 
   $('#panel-saved').addEventListener('click', async (e) => {
-    if (e.target.closest('[data-signin]')) { openAuth('signin'); return; }
+    const si = e.target.closest('[data-signin]');
+    if (si) { openAuth(si.dataset.signin); return; }
     if (e.target.closest('[data-retry]')) { cloudItems = null; cloudError = ''; renderCloud(); return; }
     const itemEl = e.target.closest('.saved-item');
     if (!itemEl) return;
     const { where, id } = itemEl.dataset;
-    const local = store.get('cic.saved', []);
-    const s = where === 'cloud' ? (cloudItems || []).find((x) => x.id === id) : local.find((x) => x.id === id);
+    const s = where === 'cloud' ? (cloudItems || []).find((x) => x.id === id) : listOf(where).find((x) => x.id === id);
     if (!s || !calcs[s.type]) return;
     const btns = $$('button', itemEl);
 
@@ -1032,8 +1162,8 @@
       let row;
       const ok = await guarded(btns, async () => { row = await Cloud.create({ name: s.name, type: s.type, inputs: s.inputs, summary: s.summary }); upsertCloud(row); });
       if (!ok) return;
-      store.set('cic.saved', store.get('cic.saved', []).filter((x) => x.id !== id));
-      for (const [type, doc] of Object.entries(editing)) if (doc.where === 'local' && doc.id === id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
+      setList(where, listOf(where).filter((x) => x.id !== id));
+      for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
       toast(`Moved “${s.name}” to your account`);
       renderSaved();
     } else if (e.target.closest('[data-del]')) {
@@ -1043,12 +1173,17 @@
         if (!ok) return;
         cloudItems = (cloudItems || []).filter((x) => x.id !== id);
       } else {
-        store.set('cic.saved', local.filter((x) => x.id !== id));
+        setList(where, listOf(where).filter((x) => x.id !== id));
       }
       for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, null);
       toast('Deleted');
       renderSaved();
     }
+  });
+
+  // Guests with temporary saves get the browser's "Leave site?" check before closing the tab.
+  window.addEventListener('beforeunload', (e) => {
+    if (isGuest() && listOf('tab').length) { e.preventDefault(); e.returnValue = ''; }
   });
 
   /* ------------------------------ Account: sign in / sign up ------------------------------ */
@@ -1083,6 +1218,7 @@
     $('[data-auth-resend]', dlg).hidden = true;
     $('#auth-pw').setAttribute('autocomplete', mode === 'signin' ? 'current-password' : 'new-password');
     $('#auth-pw').value = ''; $('#auth-pw2').value = '';
+    hidePasswords();
     $('[data-auth-email]', dlg).textContent = Cloud.user?.email || '';
     authMsg(msg, kind);
   }
@@ -1147,13 +1283,39 @@
     }
   });
 
+  for (const eye of $$('[data-eye]', dlg)) {
+    eye.addEventListener('click', () => {
+      const input = eye.parentElement.querySelector('input');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(show));
+      eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      eye.querySelector('.eye-slash').toggleAttribute('hidden', !show);
+      input.focus();
+    });
+  }
+  function hidePasswords() {
+    for (const eye of $$('[data-eye]', dlg)) {
+      eye.parentElement.querySelector('input').type = 'password';
+      eye.setAttribute('aria-pressed', 'false');
+      eye.setAttribute('aria-label', 'Show password');
+      eye.querySelector('.eye-slash').setAttribute('hidden', '');
+    }
+  }
+  dlg.addEventListener('close', hidePasswords);
+
   function updateAccountBtn() {
     accountBtn.hidden = !Cloud.enabled;
     const u = Cloud.user;
     accountBtn.classList.toggle('signed-in', !!u);
-    accountBtn.textContent = u ? u.email : 'Sign in';
+    if (u) accountBtn.innerHTML = `<span class="avatar" aria-hidden="true">${escapeHtml((u.email || '?')[0].toUpperCase())}</span>${escapeHtml(u.email)}`;
+    else accountBtn.textContent = 'Sign in';
     accountBtn.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+    // Guests see a clear banner; signed-in users don't.
+    $('#guestBar').hidden = !(Cloud.enabled && Cloud.ready && !u);
+    updateAllDocbars();
   }
+  for (const b of $$('[data-guest]')) b.addEventListener('click', () => openAuth(b.dataset.guest));
   accountBtn.addEventListener('click', () => openAuth(signedIn() ? 'account' : 'signin'));
 
   let lastUserId = null;
@@ -1167,6 +1329,7 @@
       lastUserId = uid;
     }
     updateAccountBtn();
+    if (user) moveTabSavesToAccount();
     if (event === 'PASSWORD_RECOVERY') openAuth('reset');
     else if (event === 'SIGNED_IN' && user && Cloud.fromLink.type === 'signup' && !welcomed) { welcomed = true; toast('Email confirmed. You’re signed in.', 3500); }
     if (savedTabOpen()) renderSaved();
@@ -1189,11 +1352,26 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
+  /* ------------------------------ Guide (English / ગુજરાતી / हिन्दी) ------------------------------ */
+  function renderGuideLang(lang) {
+    if (!window.Guide) return;
+    const g = window.Guide.renderGuide(lang);
+    const art = $('#guide');
+    art.lang = lang;
+    $('[data-g="title"]', art).textContent = g.title;
+    $('#guideBody').innerHTML = g.html;
+    for (const r of $$('input[name="guide-lang"]')) r.checked = r.value === lang;
+    store.set('cic.guideLang', lang);
+  }
+  for (const r of $$('input[name="guide-lang"]')) r.addEventListener('change', () => renderGuideLang(r.value));
+  const navLang = (navigator.language || 'en').slice(0, 2);
+  renderGuideLang(store.get('cic.guideLang', ['gu', 'hi'].includes(navLang) ? navLang : 'en'));
+
   /* ------------------------------ Init ------------------------------ */
   pfSet(PF_DEFAULTS);
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
-  let startTab = store.get('cic.tab', 'compound');
+  let startTab = store.get('cic.tab', 'portfolio');
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     const c = h.get('c');
@@ -1203,6 +1381,7 @@
   setThemeIcon(t0 || 'auto');
   showTab(startTab);
   refreshAll();
+  refreshEchoes();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
