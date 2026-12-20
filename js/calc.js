@@ -693,7 +693,7 @@
 
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
-    dayNum, isoDay, ymd, nextFirst, daysInMonth, dailyLoan, portfolio, portfolioDays,
+    dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

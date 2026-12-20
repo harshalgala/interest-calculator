@@ -10,6 +10,9 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The maths e
 flowchart LR
     U([User]) --> UI["app.js<br/>forms · charts · tables · saving"]
     UI --> ENG["calc.js<br/>maths engine (pure, tested)"]
+    UI --> ST["strategy.js<br/>pay-off plan (pure, tested)"]
+    UI --> TX["tax.js<br/>India + US tax (pure, tested)"]
+    ST --> ENG
     UI --> G["guide.js<br/>English · ગુજરાતી · हिन्दी"]
     UI --> C["cloud.js"]
     C -- "email + password" --> AUTH[("Supabase Auth")]
@@ -25,6 +28,42 @@ flowchart LR
 | **Accounts** | [Supabase](https://supabase.com), which is open source (Postgres + Auth). The browser talks to it directly. [Row-level security](../supabase/schema.sql) lets each user read and change only their own rows. |
 | **Offline** | A service worker caches the app and checks for a newer version on each load when online. |
 | **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). |
+
+## Strategy and tax
+
+`strategy.js` simulates three paths month by month, on the 1st of each month, until the last loan would end as things stand:
+
+| Path | Spare money goes to |
+|---|---|
+| **As now** | Savings at the "spare cash" rate |
+| **Suggested plan** | Prepaying the costliest loan after tax, when that beats the safe after-tax savings rate. Afterwards (or when prepaying isn't worth it) it is invested like the next path. |
+| **Invest instead** | The market, at the expected return the user enters |
+
+Spare money is the monthly surplus, plus any EMI a path no longer pays because a loan has finished. Every path gets the same budget, so they can be compared fairly.
+
+- **Loans** run through the exact daily-interest engine (`Calc.dailyLoan`), with the plan's prepayments as lump sums.
+- **Investments** compound monthly at after-tax rates.
+  - An FD is closed early only if the prepayment it buys now outgrows the FD by maturity, after the penalty, by at least 1%.
+  - Market investments are used only if the user allows it and they are expected to earn less than the loan costs.
+  - Money lent that is marked "not sure" is left out.
+- **Steps:** each one-off step shows what it saves on its own: the loan is run with just that step's prepayments.
+- **Applying the plan:** "Add these prepayments to My loans" writes the plan's prepayments to My loans, marked `plan: true`. Strategy ignores marked prepayments when it plans, so applying again replaces them rather than doubling up.
+
+`tax.js` estimates one person's income tax:
+- **India:** new and old regimes; slabs, standard deduction, 87A rebate with marginal relief, surcharge, 4% cess, equity capital gains; home-loan interest (₹2 lakh, self-occupied) and principal (80C), education-loan interest, savings interest.
+- **US:** federal brackets for single, married filing jointly and head of household; standard vs itemized deduction; SALT cap with its phase-down; mortgage interest on up to $750,000; student-loan and car-loan interest deductions; long-term capital gains bands; NIIT; a flat state rate.
+
+Each loan's effective rate is its rate × (1 − the tax lost if its interest went down a little), which is what a prepayment does. Each year's tax saving on loan interest uses that year's rules.
+
+| Years | Source |
+|---|---|
+| US 2026, 2027 | IRS Rev. Proc. 2025-32 and 2026-35 |
+| US 2023–2025 | Rev. Proc. 2022-38, 2023-34 and 2024-40, with the 2025 standard deduction from P.L. 119-21 |
+| US 2028 | Projected: repeats 2027, with the SALT cap set by law |
+| India FY 2023-24 to 2026-27 | Finance Acts and incometax.gov.in. Budget 2026 changed no slabs, and the Income-tax Act, 2025 renumbers sections from tax year 2026-27. |
+| India 2027-28, 2028-29 | Projected: repeat 2026-27 |
+
+To update a year, edit the tables at the top of `tax.js`, mark it `final`, and add a test in `tests/tax.test.js`.
 
 ## Where saves go
 
@@ -72,17 +111,22 @@ The app runs without accounts until `js/config.js` is filled in.
 5. In **Authentication → Emails → SMTP Settings**, connect your own email provider (a Gmail app password, Resend, Brevo, SES…). The built-in mailer only reaches your project team.
 6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../js/config.js). Never use the `service_role` / secret key.
 
+**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab.
+
 ## Project structure
 
 ```
 index.html            App shell: tabs, forms, save and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
 js/calc.js            Maths engine: savings, loans, simple, daily multi-loan
+js/strategy.js        Pay-off plan: loans + investments, three paths compared
+js/tax.js             India and US income tax estimates by year
 js/app.js             UI: inputs, charts, tables, saving, accounts
 js/guide.js           Guide text in English, Gujarati and Hindi
 js/cloud.js           Accounts and saved calculations (Supabase)
 js/config.js          Supabase URL + publishable key (blank = no accounts)
 supabase/schema.sql   Table + row-level security policies
+supabase/migrations/  One-off upgrades for existing projects
 sw.js                 Service worker (offline); bump VERSION on each release
 vendor/               Chart.js, supabase-js (bundled, MIT)
 tests/                Engine tests (node --test)

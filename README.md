@@ -6,7 +6,7 @@
 
 **Savings, loans and EMIs, worked out to the day.**
 
-Add all your loans and see exactly what is due on the 1st of each month. Compare interest-only with EMI, and plan for prepayments and rate changes. Your calculations can be saved to a free account and opened on any device.
+Add all your loans and see exactly what is due on the 1st of each month. Compare interest-only with EMI, and plan for prepayments and rate changes. Add your savings, FDs, investments and bonuses to get a plan for paying the loans off faster, with taxes for India and the US taken into account. Your calculations can be saved to a free account and opened on any device.
 
 ### ▶ [Open the calculator](https://harshalgala.github.io/interest-calculator/)
 
@@ -15,6 +15,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 ## Features
 
 - **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date.
+- **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
 - **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
 - **Simple interest:** a quick P × R × T, compared with compounding.
@@ -39,6 +40,21 @@ Here is an example. A ₹8,00,000 home loan at 8.45% starts on 14 Nov, and its r
 |---|---|
 | ![Comparison of interest only and EMI](docs/screenshots/compare.png) | ![Interest and principal in each payment](docs/screenshots/charts.png) |
 
+## A plan for paying off faster
+
+List what you own and what's coming in: savings, fixed deposits or CDs, recurring deposits, mutual funds and stocks, PPF and bonds, money you lent, a bonus. The Strategy tab then works out what to do with it:
+- It keeps an emergency fund aside.
+- It compares every rate after tax. An FD at 7% earns about 4.8% after 30% tax, less than an 8.95% loan costs.
+- It sends spare money to the costliest loan first.
+- It works out whether closing an FD early is worth the penalty.
+- It compares three paths: carrying on as now, the plan, and investing the money instead.
+
+Tax rules cover **India** (old and new regimes, FY 2023-24 to 2028-29) and the **US** (federal brackets, standard vs itemized, SALT cap, student- and car-loan interest, 2023 to 2028). Years not yet announced are marked as projected. All figures are estimates, not a quote or tax advice.
+
+| What to do, step by step | Every rate after tax, and three ways compared |
+|---|---|
+| ![Strategy: suggested steps with what each saves](docs/screenshots/strategy.png) | ![Rate ladder and comparison of as now, the plan and investing instead](docs/screenshots/strategy-compare.png) |
+
 ## Guest or signed in
 
 Everything works without an account. A guest's saves are **temporary**: they disappear when the tab is closed, and the app says so clearly before saving. With a free account (email and password, confirmed by email), your saves are kept and available on any device. Any temporary saves move into the account when you sign in.
@@ -57,7 +73,7 @@ Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths,
 
 ## Disclaimer
 
-Estimates for guidance only, not financial advice. Banks may round or count days differently, so check figures with your lender.
+Estimates for guidance only, not financial advice or an exact quote. Banks may round or count days differently, and tax figures use simplified rules, so check with your lender and a tax adviser.
 
 ## License
 

@@ -243,8 +243,9 @@
   function addLump(list, v = {}) {
     const row = document.createElement('div');
     row.className = 'list-row lump-row';
+    if (v.plan) row.dataset.plan = '1';
     row.innerHTML = `
-      <label class="field"><span class="label">Date</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
+      <label class="field"><span class="label">Date${v.plan ? ' <span class="pill" title="Added from the Strategy tab">plan</span>' : ''}</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
       <label class="field"><span class="label">Amount</span><input type="number" min="0" step="any" inputmode="decimal" data-r="amount" value="${escapeHtml(v.amount ?? '')}" /></label>
       <button type="button" class="icon-btn remove" data-del-lump aria-label="Remove prepayment">×</button>`;
     list.appendChild(row);
@@ -348,7 +349,7 @@
         const o = {};
         for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode', 'rateMode']) o[k] = $(`[data-k="${k}"]`, el).value;
         o.mode = $('input[data-k="mode"]:checked', el)?.value || 'emi';
-        o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, amount: $('[data-r="amount"]', r).value }))
+        o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, amount: $('[data-r="amount"]', r).value, ...(r.dataset.plan ? { plan: true } : {}) }))
           .filter((l) => l.date || l.amount);
         o.rateChanges = $$('.rate-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, rate: $('[data-r="rate"]', r).value }))
           .filter((c) => c.date || c.rate);
@@ -623,6 +624,407 @@
     return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
   }
 
+  /* ------------------------------ Strategy: loans + investments ------------------------------ */
+  const ST = window.Strategy, TX = window.Tax;
+  const stForm = $('#form-strategy');
+  const stItems = $('#st-items');
+  const stLoansEl = $('#st-loans');
+  let stLoanKinds = [];
+  let stSnapshot = null;   // loans a saved strategy was made with, while they differ from My loans
+  let stLast = null;       // last plan, for "Add these prepayments to My loans"
+  const addM = (n, months) => { const { y, m, d } = C.ymd(n); return Math.round(Date.UTC(y, m - 1 + months, Math.min(d, 28)) / DAY); };
+  function stDefaults() {
+    const t = todayNum();
+    const inr = currency === 'INR';
+    return {
+      surplus: inr ? '20000' : '800', reserveMonths: '6', every: '3', order: 'rate', altRate: inr ? '6.5' : '4', marketRate: inr ? '12' : '8',
+      taxCountry: inr ? 'IN' : currency === 'USD' ? 'US' : 'none', taxYear: '', income: inr ? '1800000' : '120000',
+      regime: 'new', age: 'below60', salaried: true, other80C: '', otherDed: '',
+      status: 'single', stateRate: '5', salt: '', otherItemized: '', carQualifies: false,
+      loanKinds: [],
+      items: [
+        { kind: 'savings', name: 'Savings account', amount: inr ? '300000' : '15000', rate: inr ? '3' : '4' },
+        { kind: 'fd', name: inr ? 'Fixed deposit' : 'CD', amount: inr ? '200000' : '10000', rate: inr ? '7' : '4.5', start: C.isoDay(addM(t, -9)), maturity: C.isoDay(addM(t, 3)), penalty: '1' },
+        { kind: 'market', name: inr ? 'Mutual funds' : 'Index fund', amount: inr ? '500000' : '25000', rate: inr ? '12' : '8', monthly: inr ? '10000' : '300' },
+        { kind: 'income', name: 'Yearly bonus', amount: inr ? '150000' : '5000', date: C.isoDay(addM(t, 4)), repeat: 'yearly' },
+      ],
+    };
+  }
+  const guessKind = (name) => (/home|house|mortgage|flat|housing|ghar/i.test(name) ? 'home'
+    : /car|auto|vehicle|bike/i.test(name) ? 'car'
+    : /edu|student|study|college/i.test(name) ? 'education'
+    : /personal|top.?up|credit/i.test(name) ? 'personal' : 'other');
+
+  $('#st-add-kind').innerHTML = Object.entries(ST.KINDS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  const ST_LAYOUT = {
+    savings: [['amount', 'rate']], fd: [['amount', 'rate'], ['start', 'maturity'], ['penalty']],
+    rd: [['amount', 'monthly'], ['rate', 'maturity']], market: [['amount', 'rate'], ['monthly']],
+    locked: [['amount', 'rate'], ['maturity']], lent: [['amount', 'rate'], ['maturity']],
+    income: [['amount', 'date'], ['repeat']], other: [['amount', 'rate']],
+  };
+  const AMOUNT_LABEL = { savings: 'Balance', fd: 'Amount deposited', rd: 'Saved so far', market: 'Value today', locked: 'Value today', lent: 'Amount lent', income: 'Amount <span class="unit">(after tax)</span>', other: 'Value today' };
+  let itemUid = 0;
+  function addItem(v = {}) {
+    const k = ST.KINDS[v.kind] ? v.kind : 'savings';
+    const K = ST.KINDS[k];
+    const id = ++itemUid;
+    const num = 'type="number" min="0" step="any" inputmode="decimal"';
+    const field = (key) => {
+      const fid = `st-${key}-${id}`;
+      const lab = (t, unit) => `<label for="${fid}">${t}${unit ? ` <span class="unit">${unit}</span>` : ''}</label>`;
+      switch (key) {
+        case 'amount': return `<div class="field">${lab(AMOUNT_LABEL[k])}<input id="${fid}" data-i="amount" ${num} data-echo /></div>`;
+        case 'rate': return `<div class="field">${lab(k === 'market' ? 'Expected return' : k === 'other' ? 'Expected growth' : 'Interest', '% p.a.')}<input id="${fid}" data-i="rate" type="number" step="any" inputmode="decimal" placeholder="${k === 'lent' ? '0' : ''}" /></div>`;
+        case 'start': return `<div class="field">${lab('Started on')}<input id="${fid}" data-i="start" type="date" /></div>`;
+        case 'maturity': return `<div class="field">${lab(k === 'lent' ? 'Expected back on' : k === 'locked' ? 'Matures / unlocks' : 'Matures on')}<input id="${fid}" data-i="maturity" type="date" /></div>`;
+        case 'date': return `<div class="field">${lab('Expected on')}<input id="${fid}" data-i="date" type="date" /></div>`;
+        case 'penalty': return `<div class="field">${lab('Early-closure penalty', '% less interest')}<input id="${fid}" data-i="penalty" type="number" min="0" step="any" inputmode="decimal" /></div>`;
+        case 'monthly': return `<div class="field">${lab(k === 'market' ? 'Monthly SIP' : 'Monthly deposit')}<input id="${fid}" data-i="monthly" ${num} data-echo /></div>`;
+        case 'repeat': return `<div class="field">${lab('How often')}<select id="${fid}" data-i="repeat"><option value="once">Once</option><option value="yearly">Every year</option></select></div>`;
+        default: return '';
+      }
+    };
+    const el = document.createElement('fieldset');
+    el.className = 'loan item';
+    el.dataset.item = k;
+    el.innerHTML = `
+      <legend><span class="pill">${K.short}</span></legend>
+      <button type="button" class="icon-btn loan-remove" data-del-item aria-label="Remove" title="Remove">×</button>
+      <div class="field"><label for="st-name-${id}">Name <span class="unit">(optional)</span></label><input id="st-name-${id}" data-i="name" type="text" maxlength="40" placeholder="${escapeHtml(K.label)}" /></div>
+      ${ST_LAYOUT[k].map((row) => (row.length > 1 ? `<div class="row-2">${row.map(field).join('')}</div>` : field(row[0]))).join('')}
+      <div class="item-opts">
+        ${k === 'income' ? '' : `<label class="inline">Tax on returns <select data-i="tax" class="small-select">
+          <option value="slab">Taxed as income</option><option value="gains">Capital gains</option><option value="free">Tax-free</option></select></label>`}
+        ${k === 'other' ? '' : '<label class="check"><input type="checkbox" data-i="use" /> OK to use for the loans</label>'}
+        ${k === 'lent' ? '<label class="check"><input type="checkbox" data-i="sure" /> Sure to get it back</label>' : ''}
+      </div>`;
+    for (const i of $$('[data-i]', el)) {
+      const key = i.dataset.i;
+      if (i.type === 'checkbox') i.checked = key === 'use' ? (v.use == null ? K.use : v.use !== false) : v.sure !== false;
+      else if (key === 'tax') i.value = v.tax || K.tax;
+      else if (key === 'repeat') i.value = v.repeat === 'yearly' ? 'yearly' : 'once';
+      else if (key === 'penalty') i.value = v.penalty ?? '1';
+      else i.value = v[key] ?? '';
+    }
+    stItems.appendChild(el);
+    return el;
+  }
+  function stItemsGather() {
+    return $$('.item', stItems).map((el) => {
+      const o = { kind: el.dataset.item };
+      for (const i of $$('[data-i]', el)) o[i.dataset.i] = i.type === 'checkbox' ? i.checked : i.value;
+      return o;
+    });
+  }
+  function stGather() {
+    const o = {};
+    for (const el of stForm.elements) {
+      if (!el.name || el.closest('.item')) continue;
+      if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; }
+      else if (el.type === 'checkbox') o[el.name] = el.checked;
+      else o[el.name] = el.value;
+    }
+    o.loanKinds = stLoanKinds.slice();
+    o.items = stItemsGather();
+    o.loans = pfGather().loans;
+    return o;
+  }
+  function stSet(data) {
+    if (!data) return;
+    const d = { ...stDefaults(), ...data };
+    for (const el of stForm.elements) {
+      if (!el.name || el.closest('.item') || !(el.name in d)) continue;
+      if (el.type === 'radio') el.checked = el.value === d[el.name];
+      else if (el.type === 'checkbox') el.checked = !!d[el.name];
+      else if (el.name === 'taxYear') el.dataset.want = d.taxYear || '';
+      else el.value = d[el.name] ?? '';
+    }
+    stItems.innerHTML = '';
+    for (const it of Array.isArray(data.items) ? data.items : stDefaults().items) addItem(it);
+    stLoanKinds = Array.isArray(d.loanKinds) ? d.loanKinds.slice() : [];
+    stSnapshot = Array.isArray(data.loans) && data.loans.length && JSON.stringify(data.loans) !== JSON.stringify(pfGather().loans) ? data.loans : null;
+    refreshEchoes();
+  }
+  const stChanged = () => stForm.dispatchEvent(new Event('input'));
+  $('#st-add').addEventListener('click', () => {
+    const el = addItem({ kind: $('#st-add-kind').value });
+    $('[data-i="amount"]', el).focus();
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  stItems.addEventListener('click', (e) => { if (e.target.closest('[data-del-item]')) { e.target.closest('.item').remove(); stChanged(); } });
+  stLoansEl.addEventListener('change', (e) => {
+    const s = e.target.closest('[data-lk]');
+    if (s) { stLoanKinds[+s.dataset.lk] = s.value; stChanged(); }
+  });
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-goto]');
+    if (g) { e.preventDefault(); showTab(g.dataset.goto); window.scrollTo({ top: 0 }); }
+  });
+
+  function stFillYears(country) {
+    const sel = $('#st-year');
+    const want = sel.dataset.want || sel.value;
+    delete sel.dataset.want;
+    const list = TX.years(country);
+    const key = list.map((y) => y.id).join();
+    if (sel.dataset.list !== key) {
+      sel.innerHTML = list.map((y) => `<option value="${y.id}">${y.label}${y.status === 'projected' ? ' · projected' : ''}</option>`).join('');
+      sel.dataset.list = key;
+    }
+    sel.value = list.some((y) => y.id === want) ? want : TX.yearFor(country, C.isoDay(todayNum()));
+    return list.find((y) => y.id === sel.value);
+  }
+
+  function stRun(panel, inp) {
+    const country = ['IN', 'US'].includes(inp.taxCountry) ? inp.taxCountry : 'none';
+    for (const el of $$('[data-tax]', stForm)) el.hidden = el.dataset.tax !== country;
+    $('[data-tax-any]', stForm).hidden = country === 'none';
+    const yInfo = country === 'none' ? null : stFillYears(country);
+    out(panel, 'yearNote', yInfo?.note || (yInfo ? 'Announced figures.' : ''));
+    const taxYear = yInfo?.id;
+
+    // Loans, live from My loans
+    const pfIn = pfGather();
+    // Prepayments added earlier from this tab are the plan's own output: plan without them.
+    const loans = pfIn.loans.map((l, i) => ({ ...l, lumps: (l.lumps || []).filter((x) => !x.plan), kind: stLoanKinds[i] || guessKind(l.name || '') }));
+    const applied = pfIn.loans.reduce((t, l) => t + (l.lumps || []).filter((x) => x.plan).length, 0);
+    stLoanKinds = loans.map((l) => l.kind);
+    const pf = C.portfolio({ basis: pfIn.basis, loans });
+    const html = pf.loans.map((l) => {
+      const err = l.selected.error;
+      return `<div class="st-loan${err ? ' bad' : ''}">
+        <span class="loan-dot" style="--dot:var(${loanColorVar(l.idx, pf.loans.length)})"></span>
+        <span class="st-loan-name">${escapeHtml(l.name)}<small>${err ? escapeHtml(err) : `${money(l.selected.amount)} at ${l.selected.rate}%`}</small></span>
+        <label class="sr-only" for="st-lk-${l.idx}">Kind of loan</label>
+        <select id="st-lk-${l.idx}" class="small-select" data-lk="${l.idx}">${Object.entries(ST.LOAN_KINDS).map(([k, v]) => `<option value="${k}"${k === loans[l.idx].kind ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      </div>`;
+    }).join('') || '<p class="empty">No loans yet.</p>';
+    if (stLoansEl.dataset.html !== html) { stLoansEl.innerHTML = html; stLoansEl.dataset.html = html; }
+
+    const notice = $('[data-notice]', panel);
+    const msgs = [];
+    if (stSnapshot) msgs.push(`<b>This plan was saved with different loans.</b> It now uses what’s in My loans. <button type="button" class="link" data-st-snap="use">Load the saved loans into My loans</button> · <button type="button" class="link" data-st-snap="keep">Keep my current loans</button>`);
+    if (country === 'IN' && currency !== 'INR') msgs.push(`India’s tax rules work in rupees, but amounts are shown in ${currency}. <button type="button" class="link" data-currency="INR">Switch to ₹</button>`);
+    if (country === 'US' && currency !== 'USD') msgs.push(`US tax rules work in dollars, but amounts are shown in ${currency}. <button type="button" class="link" data-currency="USD">Switch to $</button>`);
+
+    // This year's figures for the tax estimate: investment interest, and the next 12 months of each loan.
+    const items = inp.items;
+    const yearlyInterest = (kinds) => items.filter((it) => kinds.includes(it.kind) && it.tax !== 'free' && !(it.kind === 'lent' && it.sure === false))
+      .reduce((t, it) => t + Math.max(0, num(it.amount)) * Math.max(0, num(it.rate)) / 100, 0);
+    const base = { interest: yearlyInterest(['savings', 'fd', 'rd', 'locked', 'lent']), savingsInterest: yearlyInterest(['savings']) };
+    const today = todayNum();
+    const m0 = C.ymd(today).d === 1 ? today : C.nextFirst(today);
+    const yEnd = addM(m0, 12);
+    const valid = pf.loans.filter((l) => !l.selected.error);
+    const flows = valid.map((l) => {
+      const ps = l.selected.periods.filter((p) => p.due >= m0 && p.due < yEnd);
+      return { name: l.name, idx: l.idx, kind: loans[l.idx].kind, rate: num(l.selected.rateChanges.filter((c) => c.d <= today).at(-1)?.rate ?? l.selected.rate),
+        interest: ps.reduce((t, p) => t + p.interest, 0), principal: ps.reduce((t, p) => t + p.principal + p.prepaid, 0), balance: C.balanceAt(l.selected, m0) };
+    });
+    const profile = country === 'none' ? null : { ...inp, country, year: taxYear };
+    const A = profile && flows.length ? TX.analyse(profile, base, flows) : null;
+    const loanEff = loans.map((l) => num(l.rate));
+    flows.forEach((f, j) => { loanEff[f.idx] = A ? A.perLoan[j].effRate : f.rate; });
+
+    const r = ST.plan({
+      loans, basis: pfIn.basis, items, surplus: inp.surplus, reserveMonths: inp.reserveMonths, every: inp.every, order: inp.order,
+      altRate: inp.altRate, marketRate: inp.marketRate, today: C.isoDay(today),
+      tax: { ordinary: A ? A.ordinary : 0, gains: A ? A.gains : 0 }, loanEff,
+      taxYearStartMonth: country === 'IN' ? 4 : 1,
+      benefit: profile ? (y, fl) => TX.loanBenefit({ ...profile, year: TX.yearFor(country, `${y}-${country === 'IN' ? '04' : '01'}-01`) }, base, fl) : null,
+    });
+    stLast = r.error ? null : r;
+    notice.hidden = !msgs.length && !r.error;
+    notice.className = r.error ? 'notice error' : 'notice';
+    notice.innerHTML = [r.error ? escapeHtml(r.error) : '', ...msgs].filter(Boolean).join('<br>');
+    const clear = () => {
+      out(panel, 'hero', '—'); out(panel, 'heroSub', r.error || ''); renderStats(panel, []);
+      $('#st-actions').innerHTML = ''; $('#st-scen').innerHTML = ''; $('#st-taxcard').hidden = true; renderTable(panel, [], []);
+      for (const id of ['chart-st-ladder', 'chart-st-net', 'chart-st-debt']) destroyChart(id);
+    };
+    if (r.error) { clear(); return { summary: r.error }; }
+
+    const { now, plan: P, invest: I } = r.scen;
+    const monthsBetween = (a, b) => { const x = C.ymd(a), y = C.ymd(b); return (y.y - x.y) * 12 + (y.m - x.m); };
+    const sooner = monthsBetween(P.debtFree, now.debtFree);
+    const soonerTxt = (m) => (m >= 12 ? `${term(m / 12)}` : `${m} month${m === 1 ? '' : 's'}`);
+    if (r.saved > 0.5) {
+      out(panel, 'heroLabel', 'With the suggested plan');
+      out(panel, 'hero', `Save ${money(r.saved)}`);
+      out(panel, 'heroSub', `in interest · debt-free ${fmtDate(P.debtFree)}${sooner > 0 ? `, ${soonerTxt(sooner)} sooner` : ''}`);
+    } else {
+      out(panel, 'heroLabel', 'Suggested plan');
+      out(panel, 'hero', 'Keep as is');
+      out(panel, 'heroSub', 'Prepaying doesn’t beat what your spare money earns safely');
+    }
+    renderStats(panel, [
+      ['Interest saved', money(r.saved), 'pos'],
+      ['Debt-free on', fmtDate(P.debtFree), 'accent'],
+      ['Instead of', fmtDate(now.debtFree)],
+      ['Emergency fund kept', money(r.reserveTarget)],
+      A && P.taxBenefit > 0.5 && ['Tax saved on loan interest', money(P.taxBenefit)],
+    ]);
+
+    // What to do
+    const names = (arr) => arr.map((n) => `<b>${escapeHtml(n)}</b>`).join(arr.length > 2 ? ', then ' : ' then ');
+    const alone = (a) => (a.saves > 0.5 ? `<span class="act-save">On its own: saves ${money(a.saves)}${a.sooner > 0 ? ` · ${soonerTxt(a.sooner)} sooner` : ''}</span>` : '');
+    const when = (d) => (d <= r.m0 ? 'Now' : fmtDate(d));
+    const everyTxt = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Once a year' }[r.every];
+    const li = (cls, head, body, extra = '') => `<li class="act ${cls}"><span class="act-when">${head}</span><span class="act-body">${body}${extra}</span></li>`;
+    const pctTxt = (v) => `${(Math.round(v * 100) / 100).toLocaleString(locale)}%`;
+    const acts = r.actions.map((a) => {
+      const nm = a.item ? `<b>${escapeHtml(a.item.name)}</b>` : '';
+      switch (a.type) {
+        case 'reserve': return a.target > 0 ? li('keep', 'Always', `Keep <b>${money(a.target)}</b> in savings as an emergency fund (${a.months} months of loan payments).${a.have + 0.5 < a.target ? ` You have ${money(a.have)}, so spare money tops it up first.` : ''}`) : '';
+        case 'savings': return li('do', when(a.date), `Move <b>${money(a.amount)}</b> from ${nm} (what’s above your emergency fund) to prepay ${names(a.loans)}.`, alone(a));
+        case 'break': return li('do', when(a.date), `Close ${nm} early and prepay ${names(a.loans)} with <b>${money(a.amount)}</b>. After the penalty (about ${money(a.item.penaltyCost)}), that still beats waiting for it to mature by about ${money(a.item.breakGain)}.`, alone(a));
+        case 'item': return li('do', when(a.date), a.item.kind === 'lent'
+          ? `When ${nm} is paid back, prepay ${names(a.loans)} with <b>${money(a.amount)}</b>.`
+          : `When ${nm} matures, prepay ${names(a.loans)} with <b>${money(a.amount)}</b>.${a.item.kind === 'fd' ? ' Closing it early isn’t worth the penalty.' : ''}`, alone(a));
+        case 'income': {
+          const n = a.item.dates.filter((d) => d >= r.m0).length;
+          return li('do', when(a.date), a.item.repeat === 'yearly' && n > 1
+            ? `Put ${nm} toward ${names(a.loans)} each year: <b>${money(num(a.item.amount))}</b> a year, ${money(a.amount)} in all.`
+            : `Put ${nm} (<b>${money(a.amount)}</b>) toward ${names(a.loans)}.`, alone(a));
+        }
+        case 'sell': return li('do', when(a.date), `Consider moving <b>${money(a.amount)}</b> out of ${nm}: you expect ${pctTxt(a.item.at * 100)} after tax, less than your costliest loan (${pctTxt(r.loans.reduce((m, l) => Math.max(m, l.eff), 0))}).`, alone(a));
+        case 'surplus': return li('do', everyTxt, `Put your spare money toward ${names(a.loans)}: ${money(a.amount)} in all, over ${a.count} prepayment${a.count === 1 ? '' : 's'}.`, alone(a));
+        case 'keepmkt': return li('keep', 'Keep', a.at >= a.top
+          ? `Keep investing in ${nm}: you expect ${pctTxt(a.at * 100)} after tax, more than your loans cost (up to ${pctTxt(a.top * 100)}). That’s not guaranteed: values go up and down.`
+          : `${nm} is expected to earn ${pctTxt(a.at * 100)} after tax, less than your costliest loan (${pctTxt(a.top * 100)}). Tick “OK to use for the loans” to include it in the plan.`);
+        case 'keepfd': return a.item && !r.actions.some((x) => x.type === 'item' && x.item === a.item) ? li('keep', 'Keep', `Keep ${nm} until it matures: closing it early isn’t worth the penalty.`) : '';
+        case 'unsure': return li('skip', 'Not counted', `${nm}: you’re not sure you’ll get it back, so the plan doesn’t rely on it.`);
+        case 'notused': return li('skip', 'Not used', `${nm}: “OK to use for the loans” is off.`);
+        case 'cheaploan': return li('skip', 'Not prepaid', `<b>${escapeHtml(a.loan)}</b> costs ${pctTxt(a.eff)} after tax, less than your spare cash earns safely (${pctTxt(a.alt * 100)}), so the plan doesn’t prepay it.`);
+        default: return '';
+      }
+    }).filter(Boolean);
+    $('#st-actions').innerHTML = acts.join('') || '<li class="act skip"><span class="act-body">Nothing to change.</span></li>';
+    const nLumps = P.added.flat().length;
+    const same = applied === nLumps && JSON.stringify(pfIn.loans.map((l) => (l.lumps || []).filter((x) => x.plan).map((x) => [x.date, (+x.amount).toFixed(2)])))
+      === JSON.stringify(r.validIdx.reduce((acc, orig, j) => { acc[orig] = P.added[j].map((x) => [x.date, (Math.round(x.amount * 100) / 100).toFixed(2)]); return acc; }, pfIn.loans.map(() => [])));
+    $('#st-apply').disabled = !nLumps || same;
+    $('#st-apply').textContent = same ? '✓ Added to My loans' : !nLumps ? 'No prepayments to add'
+      : applied ? `Update My loans with these ${nLumps} prepayment${nLumps === 1 ? '' : 's'}` : `Add these ${nLumps} prepayment${nLumps === 1 ? '' : 's'} to My loans`;
+
+    // Rate ladder
+    const L = r.ladder;
+    $('#st-ladder-wrap').style.height = `${Math.max(160, L.length * 34 + 50)}px`;
+    destroyChart('chart-st-ladder');
+    if (window.Chart) {
+      const grid = cssVar('--border'), text = cssVar('--muted');
+      const colOf = (x) => cssVar(x.type === 'loan' ? '--v-int' : x.type === 'ref' ? '--v-other' : '--v-prin');
+      charts['chart-st-ladder'] = new Chart($('#chart-st-ladder'), {
+        type: 'bar',
+        data: { labels: L.map((x) => `${x.label} · ${pctTxt(x.rate)}`), datasets: [{ label: 'After tax', data: L.map((x) => Math.round(x.rate * 100) / 100), backgroundColor: L.map(colOf), borderRadius: 4, borderSkipped: false, barPercentage: 0.78, categoryPercentage: 0.9 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+          scales: { x: { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: text, callback: (v) => `${v}%` } }, y: { grid: { display: false }, ticks: { color: text } } },
+          plugins: {
+            legend: { display: true, labels: { color: text, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, generateLabels: () => [['Loan (what it costs)', '--v-int'], ['What you own (what it earns)', '--v-prin'], ['Spare cash', '--v-other']].map(([t, c]) => ({ text: t, fillStyle: cssVar(c), strokeStyle: cssVar(c), fontColor: text, pointStyle: 'rectRounded' })) }, onClick: () => {} },
+            tooltip: { callbacks: { title: (it) => L[it[0].dataIndex].label, label: (c) => { const x = L[c.dataIndex]; return ` ${pctTxt(x.rate)} after tax${Math.abs(x.nominal - x.rate) > 0.005 ? ` (${pctTxt(x.nominal)} before tax)` : ''}`; } } },
+          },
+        },
+      });
+    }
+
+    // Three ways compared
+    const scen = [['now', 'As now', now], ['plan', 'Suggested plan', P], ['invest', 'Invest instead', I]];
+    const row = (label, f) => `<tr><th scope="row">${label}</th>${scen.map(([k, , s]) => `<td class="num${k === 'plan' ? ' hl' : ''}">${f(s)}</td>`).join('')}</tr>`;
+    $('#st-scen').innerHTML = `<thead><tr><th></th>${scen.map(([k, l]) => `<th class="num${k === 'plan' ? ' hl' : ''}">${l}</th>`).join('')}</tr></thead><tbody>
+      ${row('Interest from today', (s) => money(s.interestFrom))}
+      ${A && scen.some(([, , s]) => s.taxBenefit > 0.5) ? row('Tax saved on that interest', (s) => money(s.taxBenefit)) : ''}
+      ${row('Debt-free on', (s) => fmtDate(s.debtFree))}
+      ${row(`Worth on ${fmtDate(r.H)}`, (s) => money(s.netEnd))}
+    </tbody>`;
+    out(panel, 'scenNote', `As now: spare money stays in savings at ${pctTxt(num(inp.altRate))} (${pctTxt(r.altAT * 100)} after tax). Invest instead: it goes into the market at ${pctTxt(num(inp.marketRate))} (${pctTxt(r.mktAT * 100)} after tax), which is not guaranteed. The plan invests the same way once the loans are paid off.`);
+    const labels = r.months.map(fmtShort);
+    const surface = cssVar('--surface');
+    const line = (label, data, c, dashed) => ({ label, data, borderColor: c, backgroundColor: c, borderDash: dashed ? [6, 4] : [], pointHoverBorderColor: surface, pointHoverBorderWidth: 2 });
+    const tip = (i) => (r.months[i] ? fmtDate(r.months[i]) : '');
+    const cNow = cssVar('--v7'), cPlan = cssVar('--v3'), cInv = cssVar('--v1');
+    drawChart('chart-st-net', labels, [line('As now', now.rows.map((x) => x.net), cNow, true), line('Suggested plan', P.rows.map((x) => x.net), cPlan), line('Invest instead', I.rows.map((x) => x.net), cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
+    drawChart('chart-st-debt', labels, [line('As now', now.rows.map((x) => x.debt), cNow, true), line('Suggested plan', P.rows.map((x) => x.debt), cPlan), line('Invest instead', I.rows.map((x) => x.debt), cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
+
+    // Tax picture
+    const tc = $('#st-taxcard');
+    tc.hidden = !A;
+    if (A) {
+      const T = A.tax;
+      out(panel, 'taxTitle', `Your tax picture · ${A.year.label}`);
+      const box = (label, value, note, cls = '') => `<div class="tax-box ${cls}"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+      const boxes = country === 'IN'
+        ? [box(`Income tax, ${T.regime} regime (yours)`, money(T.total), `Taxable income ${money(T.taxable)}`, 'chosen'),
+          box(`${A.alt.label}`, money(A.alt.total), A.alt.total < T.total ? `Saves ${money(T.total - A.alt.total)}` : `Costs ${money(A.alt.total - T.total)} more`)]
+        : [box('Federal income tax', money(T.total), `Taxable income ${money(T.taxable)}`, 'chosen'),
+          box(T.itemizes ? 'Itemized deductions (used)' : 'Standard deduction (used)', money(Math.max(T.std, T.itemized)), T.itemizes ? `Standard would be ${money(T.std)}` : `Your itemized total: ${money(T.itemized)}`)];
+      boxes.push(box('Tax on extra interest income', pct(A.ordinary, 1), country === 'US' ? 'Federal + the state rate you entered' : 'Your slab rate with cess'));
+      boxes.push(box('Tax on long-term gains', pct(A.gains, 1), country === 'IN' ? 'Equity, above the yearly exemption' : 'Federal + state'));
+      const loanRows = A.perLoan.map((l) => `<tr><td>${escapeHtml(l.name)} <span class="pill alt">${ST.LOAN_KINDS[l.kind]}</span></td><td class="num">${pctTxt(l.rate)}</td><td class="num">${money(l.saves)}</td><td class="num"><b>${pctTxt(l.effRate)}</b></td></tr>`).join('');
+      const srcs = TX.SOURCES[country].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${escapeHtml(t)}</a>`).join(' · ');
+      $('#st-tax').innerHTML = `
+        <div class="tax-grid">${boxes.join('')}</div>
+        <div class="table-wrap compact"><table>
+          <thead><tr><th>Loan</th><th class="num">Rate</th><th class="num">Tax it saves (12 months)</th><th class="num">Costs you after tax</th></tr></thead>
+          <tbody>${loanRows}</tbody></table></div>
+        <ul class="tips">${A.tips.map((t) => `<li class="tip ${t.kind}">${escapeHtml(t.text)}</li>`).join('')}</ul>
+        <p class="fine">${A.year.status === 'projected' ? '<span class="pill warn">projected</span> ' : '<span class="pill">announced</span> '}${escapeHtml(A.year.note || `${A.year.label} figures as published.`)}
+        Uses the income you entered, about ${money(base.interest)} a year of interest from step 2, and the next 12 months of loan payments.
+        Simplified: one person, no surcharge relief${country === 'US' ? ', no AMT, flat state rate' : ''}. Not a quote or tax advice.</p>
+        <p class="fine">Sources: ${srcs}</p>`;
+    }
+
+    // Timeline
+    const loanName = (j) => r.loans[j]?.name ?? '';
+    const srcName = (src) => {
+      if (src === 'surplus') return 'spare money';
+      const [k, i] = src.split(':');
+      const it = r.items[+i];
+      return it ? it.name : k;
+    };
+    const ev = P.events.filter((e) => e.to !== 'savings' || e.label).map((e) => ({
+      d: e.d, what: e.to === 'loan' ? `Prepay ${loanName(e.loan)}` : e.label, amount: e.amount,
+      note: e.to === 'loan' ? `From ${Object.keys(e.parts).map(srcName).join(', ')}` : e.to === 'pool' ? 'Used to prepay' : e.to === 'invest' ? 'Invested' : 'Kept in savings',
+    }));
+    renderTable(panel, [
+      { key: 'd', label: 'Date', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
+      { key: 'what', label: 'What happens', fmt: (v) => escapeHtml(v) },
+      { key: 'amount', label: 'Amount', money: true, num: true },
+      { key: 'note', label: 'Notes', fmt: (v) => escapeHtml(v) },
+    ], ev);
+
+    return { summary: r.saved > 0.5 ? `Saves ${money(r.saved)} · debt-free ${fmtDate(P.debtFree)}` : 'No change suggested' };
+  }
+  $('#panel-strategy').addEventListener('click', (e) => {
+    const snap = e.target.closest('[data-st-snap]');
+    if (snap) {
+      if (snap.dataset.stSnap === 'use' && stSnapshot) { pfSet({ ...pfGather(), loans: stSnapshot }); run('portfolio'); }
+      stSnapshot = null; run('strategy'); return;
+    }
+    const cur = e.target.closest('[data-currency]');
+    if (cur) { curSel.value = cur.dataset.currency; curSel.dispatchEvent(new Event('change')); }
+  });
+  $('#st-apply').addEventListener('click', () => {
+    const r = stLast;
+    if (!r) return;
+    const n = r.scen.plan.added.flat().length;
+    if (!n) return;
+    const data = pfGather();
+    const old = data.loans.reduce((t, l) => t + l.lumps.filter((x) => x.plan).length, 0);
+    if (!confirm(old
+      ? `Replace the ${old} prepayment${old === 1 ? '' : 's'} added earlier from Strategy with these ${n}? Your own prepayments stay.`
+      : `Add ${n} prepayment${n === 1 ? '' : 's'} to My loans? They’re marked “plan”. Your own prepayments stay, and you can remove any of them in My loans.`)) return;
+    for (const l of data.loans) l.lumps = l.lumps.filter((x) => !x.plan);
+    r.validIdx.forEach((orig, j) => {
+      for (const lp of r.scen.plan.added[j]) data.loans[orig].lumps.push({ date: lp.date, amount: (Math.round(lp.amount * 100) / 100).toFixed(2), plan: true });
+    });
+    pfSet(data);
+    run('portfolio');
+    showTab('portfolio');
+    window.scrollTo({ top: 0 });
+    toast(`Added ${n} prepayment${n === 1 ? '' : 's'} to My loans`, 3000);
+  });
+
   /* ------------------------------ Calculators ------------------------------ */
   const calcs = {
     compound: {
@@ -777,6 +1179,14 @@
       },
     },
 
+    strategy: {
+      title: 'Strategy',
+      gather: stGather,
+      set: stSet,
+      reset: () => { stSnapshot = null; stSet(stDefaults()); },
+      run: stRun,
+    },
+
     portfolio: {
       title: 'My loans',
       gather: pfGather,
@@ -871,6 +1281,7 @@
     for (const p of $$('[role="tabpanel"]')) p.hidden = p.id !== `panel-${name}`;
     store.set('cic.tab', name);
     if (name === 'saved') renderSaved();
+    if (name === 'strategy' && typeof run === 'function') run('strategy');
     for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
@@ -1369,6 +1780,7 @@
 
   /* ------------------------------ Init ------------------------------ */
   pfSet(PF_DEFAULTS);
+  stSet(stDefaults());
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
   let startTab = store.get('cic.tab', 'portfolio');

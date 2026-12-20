@@ -21,6 +21,18 @@
           example: '₹8,00,000 at 8.45% from 14 Nov → <b>1 Dec</b>: 17 days of interest (₹3,148). <b>1 Jan</b>: all 31 days of December. If the rate becomes 8.95% on 20 Dec, the 1 Jan payment is 19 days at 8.45% + 12 days at 8.95%.',
         },
         {
+          ico: '🎯', title: 'Strategy',
+          items: [
+            'Your loans come from <b>My loans</b>. Pick each one’s kind (home, education, car…) so tax is worked out right.',
+            'Add what you have and what’s coming: savings, FDs/CDs, RDs, funds and stocks, PPF/bonds, money you lent, a bonus. Untick <b>OK to use for the loans</b> for anything you want left alone.',
+            'Enter your spare money a month and how many months of EMIs to keep as an emergency fund.',
+            'Under <b>Tax</b>, pick India or the US and the year. Each loan and investment is compared <b>after tax</b>.',
+            '<b>What to do</b> lists each step with what it saves. <b>Three ways compared</b> shows as now, the plan, and investing instead.',
+            '<b>Add these prepayments to My loans</b> puts the plan into My loans (marked “plan”) so you see it day by day.',
+          ],
+          example: 'An FD earning 7% (about 4.8% after 30% tax) is worth less than a home loan costing 8.95%. Using the FD when it matures to prepay the loan saves the difference.',
+        },
+        {
           ico: '🧾', title: 'Loan / EMI',
           items: [
             'Choose what to work out: EMI, loan amount, rate or term.',
@@ -61,7 +73,7 @@
           formulas: ['Daily interest = balance × rate ÷ 365', 'EMI = P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1), where r = yearly rate ÷ 12'],
         },
       ],
-      disclaimer: 'Estimates for guidance only, not financial advice. Your bank may round or count days differently.',
+      disclaimer: 'Estimates for guidance only, not financial advice or an exact quote. Your bank may round or count days differently, and tax figures are simplified; check with a tax adviser.',
     },
 
     gu: {
@@ -78,6 +90,18 @@
             'એકથી વધુ લોન હોય તો દર 1 તારીખે બધાનો કુલ સરવાળો દેખાય છે. <b>Daily</b> વ્યૂમાં દરેક દિવસનું વ્યાજ દેખાય છે.',
           ],
           example: '₹8,00,000, 8.45%, 14 નવેમ્બરથી → <b>1 ડિસેમ્બર</b>: 17 દિવસનું વ્યાજ (₹3,148). <b>1 જાન્યુઆરી</b>: ડિસેમ્બરના પૂરા 31 દિવસ. જો 20 ડિસેમ્બરથી દર 8.95% થાય, તો 1 જાન્યુઆરીની ચુકવણીમાં 19 દિવસ 8.45% અને 12 દિવસ 8.95% પર ગણાય.',
+        },
+        {
+          ico: '🎯', title: 'Strategy (વ્યૂહરચના)',
+          items: [
+            'લોન <b>My loans</b> માંથી આવે છે. દરેક લોનનો પ્રકાર (ઘર, શિક્ષણ, કાર…) પસંદ કરો જેથી ટેક્સ સાચો ગણાય.',
+            'તમારી પાસે શું છે અને શું આવવાનું છે તે ઉમેરો: બચત, FD, RD, મ્યુચ્યુઅલ ફંડ અને શેર, PPF/બોન્ડ, ઉધાર આપેલા પૈસા, બોનસ. જેને અડવું ન હોય તેમાં <b>OK to use for the loans</b> કાઢી નાખો.',
+            'દર મહિને બચતા પૈસા અને ઇમરજન્સી ફંડ માટે કેટલા મહિનાના EMI રાખવા તે લખો.',
+            '<b>Tax</b> માં India અથવા US અને વર્ષ પસંદ કરો. દરેક લોન અને રોકાણની સરખામણી <b>ટેક્સ પછી</b> થાય છે.',
+            '<b>What to do</b> માં દરેક પગલું અને તેની બચત દેખાય છે. <b>Three ways compared</b> હમણાં જેવું, પ્લાન અને રોકાણ – ત્રણેય બતાવે છે.',
+            '<b>Add these prepayments to My loans</b> પ્લાનને My loans માં (“plan” નિશાની સાથે) ઉમેરે છે, જેથી રોજનો હિસાબ દેખાય.',
+          ],
+          example: '7% વાળી FD (30% ટેક્સ પછી લગભગ 4.8%) 8.95% ની હોમ લોન કરતાં ઓછું કમાય છે. FD પાકે ત્યારે તેનાથી લોન પ્રીપે કરવાથી એ તફાવત બચે છે.',
         },
         {
           ico: '🧾', title: 'Loan / EMI',
@@ -120,7 +144,7 @@
           formulas: ['દૈનિક વ્યાજ = બાકી રકમ × દર ÷ 365', 'EMI = P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1), જ્યાં r = વાર્ષિક દર ÷ 12'],
         },
       ],
-      disclaimer: 'આ માત્ર અંદાજ છે, નાણાકીય સલાહ નથી. તમારી બેંક રાઉન્ડિંગ કે દિવસોની ગણતરી અલગ રીતે કરી શકે છે.',
+      disclaimer: 'આ માત્ર અંદાજ છે, નાણાકીય સલાહ કે ચોક્કસ ક્વોટ નથી. તમારી બેંક રાઉન્ડિંગ કે દિવસોની ગણતરી અલગ રીતે કરી શકે છે, અને ટેક્સની ગણતરી સરળ બનાવેલી છે; ટેક્સ સલાહકારને પૂછો.',
     },
 
     hi: {
@@ -137,6 +161,18 @@
             'कई लोन हों तो हर 1 तारीख़ को सबका कुल जोड़ दिखता है। <b>Daily</b> व्यू में हर दिन का ब्याज दिखता है।',
           ],
           example: '₹8,00,000, 8.45%, 14 नवंबर से → <b>1 दिसंबर</b>: 17 दिन का ब्याज (₹3,148)। <b>1 जनवरी</b>: दिसंबर के पूरे 31 दिन। अगर 20 दिसंबर से दर 8.95% हो जाए, तो 1 जनवरी की किस्त में 19 दिन 8.45% और 12 दिन 8.95% पर गिने जाते हैं।',
+        },
+        {
+          ico: '🎯', title: 'Strategy (रणनीति)',
+          items: [
+            'लोन <b>My loans</b> से आते हैं। हर लोन का प्रकार (घर, शिक्षा, कार…) चुनें ताकि टैक्स सही गिना जाए।',
+            'जो आपके पास है और जो आने वाला है, जोड़ें: बचत, FD, RD, म्यूचुअल फंड और शेयर, PPF/बॉन्ड, उधार दिए पैसे, बोनस। जिसे छूना न हो उसमें <b>OK to use for the loans</b> हटा दें।',
+            'हर महीने बचने वाले पैसे और इमरजेंसी फंड के लिए कितने महीनों की EMI रखनी है, लिखें।',
+            '<b>Tax</b> में India या US और साल चुनें। हर लोन और निवेश की तुलना <b>टैक्स के बाद</b> होती है।',
+            '<b>What to do</b> में हर कदम और उसकी बचत दिखती है। <b>Three ways compared</b> अभी जैसा, प्लान और निवेश – तीनों दिखाता है।',
+            '<b>Add these prepayments to My loans</b> प्लान को My loans में (“plan” निशान के साथ) जोड़ता है, ताकि रोज़ का हिसाब दिखे।',
+          ],
+          example: '7% वाली FD (30% टैक्स के बाद लगभग 4.8%) 8.95% के होम लोन से कम कमाती है। FD पकने पर उससे लोन प्रीपे करने से यह अंतर बचता है।',
         },
         {
           ico: '🧾', title: 'Loan / EMI',
@@ -179,7 +215,7 @@
           formulas: ['रोज़ का ब्याज = बकाया रकम × दर ÷ 365', 'EMI = P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1), जहाँ r = सालाना दर ÷ 12'],
         },
       ],
-      disclaimer: 'ये सिर्फ़ अनुमान हैं, वित्तीय सलाह नहीं। आपका बैंक राउंडिंग या दिनों की गिनती अलग तरह से कर सकता है।',
+      disclaimer: 'ये सिर्फ़ अनुमान हैं, वित्तीय सलाह या सटीक कोटेशन नहीं। आपका बैंक राउंडिंग या दिनों की गिनती अलग तरह से कर सकता है, और टैक्स का हिसाब सरल रखा गया है; टैक्स सलाहकार से पूछें।',
     },
   };
 
