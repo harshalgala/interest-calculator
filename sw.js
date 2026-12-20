@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever you change any file so users get the update.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const ASSETS = [
   './', 'index.html', 'css/styles.css', 'js/calc.js', 'js/app.js', 'vendor/chart.umd.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -14,7 +14,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // no-cache: always revalidate with the server, so a deploy shows up on the next load.
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return res; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
   );
