@@ -1611,11 +1611,38 @@
     change: { title: 'Change password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
     account: { title: 'Your account', intro: 'Your saved calculations are in the Saved tab.', fields: ['account'], submit: null, links: [] },
   };
-  function authMsg(text, kind) {
+  /** Message at the top of the sign-in dialog, with optional buttons: actions = [{ label, run, primary }]. */
+  function authMsg(text, kind, actions = []) {
     const el = $('[data-auth-msg]', dlg);
     el.hidden = !text;
     el.className = `notice${kind ? ` ${kind}` : ''}`;
     el.textContent = text || '';
+    if (actions.length) {
+      const row = document.createElement('div');
+      row.className = 'auth-msg-actions';
+      for (const a of actions) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = a.primary ? 'btn small' : 'btn ghost small';
+        b.textContent = a.label;
+        b.addEventListener('click', () => a.run(b));
+        row.appendChild(b);
+      }
+      el.appendChild(row);
+    }
+  }
+  /** Sign-up with an email that already has an account: say so, and offer sign-in or a reset link. */
+  function accountExists(email) {
+    setAuthMode('signin');
+    $('#auth-email').value = email;
+    authMsg(`An account with ${email} already exists. Sign in with your password, or if you’ve forgotten it, we can email you a link to reset it.`, 'warn', [
+      { label: 'Email me a reset link', primary: true, run: async (b) => {
+        const ok = await guarded([b], () => Cloud.sendPasswordReset(email));
+        if (ok) authMsg(`We sent a password reset link to ${email}. Open it to choose a new password, then you’re signed in.`, 'ok');
+      } },
+      { label: 'I remember it', run: () => $('#auth-pw').focus() },
+    ]);
+    $('#auth-pw').focus();
   }
   function setAuthMode(mode, msg, kind) {
     authMode = mode;
@@ -1671,7 +1698,8 @@
         dlg.close(); toast('Signed in');
       } else if (mode === 'signup') {
         const r = await Cloud.signUp(email, pw);
-        if (r.signedIn) { dlg.close(); toast('Account created. You’re signed in.'); }
+        if (r.exists) accountExists(email);
+        else if (r.signedIn) { dlg.close(); toast('Account created. You’re signed in.'); }
         else {
           pendingEmail = email;
           setAuthMode('signin', `Almost done: we sent a confirmation link to ${email}. Open it to activate your account, then sign in here.`, 'ok');
