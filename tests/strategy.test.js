@@ -1,4 +1,4 @@
-// Loans + investments strategy. Run: node --test tests/
+// Loans + investments strategy. Run: node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.Calc = require('../js/calc.js');
