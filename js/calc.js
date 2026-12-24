@@ -468,6 +468,13 @@
     return s;
   }
 
+  /** First EMI when the EMI rises by g every 12 instalments, `phase` instalments into the current year, repaying B over n at monthly rate i. */
+  function steppedPmt(B, i, n, g, phase = 0) {
+    let pv = 0, v = 1;
+    for (let j = 0; j < n; j++) { v /= 1 + i; pv += Math.pow(1 + g, Math.floor((phase + j) / 12)) * v; }
+    return B / pv;
+  }
+
   /**
    * One loan, interest charged daily on the outstanding balance (start date included)
    * and paid on the 1st of each month for the days of the month before.
@@ -479,6 +486,10 @@
    *   lumps: [{ date: 'YYYY-MM-DD', amount }]   one-off prepayments that cut the principal,
    *   rateChanges: [{ date: 'YYYY-MM-DD', rate }]  new % p.a. charged from that day (inclusive),
    *   rateMode: 'emi' (recalculate EMI, keep end date) | 'tenure' (keep EMI, end date moves)
+   *   stepPct: the EMI rises by this % every 12 instalments (EMI loans only), with
+   *   stepMode: 'term' (start lower so the end date stays) | 'sooner' (start at the usual EMI, finish sooner)
+   *   holdMonths: a payment break of this many months before the instalments start, with
+   *   holdMode: 'add' (pay nothing; the interest is added to the loan) | 'interest' (pay the interest only)
    * }
    * If the start is not the 1st, the first payment is interest for the broken period only
    * (e.g. 14 Nov → paid 1 Dec for 17 days); the instalments then run for `months` months.
@@ -486,6 +497,8 @@
    * rate in force on each day, and the last payment clears whatever is left.
    * A rate change or prepayment that resets the EMI takes effect from the instalment due
    * at the end of the month it happens in.
+   * Interest added to the loan (in a break, or when a stepped EMI is below the interest) is in
+   * each period's `added`: it is charged (`interest`) but not paid, so payment = interest − added + principal.
    */
   function dailyLoan(loan, opt = {}) {
     const basis = opt.basis || 'act365';
@@ -504,9 +517,15 @@
     if (P0 <= 0) return { ...base, error: 'Enter a loan amount greater than zero.' };
     if (n <= 0) return { ...base, error: 'Enter a term of at least 1 month.' };
 
+    const g = mode === 'emi' ? Math.max(0, num(loan.stepPct)) / 100 : 0; // yearly EMI rise
+    const stepped = g > 0 && loan.stepMode !== 'sooner';              // first EMI set so the end date stays
+    const hold = Math.max(0, Math.round(num(loan.holdMonths)));
+    const holdAdds = hold > 0 && loan.holdMode !== 'interest';
     const broken = ymd(s).d !== 1;
-    const emiFrom = broken ? 1 : 0; // index of the first instalment
+    const emiFrom = (broken ? 1 : 0) + hold; // index of the first instalment
     let endK = n + emiFrom - 1;     // index of the last instalment (moves if the EMI is kept on a rate change)
+    // EMI over `left` instalments, `phase` instalments into the current step-up year.
+    const emiFor = (B, i, left, phase) => round2(stepped ? steppedPmt(B, i, left, g, phase) : pmt(B, i, left));
 
     // Dated events: prepayments cut the balance, rate changes set the rate, both from the start of that day.
     const events = [];
@@ -525,10 +544,10 @@
     events.sort((x, y) => x.d - y.d || (x.kind === 'rate' ? -1 : 1));
 
     let rate = rate0;
-    let emi = mode === 'emi' ? round2(pmt(P0, rate0 / 1200, n)) : 0;
+    let emi = mode === 'emi' ? emiFor(P0, rate0 / 1200, n, 0) : 0;
     let bal = P0, from = s, ei = 0, k = 0;
-    let resetEmi = false, rateMoved = false;
-    const out = { ...base, periods: [] };
+    let resetEmi = false, rateMoved = false, shortWarned = false;
+    const out = { ...base, periods: [], totalAdded: 0 };
     const cap = endK + 1200;
 
     while (k <= endK && k <= cap && bal > 1e-6) {
@@ -554,9 +573,16 @@
 
       if (mode === 'emi' && k >= emiFrom && bal > 1e-6) {
         const i = rate / 1200;
+        if (hold > 0 && k === emiFrom) {
+          // After a break the EMI is worked out on what is owed then, at the rate then.
+          emi = emiFor(bal, i, endK - k + 1, 0);
+          resetEmi = false; rateMoved = false;
+        }
+        // Step-up: a new year of instalments.
+        if (g > 0 && k > emiFrom && (k - emiFrom) % 12 === 0) emi = round2(emi * (1 + g));
         if (resetEmi) {
           // New EMI on today's balance and rate, over the instalments left (this one included).
-          emi = round2(pmt(bal, i, endK - k + 1));
+          emi = emiFor(bal, i, endK - k + 1, (k - emiFrom) % 12);
           resetEmi = false;
         } else if (rateMoved === 'keep') {
           // Same EMI at the new rate: the number of instalments left changes instead.
@@ -570,25 +596,38 @@
         rateMoved = false;
       }
 
-      let principal = 0;
-      const isLast = k === endK;
-      if (mode === 'emi' && k >= emiFrom) principal = Math.max(0, emi - interest);
-      if (isLast || principal > bal) principal = bal;
+      let principal = 0, added = 0;
+      if (holdAdds && k < emiFrom) added = interest; // break: nothing paid
+      else if (mode === 'emi' && k >= emiFrom) {
+        principal = emi - interest;
+        // A stepped EMI below the interest: the rest is added to the loan. (Otherwise the interest is paid in full.)
+        if (principal < 0) {
+          if (g > 0) {
+            added = -principal;
+            if (!shortWarned) { out.warnings.push(`The first EMIs don’t cover all the interest, so the loan grows at first (from ${isoDay(due)}).`); shortWarned = true; }
+          }
+          principal = 0;
+        }
+      }
+      if (k === endK) { added = 0; principal = bal; }
+      bal += added;
+      if (principal > bal) principal = bal;
       bal -= principal;
       if (Math.abs(bal) < 1e-6) bal = 0;
-      const payment = interest + principal;
+      const payment = interest - added + principal;
       out.periods.push({
-        k, due, from, to, days: to - from + 1, open, interest, principal, prepaid, payment,
-        balance: bal, rate, openRate, emi: mode === 'emi' && k >= emiFrom ? emi : 0, preEmi: mode === 'emi' && k < emiFrom, segs,
+        k, due, from, to, days: to - from + 1, open, interest, added, principal, prepaid, payment,
+        balance: bal, rate, openRate, emi: mode === 'emi' && k >= emiFrom ? emi : 0, preEmi: mode === 'emi' && k < emiFrom,
+        brk: hold > 0 && k < emiFrom && k >= (broken ? 1 : 0), segs,
       });
-      out.totalInterest += interest; out.totalPrincipal += principal; out.totalPrepaid += prepaid; out.totalPaid += payment;
+      out.totalInterest += interest; out.totalAdded += added; out.totalPrincipal += principal; out.totalPrepaid += prepaid; out.totalPaid += payment;
       from = due; k++;
     }
     // Events dated after the loan was repaid never applied.
     for (; ei < events.length; ei++) { if (events[ei].kind === 'lump') out.ignoredLumps++; else out.ignoredRates++; }
-    out.emi = mode === 'emi' ? round2(pmt(P0, rate0 / 1200, n)) : 0;
     const emis = out.periods.filter((p) => p.emi);
     out.firstEmi = emis[0]?.emi ?? 0;
+    out.emi = mode !== 'emi' ? 0 : hold > 0 || g > 0 ? out.firstEmi : round2(pmt(P0, rate0 / 1200, n));
     out.lastEmi = emis.at(-1)?.emi ?? 0;
     out.emiChanges = [];
     for (let j = 1; j < emis.length; j++) if (Math.abs(emis[j].emi - emis[j - 1].emi) > 0.005) out.emiChanges.push({ due: emis[j].due, emi: emis[j].emi });
@@ -629,8 +668,8 @@
       for (const l of valid) {
         for (const pr of l[key].periods) {
           let row = map.get(pr.due);
-          if (!row) { row = { due: pr.due, interest: 0, principal: 0, prepaid: 0, payment: 0, per: [] }; map.set(pr.due, row); }
-          row.interest += pr.interest; row.principal += pr.principal; row.prepaid += pr.prepaid; row.payment += pr.payment;
+          if (!row) { row = { due: pr.due, interest: 0, added: 0, principal: 0, prepaid: 0, payment: 0, per: [] }; map.set(pr.due, row); }
+          row.interest += pr.interest; row.added += pr.added; row.principal += pr.principal; row.prepaid += pr.prepaid; row.payment += pr.payment;
           row.per[l.idx] = pr;
         }
       }
@@ -647,7 +686,7 @@
       const tot = (f) => valid.reduce((s, l) => s + l[key][f], 0);
       return {
         rows,
-        totalInterest: tot('totalInterest'), totalPrincipal: tot('totalPrincipal'),
+        totalInterest: tot('totalInterest'), totalAdded: tot('totalAdded'), totalPrincipal: tot('totalPrincipal'),
         totalPrepaid: tot('totalPrepaid'), totalPaid: tot('totalPaid'),
         endDue: rows.length ? rows.at(-1).due : null,
       };
@@ -868,7 +907,7 @@
     costs.total = costs.fee + costs.foreclose + costs.other;
 
     const input = {
-      ...loan, amount: B, months: n, start: isoDay(d0), rateChanges: [],
+      ...loan, amount: B, months: n, start: isoDay(d0), rateChanges: [], stepPct: 0, holdMonths: 0, // a plain loan from the new lender
       lumps: (loan.lumps || []).filter((l) => dayNum(l.date) >= d0),
     };
     const run = (r) => dailyLoan({ ...input, rate: r }, { basis });
@@ -919,7 +958,7 @@
     const seg = stay.periods.flatMap((p) => p.segs).find((sg) => d0 >= sg.a && d0 <= sg.b);
     return {
       d0, snapped: d0 !== pick, balance: B, rateNow: seg ? seg.rate : stay.rate, rate, months: n, monthsLeft: left.length, costs,
-      stay: { res: stay, pay: left[0][key], interest: stayInterest, endDue: stay.endDue },
+      stay: { res: stay, pay: (left.find((p) => !p.preEmi) || left[0])[key], interest: stayInterest, endDue: stay.endDue },
       move: { res: move, pay: move.periods[0][key], interest: move.totalInterest, endDue: move.endDue, input },
       saving, savingSameTerm: sameTerm, breakEven, breakEvenRate, timeline,
     };
@@ -927,7 +966,7 @@
 
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
-    dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays,
+    dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays, steppedPmt,
     shiftRates, rateShock, rateShockCurve, monthsBetween, refinance,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

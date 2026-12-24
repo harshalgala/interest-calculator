@@ -112,6 +112,8 @@ flowchart TD
 | EMI | P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1), where r is the yearly rate ÷ 12. Each month's interest uses the actual days, and the last instalment clears what is left. |
 | Rate change | Applies from its date. The EMI is either recalculated (keeping the end date) or kept the same (so the end date moves). |
 | Prepayment | Reduces the principal from that day. Then either the EMI is kept and the loan ends sooner, or the end date is kept and the EMI goes down. |
+| Step-up EMI | The EMI rises by a set % every 12 instalments. Either the first EMI is lowered so the end date stays (P ÷ Σ (1+g)^⌊j/12⌋ ÷ (1+r)^(j+1)), or it starts at the usual EMI and the loan ends sooner. A reset after a prepayment or rate change keeps the step pattern. If a stepped EMI is below the interest, the rest is added to the loan, with a warning. |
+| Payment break | A break of N months before the instalments start (a moratorium). Either nothing is paid and each month's interest is added to the loan, or only the interest is paid. The EMI is worked out on what is owed when the break ends, and the term is the instalments after it. Interest added to the loan is kept apart from interest paid (`added` on each period), so payments always equal interest paid plus principal. |
 | Compound savings | Simulated event by event. Interest accrues between events and is added at each compounding date. |
 | Loan solver | Standard amortisation, with the rate solved by bisection. |
 

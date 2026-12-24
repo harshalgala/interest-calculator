@@ -304,6 +304,9 @@ details.more .count { color: var(--muted); font-weight: 500; }
 .cmp-foot .save b { color: var(--pos); }
 @media (max-width: 420px) { .cmp-opts { grid-template-columns: 1fr; } }
 
+.plan-group { display: grid; gap: .75rem; }
+.plan-group + .plan-group { margin-top: .75rem; }
+
 /* What if rates change? */
 .shock-card { display: grid; gap: .8rem; }
 .shock-card > .card-head, .shock-card > .card-note { margin-bottom: 0; }
