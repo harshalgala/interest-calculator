@@ -406,6 +406,7 @@
       renderStats(panel, []); $('[data-compare]', panel).innerHTML = ''; renderTable(panel, [], []); out(panel, 'tableNote', '');
       for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal', 'chart-pf-shock']) destroyChart(id);
       shockInp = null; shockCurveKey = ''; clearTimeout(shockTimer); shockTimer = null; shockCard.hidden = true;
+      refiInp = null; refiCard.hidden = true; destroyChart('chart-pf-refi');
       return { summary: 'No valid loans' };
     }
 
@@ -627,6 +628,7 @@
     shockCard.hidden = false;
     shockLoansRender(pf);
     shockRender();
+    refiSync(inp, pf);
 
     return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
   }
@@ -814,6 +816,127 @@
     if (cb.checked) pfFixed.delete(el); else pfFixed.add(el);
     shockRender();
   });
+
+  /* ------------------------------ Daily · multi-loan: switch lender ------------------------------ */
+  // Also a what-if on top of My loans: the offer details are not saved or put in links.
+  const refiCard = $('#pf-refi');
+  const refiEl = (k) => $(`#pf-refi-${k}`);
+  refiEl('date').value = C.isoDay(C.nextFirst(todayNum()));
+  let refiInp = null, refiPf = null;
+  let refiLoanEl = null; // the chosen loan's fieldset, so the choice survives other loans being removed
+
+  function refiSync(inp, pf) {
+    refiInp = inp; refiPf = pf;
+    refiCard.hidden = false;
+    const els = $$('[data-loan]', pfLoans);
+    const valid = pf.loans.filter((l) => !l.selected.error);
+    let pick = valid.find((l) => els[l.idx] === refiLoanEl) || valid[0];
+    refiLoanEl = els[pick.idx];
+    const sel = refiEl('loan');
+    sel.innerHTML = valid.map((l) => `<option value="${l.idx}">${escapeHtml(l.name)} · ${money(l.selected.amount)} at ${l.selected.rate}%</option>`).join('');
+    sel.value = String(pick.idx);
+    $('[data-refi-loan-field]', refiCard).hidden = valid.length < 2;
+    refiRender();
+  }
+
+  function refiRender() {
+    if (!refiInp) return;
+    const box = $('[data-refi-out]', refiCard);
+    const idx = +refiEl('loan').value;
+    const loan = refiInp.loans[idx];
+    const res = refiPf.loans[idx]?.selected;
+    if (!loan || !res || res.error) { box.innerHTML = ''; destroyChart('chart-pf-refi'); return; }
+
+    // Blank rate: half a percent below the rate the loan is at on the switch date.
+    const pick = C.dayNum(refiEl('date').value);
+    const d0 = Number.isFinite(pick) ? (C.ymd(pick).d === 1 ? pick : C.nextFirst(pick)) : NaN;
+    const seg = res.periods.flatMap((p) => p.segs).find((sg) => d0 >= sg.a && d0 <= sg.b);
+    const rateNow = seg ? seg.rate : res.rate;
+    const suggested = Math.round(Math.max(0, rateNow - 0.5) * 100) / 100;
+    const rateIn = refiEl('rate');
+    rateIn.placeholder = String(suggested);
+    $('[data-refi-rate-note]', refiCard).textContent = rateIn.value === '' ? `Blank: ${suggested}%, half a percent below today’s ${rateNow}%.` : `You pay ${rateNow}% now.`;
+
+    const r = C.refinance(loan, {
+      date: refiEl('date').value, rate: rateIn.value === '' ? suggested : rateIn.value, months: refiEl('months').value,
+      feePct: refiEl('fee').value, foreclosePct: refiEl('fc').value, other: refiEl('other').value, basis: refiInp.basis,
+    });
+    const chartSub = $('[data-refi-chart-sub]', refiCard);
+    if (r.error) {
+      box.innerHTML = `<div class="notice">${escapeHtml(r.error)}</div>`;
+      chartSub.hidden = true; destroyChart('chart-pf-refi');
+      return;
+    }
+    $('[data-refi-term-note]', refiCard).textContent = refiEl('months').value === '' ? `Blank: same end date (${r.monthsLeft} months left).` : `${r.monthsLeft} months left on your loan now.`;
+
+    const pct = (v) => `${(Math.round(v * 100) / 100).toLocaleString(locale)}%`;
+    const pctDown = (v) => `${(Math.floor(v * 100 + 1e-9) / 100).toLocaleString(locale)}%`; // a 'below X' limit never rounds up
+    const mo = (n) => `${n} month${n === 1 ? '' : 's'}`;
+    const io = r.stay.res.mode === 'io';
+    const payLbl = io ? 'interest a month' : 'a month';
+    const win = r.saving > 0.5;
+
+    // The answer first.
+    let sub;
+    if (win && r.breakEven) sub = `after ${money(r.costs.total)} in costs · pays them back by ${fmtDate(r.breakEven.due)}, ${mo(r.breakEven.months)} after switching`;
+    else if (win) sub = 'and there are no costs to pay back';
+    else if (r.months > r.monthsLeft && r.savingSameTerm > 0.5) sub = 'because the longer term means more interest overall';
+    else sub = r.costs.total > 0.5 ? `The costs (${money(r.costs.total)}) are more than the interest it saves.` : 'The new rate isn’t low enough to save anything.';
+    const ms = C.monthsBetween(r.stay.endDue, r.move.endDue);
+    const diff = r.move.pay - r.stay.pay;
+    const opt = (title, chosen, big, lines) => `
+      <div class="cmp-opt${chosen ? ' chosen' : ''}">
+        <span class="cmp-opt-title"><span>${title}</span>${chosen ? '<span>✓ better</span>' : ''}</span>
+        <span class="cmp-big">${big}</span>${lines.filter(Boolean).map((t) => `<span class="cmp-small">${t}</span>`).join('')}
+      </div>`;
+    const tips = [];
+    tips.push(['info', `Moves <b>${money(r.balance)}</b>: what you owe after the ${fmtDate(r.d0)} payment${r.snapped ? ' (the next payment date after the day you picked)' : ''}.`]);
+    if (r.breakEvenRate != null) {
+      const tight = r.breakEvenRate < r.rate + 0.001;
+      tips.push([win ? 'ok' : 'save', `Worth switching only below <b>${pctDown(r.breakEvenRate)}</b>${r.months !== r.monthsLeft ? ` with a ${r.months}-month term` : ''}, after these costs.${tight ? '' : ` That leaves ${pctDown(r.breakEvenRate - r.rate)} of room on this offer.`}`]);
+    } else {
+      tips.push(['save', 'No new rate is low enough to pay back these costs before the loan ends.']);
+    }
+    if (r.months !== r.monthsLeft) {
+      const st = r.savingSameTerm;
+      tips.push(['info', `Keeping the same end date (${r.monthsLeft} months), it would ${st >= 0 ? 'save' : 'cost'} ${money(Math.abs(st))}. The rest of the difference comes from repaying ${r.months < r.monthsLeft ? 'sooner' : 'later'}.`]);
+    }
+    if (r.costs.total > 0.5) {
+      const parts = [[r.costs.fee, 'processing fee'], [r.costs.foreclose, 'foreclosure charge'], [r.costs.other, 'other costs']].filter(([v]) => v > 0.005);
+      tips.push(['info', `Costs: ${parts.map(([v, t]) => `${money(v)} ${t}`).join(' + ')}.`]);
+    }
+    if ((loan.rateChanges || []).some((c) => C.dayNum(c.date) > r.d0)) tips.push(['info', 'The rate changes you entered for this loan count if you stay, not for the new loan.']);
+
+    box.innerHTML = `
+      <div class="refi-verdict ${win ? 'pos' : 'neg'}">
+        <span class="refi-big">${win ? `Saves ${money(r.saving)}` : r.saving < -0.5 ? `Costs ${money(-r.saving)} more` : 'About the same'}</span>
+        <span class="refi-sub">${sub}</span>
+      </div>
+      <div class="cmp-opts">
+        ${opt('Stay', !win && r.saving < -0.5, `${money(r.stay.pay)} ${payLbl}`, [`Interest ${money(r.stay.interest)} from ${fmtDate(r.d0)}`, `Ends ${fmtDate(r.stay.endDue)}`, `At ${pct(r.rateNow)}`])}
+        ${opt('Switch', win, `${money(r.move.pay)} ${payLbl}`, [
+          Math.abs(diff) > 0.005 && `${diff < 0 ? '−' : '+'}${money(Math.abs(diff))} ${payLbl}`,
+          `Interest ${money(r.move.interest)}${r.costs.total > 0.5 ? ` + costs ${money(r.costs.total)}` : ''}`,
+          `Ends ${fmtDate(r.move.endDue)}${ms ? ` (${ms > 0 ? '+' : '−'}${mo(Math.abs(ms))})` : ''}`,
+          `At ${pct(r.rate)}`,
+        ])}
+      </div>
+      <ul class="tips">${tips.map(([k, t]) => `<li class="tip ${k}">${t}</li>`).join('')}</ul>`;
+
+    // Running saving after costs: below zero until the costs are paid back.
+    chartSub.hidden = false;
+    const pos = cssVar('--pos'), neg = cssVar('--neg');
+    const T = r.timeline;
+    drawChart('chart-pf-refi', T.map((t) => fmtShort(t.due)), [{
+      label: 'Saving after costs', data: T.map((t) => t.saving), borderColor: pos, backgroundColor: pos,
+      segment: { borderColor: (ctx) => (ctx.p1.parsed.y < 0 ? neg : pos) },
+      fill: { target: 'origin', above: pos + '22', below: neg + '22' },
+      pointHoverBorderColor: cssVar('--surface'), pointHoverBorderWidth: 2,
+    }], { xTitle: 'Payment date', maxTicks: 8, tipTitle: (i) => (T[i] ? `After the payment due ${fmtDate(T[i].due)}` : '') });
+  }
+  refiEl('loan').addEventListener('change', () => { refiLoanEl = $$('[data-loan]', pfLoans)[+refiEl('loan').value] || null; refiRender(); });
+  for (const k of ['rate', 'date', 'fee', 'fc', 'other', 'months']) refiEl(k).addEventListener('input', refiRender);
+  refiEl('date').addEventListener('change', refiRender);
 
   /* ------------------------------ Strategy: loans + investments ------------------------------ */
   const ST = window.Strategy, TX = window.Tax;

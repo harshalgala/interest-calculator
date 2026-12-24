@@ -39,6 +39,17 @@ flowchart LR
 - The slider, date and fixed-rate ticks are a what-if on top of My loans. They are not saved or put in links.
 - The chart (extra interest from −3% to +5%) uses `Calc.rateShockCurve`, which runs the unchanged loans once. The app works it out in small chunks after the rest of the page, so typing stays quick.
 
+## Switch lender?
+
+`Calc.refinance` moves one loan to a new lender on a payment date (the 1st on or after the date picked) and compares that with staying.
+
+- **The new loan** takes over what is owed after that day's payment, at the new rate, over the instalments left (or a term the user enters). It keeps the same way of paying and the loan's own prepayments from that day on. Rate changes entered for the old loan count only for staying.
+- **Costs:** the processing fee and foreclosure charge (each a % of the amount moved) plus other one-off costs, paid up front.
+- **Saving:** interest from the switch date if you stay, minus the new loan's interest and the costs. With a different term, the saving with the same end date is worked out too, so the card can separate the rate's effect from the term's.
+- **Break-even:** the payment after which the running saving stays at or above zero.
+- **Break-even rate:** the highest new rate that still saves anything. The saving falls almost in a straight line as the rate rises, so false position (Illinois) finds it in a few runs.
+- Like the rate card, the offer details are a what-if: not saved or put in links.
+
 ## Strategy and tax
 
 `strategy.js` simulates three paths month by month, on the 1st of each month, until the last loan would end as things stand:
@@ -129,7 +140,7 @@ The app runs without accounts until `js/config.js` is filled in.
 ```
 index.html            App shell: tabs, forms, save and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
-js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, rate what-if
+js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, rate what-if, switching lender
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
 js/tax.js             India and US income tax estimates by year
 js/app.js             UI: inputs, charts, tables, saving, accounts

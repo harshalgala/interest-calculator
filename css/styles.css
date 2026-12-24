@@ -332,6 +332,22 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .shock-card .table-wrap.compact { margin: 0; }
 .shock-card .chart-sub { margin-bottom: -.4rem; }
 
+/* Switch lender? */
+.refi-card { display: grid; gap: .8rem; }
+.refi-card > .card-head, .refi-card > .card-note { margin-bottom: 0; }
+.refi-card > .card-note { margin-top: -.6rem; }
+.refi-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: .75rem 1rem; align-items: start; }
+.refi-verdict { display: grid; gap: .15rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: .6rem; }
+.refi-verdict.pos { background: color-mix(in srgb, var(--pos) 10%, var(--surface)); border-color: color-mix(in srgb, var(--pos) 35%, var(--border)); }
+.refi-verdict.neg { background: color-mix(in srgb, var(--neg) 9%, var(--surface)); border-color: color-mix(in srgb, var(--neg) 30%, var(--border)); }
+.refi-big { font-family: var(--font-num); font-weight: 700; font-size: 1.25rem; }
+.refi-verdict.pos .refi-big { color: var(--pos); }
+.refi-verdict.neg .refi-big { color: var(--neg); }
+.refi-sub { font-size: .82rem; color: var(--muted); }
+.refi-card .cmp-opts { margin-bottom: .6rem; }
+.refi-card .tips { margin: 0; }
+.refi-card .chart-sub { margin-bottom: -.4rem; }
+
 /* ------------------------------ Guest vs signed in ------------------------------ */
 .guest-bar {
   margin: .25rem max(1.25rem, calc((100% - 1200px) / 2)) .5rem; padding: .55rem .9rem; display: flex; align-items: center;

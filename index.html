@@ -409,6 +409,24 @@
           <p class="fine" data-shock-chartnote></p>
         </div>
 
+        <div class="card refi-card" id="pf-refi">
+          <div class="card-head"><h3>Switch lender?</h3></div>
+          <p class="card-note">Moving a loan to a lender with a lower rate (a balance transfer). See if the saving beats the fees, and when it pays them back.</p>
+          <div class="refi-form">
+            <div class="field" data-refi-loan-field><label for="pf-refi-loan">Loan</label><select id="pf-refi-loan"></select></div>
+            <div class="field"><label for="pf-refi-rate">New rate <span class="unit">% p.a.</span></label><input id="pf-refi-rate" type="number" min="0" step="any" inputmode="decimal" /><small data-refi-rate-note></small></div>
+            <div class="field"><label for="pf-refi-date">Switch on</label><input id="pf-refi-date" type="date" /><small>Moves on a payment date (the 1st).</small></div>
+            <div class="field"><label for="pf-refi-fee">Processing fee <span class="unit">% incl. tax</span></label><input id="pf-refi-fee" type="number" min="0" step="any" inputmode="decimal" value="0.5" /><small>Charged by the new lender.</small></div>
+            <div class="field"><label for="pf-refi-fc">Foreclosure charge <span class="unit">%</span></label><input id="pf-refi-fc" type="number" min="0" step="any" inputmode="decimal" value="0" /><small>Charged by your lender now, if any.</small></div>
+            <div class="field"><label for="pf-refi-other">Other costs</label><input id="pf-refi-other" type="number" min="0" step="any" inputmode="decimal" value="0" /><small>Legal, valuation, stamp duty…</small></div>
+            <div class="field"><label for="pf-refi-months">New term <span class="unit">months</span></label><input id="pf-refi-months" type="number" min="1" step="1" inputmode="numeric" /><small data-refi-term-note>Blank: same end date.</small></div>
+          </div>
+          <div data-refi-out></div>
+          <p class="chart-sub" data-refi-chart-sub>Saving after costs, payment by payment</p>
+          <div class="chart-wrap"><canvas id="chart-pf-refi" role="img" aria-label="Running saving from switching lender after costs, on each payment date"></canvas></div>
+          <p class="fine">The new loan takes over what you owe on the switch date, with the same way of paying and your prepayments from then on. Costs are paid up front. Estimates only: check the offer letter for the exact fees.</p>
+        </div>
+
         <div class="card chart-card">
           <div class="card-head"><h3>What you pay on each 1st</h3></div>
           <p class="card-note" data-out="payNote"></p>

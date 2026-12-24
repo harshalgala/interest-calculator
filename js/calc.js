@@ -825,10 +825,110 @@
     return deltas.map((d) => rateShock(p, d, from, { ...opt, _cache }));
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Switching lender (refinance / balance transfer)                     */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Move a loan to a new lender and compare with staying.
+   * o = {
+   *   date: 'YYYY-MM-DD'   switch on the first payment date (a 1st) on or after this day,
+   *   rate: new % p.a.,
+   *   months: instalments on the new loan (blank: the ones left, so the end date stays),
+   *   feePct: new lender's processing fee, % of the amount moved (including tax),
+   *   foreclosePct: old lender's foreclosure charge, % of the amount moved,
+   *   other: other one-off costs (legal, valuation, stamp duty…),
+   *   basis
+   * }
+   * The new loan takes over what is owed after that day's payment, with the same repayment
+   * option and the loan's own prepayments from that day on; rate changes entered for the old
+   * loan don't carry over. Costs are paid up front. The saving is the interest from the switch
+   * date if you stay, minus the new loan's interest and the costs.
+   */
+  function refinance(loan, o = {}) {
+    const basis = DAY_BASIS[o.basis] ? o.basis : 'act365';
+    const stay = dailyLoan(loan, { basis });
+    if (stay.error) return { error: stay.error };
+    const pick = dayNum(o.date);
+    if (!Number.isFinite(pick)) return { error: 'Choose the date to switch.' };
+    const d0 = ymd(pick).d === 1 ? pick : nextFirst(pick);
+    if (d0 <= stay.start) return { error: 'Choose a date after the loan starts.' };
+    const B = balanceAt(stay, d0);
+    const left = stay.periods.filter((p) => p.due > d0);
+    if (!(B > 0.005) || !left.length) return { error: 'This loan is already repaid by then.' };
+    const rate = num(o.rate, NaN);
+    if (!Number.isFinite(rate) || rate < 0) return { error: 'Enter the new lender’s rate.' };
+    const n = Math.round(num(o.months)) > 0 ? Math.round(num(o.months)) : left.length;
+
+    const costs = {
+      fee: (B * Math.max(0, num(o.feePct))) / 100,
+      foreclose: (B * Math.max(0, num(o.foreclosePct))) / 100,
+      other: Math.max(0, num(o.other)),
+    };
+    costs.total = costs.fee + costs.foreclose + costs.other;
+
+    const input = {
+      ...loan, amount: B, months: n, start: isoDay(d0), rateChanges: [],
+      lumps: (loan.lumps || []).filter((l) => dayNum(l.date) >= d0),
+    };
+    const run = (r) => dailyLoan({ ...input, rate: r }, { basis });
+    const stayInterest = left.reduce((t, p) => t + p.interest, 0);
+    const savingOf = (res) => stayInterest - res.totalInterest - costs.total;
+    const move = run(rate);
+    if (move.error) return { error: move.error };
+    const saving = savingOf(move);
+
+    // Running saving after costs, payment by payment. It pays back on the payment after which it
+    // stays at or above zero (a longer term can save early and lose it again later).
+    const sI = new Map(left.map((p) => [p.due, p.interest]));
+    const mI = new Map(move.periods.map((p) => [p.due, p.interest]));
+    const dues = [...new Set([...sI.keys(), ...mI.keys()])].sort((a, b) => a - b);
+    let cum = -costs.total;
+    const timeline = dues.map((due) => { cum += (sI.get(due) || 0) - (mI.get(due) || 0); return { due, saving: cum }; });
+    let breakEven = null;
+    if (costs.total > 0 && saving >= 0) {
+      const lastBelow = timeline.findLastIndex((t) => t.saving < 0);
+      const at = timeline[lastBelow + 1];
+      if (at) breakEven = { due: at.due, months: monthsBetween(d0, at.due) };
+    }
+
+    // The highest new rate at which switching still saves anything. The saving falls almost in a
+    // straight line as the rate rises, so false position (Illinois) finds it in a few runs.
+    let breakEvenRate = null;
+    const f = (r) => savingOf(run(r));
+    let lo = 0, flo = f(0);
+    if (flo > 0) {
+      let hi = Math.max(rate, 1) * 2, fhi = f(hi);
+      while (fhi > 0 && hi < 100) { lo = hi; flo = fhi; hi *= 2; fhi = f(hi); }
+      if (fhi <= 0) {
+        let side = 0, m = lo;
+        for (let k = 0; k < 50 && hi - lo > 1e-7; k++) {
+          m = (lo * fhi - hi * flo) / (fhi - flo);
+          const fm = f(m);
+          if (Math.abs(fm) < 0.005) break;
+          if (fm < 0) { hi = m; fhi = fm; if (side === -1) flo /= 2; side = -1; }
+          else { lo = m; flo = fm; if (side === 1) fhi /= 2; side = 1; }
+        }
+        breakEvenRate = m;
+      }
+    }
+    // With a different term, part of the saving is from repaying sooner (or later), not the rate.
+    const sameTerm = n === left.length ? saving : savingOf(dailyLoan({ ...input, rate, months: left.length }, { basis }));
+
+    const key = stay.mode === 'io' ? 'payment' : 'emi';
+    const seg = stay.periods.flatMap((p) => p.segs).find((sg) => d0 >= sg.a && d0 <= sg.b);
+    return {
+      d0, snapped: d0 !== pick, balance: B, rateNow: seg ? seg.rate : stay.rate, rate, months: n, monthsLeft: left.length, costs,
+      stay: { res: stay, pay: left[0][key], interest: stayInterest, endDue: stay.endDue },
+      move: { res: move, pay: move.periods[0][key], interest: move.totalInterest, endDue: move.endDue, input },
+      saving, savingSameTerm: sameTerm, breakEven, breakEvenRate, timeline,
+    };
+  }
+
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays,
-    shiftRates, rateShock, rateShockCurve, monthsBetween,
+    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
