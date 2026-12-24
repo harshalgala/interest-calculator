@@ -1,4 +1,4 @@
-// Floating-rate what-if (rate shock). Run: node --test tests/
+// Floating-rate what-if (rate shock). Run: node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../js/calc.js');

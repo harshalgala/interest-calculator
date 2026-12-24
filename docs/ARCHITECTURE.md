@@ -107,7 +107,7 @@ flowchart TD
 
 ```bash
 python3 -m http.server 8000      # then open http://localhost:8000
-node --test tests/               # engine tests (Node 20+)
+node --test tests/*.test.js      # engine tests (Node 20+)
 ```
 
 ## Turn on accounts (optional)
