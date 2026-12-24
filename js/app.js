@@ -314,10 +314,35 @@
             <option value="tenure">Keep EMI, end date moves</option>
           </select>
         </div>
+      </details>
+      <details class="more" data-more-plan>
+        <summary>Step-up EMI &amp; payment break <span class="count" data-plan-count></span></summary>
+        <div class="plan-group" data-emi-only>
+          <div class="field"><label for="pf-sp-${id}">EMI rises each year by <span class="unit">%</span></label><input id="pf-sp-${id}" type="number" min="0" step="any" inputmode="decimal" data-k="stepPct" placeholder="0" /></div>
+          <div class="field" data-step-only><label for="pf-sm-${id}">With the rise</label>
+            <select id="pf-sm-${id}" data-k="stepMode">
+              <option value="term">Start lower, same end date</option>
+              <option value="sooner">Start at the usual EMI, finish sooner</option>
+            </select></div>
+        </div>
+        <div class="plan-group">
+          <div class="field"><label for="pf-hm-${id}">Payment break at the start <span class="unit">months</span></label><input id="pf-hm-${id}" type="number" min="0" step="1" inputmode="numeric" data-k="holdMonths" placeholder="0" /></div>
+          <div class="field" data-hold-only><label for="pf-hd-${id}">During the break</label>
+            <select id="pf-hd-${id}" data-k="holdMode">
+              <option value="add">Pay nothing</option>
+              <option value="interest">Pay interest only</option>
+            </select></div>
+        </div>
+        <small class="form-note">A break (moratorium), as on many education loans, comes before the EMIs; the term above is the EMIs after it. Paying nothing adds each month’s interest to the loan.</small>
       </details>`;
     for (const k of ['name', 'amount', 'rate', 'months', 'start']) $(`[data-k="${k}"]`, el).value = v[k] ?? '';
     $(`[data-k="prepayMode"]`, el).value = v.prepayMode === 'emi' ? 'emi' : 'tenure';
     $(`[data-k="rateMode"]`, el).value = v.rateMode === 'tenure' ? 'tenure' : 'emi';
+    $(`[data-k="stepPct"]`, el).value = v.stepPct ?? '';
+    $(`[data-k="stepMode"]`, el).value = v.stepMode === 'sooner' ? 'sooner' : 'term';
+    $(`[data-k="holdMonths"]`, el).value = v.holdMonths ?? '';
+    $(`[data-k="holdMode"]`, el).value = v.holdMode === 'interest' ? 'interest' : 'add';
+    if (num(v.stepPct) > 0 || num(v.holdMonths) > 0) $('[data-more-plan]', el).open = true;
     for (const r of v.rateChanges || []) addRateRow($('[data-rates]', el), r);
     if ((v.lumps || []).length || (v.rateChanges || []).length) $('[data-more]', el).open = true;
     for (const r of $$('input[data-k="mode"]', el)) r.checked = r.value === (v.mode === 'io' ? 'io' : 'emi');
@@ -337,6 +362,11 @@
       for (const f of $$('[data-emi-only]', el)) {
         f.hidden = io || (f.hasAttribute('data-rate-only') && !nRates) || (f.hasAttribute('data-lump-only') && !nLumps);
       }
+      const step = io ? 0 : num($('[data-k="stepPct"]', el).value), hold = Math.round(num($('[data-k="holdMonths"]', el).value));
+      $('[data-step-only]', el).hidden = !(step > 0);
+      $('[data-hold-only]', el).hidden = !(hold > 0);
+      const planBits = [step > 0 && `${step}% a year step-up`, hold > 0 && `${hold}-month break`].filter(Boolean);
+      $('[data-plan-count]', el).textContent = planBits.length ? `(${planBits.join(', ')})` : '';
       const bits = [nLumps && `${nLumps} prepayment${nLumps > 1 ? 's' : ''}`, nRates && `${nRates} rate change${nRates > 1 ? 's' : ''}`].filter(Boolean);
       $('[data-more-count]', el).textContent = bits.length ? `(${bits.join(', ')})` : '';
       echoFor($('[data-k="amount"]', el));
@@ -347,7 +377,7 @@
       basis: $('#pf-basis').value,
       loans: $$('[data-loan]', pfLoans).map((el) => {
         const o = {};
-        for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode', 'rateMode']) o[k] = $(`[data-k="${k}"]`, el).value;
+        for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode', 'rateMode', 'stepPct', 'stepMode', 'holdMonths', 'holdMode']) o[k] = $(`[data-k="${k}"]`, el).value;
         o.mode = $('input[data-k="mode"]:checked', el)?.value || 'emi';
         o.lumps = $$('.lump-row', el).map((r) => ({ date: $('[data-r="date"]', r).value, amount: $('[data-r="amount"]', r).value, ...(r.dataset.plan ? { plan: true } : {}) }))
           .filter((l) => l.date || l.amount);
@@ -416,7 +446,9 @@
     const active = next.per.filter(Boolean).length;
     out(panel, 'heroLabel', `Due ${fmtDate(next.due)}`);
     out(panel, 'hero', money(next.payment));
-    out(panel, 'heroSub', `Interest ${money(next.interest)} + principal ${money(next.principal)} · for ${fmtMonth(next.month)} · ${active} loan${active === 1 ? '' : 's'}`);
+    out(panel, 'heroSub', next.added > 0.005
+      ? `Interest ${money(next.interest - next.added)} + principal ${money(next.principal)} · ${money(next.added)} of interest added to the loan · for ${fmtMonth(next.month)}`
+      : `Interest ${money(next.interest)} + principal ${money(next.principal)} · for ${fmtMonth(next.month)} · ${active} loan${active === 1 ? '' : 's'}`);
 
     // Stats
     const hasLumps = inp.loans.some((l) => l.lumps.length);
@@ -427,6 +459,7 @@
       ['Total interest', money(S.totalInterest), 'neg'],
       ['Total paid', money(S.totalPaid + S.totalPrepaid)],
       S.totalPrepaid > 0 && ['Prepayments', money(S.totalPrepaid), 'pos'],
+      S.totalAdded > 0.005 && ['Interest added to the loan', money(S.totalAdded), 'neg'],
       saved > 0.005 && ['Interest saved by prepaying', money(saved), 'pos'],
       todayRow && todayRow.interest > 0 && ['Interest per day today', money(todayRow.interest)],
       ['Debt-free on', fmtDate(S.endDue), 'accent'],
@@ -449,9 +482,12 @@
       const balloon = io.periods.at(-1)?.principal ?? 0;
       tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += io.totalInterest; tot.emiPay += em.firstEmi; tot.emi += em.totalInterest;
       const chg = em.emiChanges[0];
-      const emiNote = chg
-        ? `a month, ${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (+${em.emiChanges.length - 1} more changes)` : ''}`
-        : `a month for ${em.months} months`;
+      const stepPct = num(l.input.stepPct);
+      const emiNote = stepPct > 0
+        ? `a month at first, rising ${stepPct}% a year`
+        : chg
+          ? `a month, ${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (+${em.emiChanges.length - 1} more changes)` : ''}`
+          : `a month for ${em.months} months`;
       const rateTxt = [`${sel.rate}%`, ...sel.rateChanges.map((c) => `${c.rate}% from ${fmtDate(c.d)}`)].join(' → ');
       const saves = io.totalInterest - em.totalInterest;
       return `
@@ -488,7 +524,8 @@
     const labels = S.rows.map((r) => fmtShort(r.due));
     const dueTitle = (rows) => (i) => (rows[i] ? `Due ${fmtDate(rows[i].due)} · for ${fmtMonth(rows[i].month)}` : '');
     const bar = (label, data, cssName) => ({ label, data, backgroundColor: cssVar(cssName), borderWidth: 0, categoryPercentage: 0.92, barPercentage: 1, stack: 'pay' });
-    const paySets = [bar('Interest', S.rows.map((r) => r.interest), '--v-int'), bar('Principal', S.rows.map((r) => r.principal), '--v-prin')];
+    // Interest added to the loan (in a break) is charged but not paid on the 1st, so it is left out here.
+    const paySets = [bar('Interest', S.rows.map((r) => r.interest - r.added), '--v-int'), bar('Principal', S.rows.map((r) => r.principal), '--v-prin')];
     if (S.totalPrepaid > 0) paySets.push(bar('Prepayment', S.rows.map((r) => r.prepaid), '--v-pre'));
     // A balloon (interest-only principal at the end) or a big prepayment would flatten every
     // ordinary month, so cap the scale near the regular payments and list what goes past it.
@@ -499,7 +536,9 @@
     const over = cap ? S.rows.filter((r, i) => totals[i] > cap) : [];
     out(panel, 'payNote', over.length
       ? `Off the scale: ${over.slice(0, 4).map((r) => `${fmtDate(r.due)} ${money(r.payment + r.prepaid)}${r.prepaid > 0 ? ' (incl. prepayment)' : r.principal > typical ? ' (principal repaid at the end)' : ''}`).join(' · ')}${over.length > 4 ? ` and ${over.length - 4} more` : ''}. Hover a bar for its full amount.`
-      : 'Interest and principal due on each 1st, for the loans as you set them up.');
+      : S.totalAdded > 0.005
+        ? `Interest and principal due on each 1st. In a payment break, ${money(S.totalAdded)} of interest in all is added to the loan instead of being paid.`
+        : 'Interest and principal due on each 1st, for the loans as you set them up.');
     drawChart('chart-pf-pay', labels, paySets, { type: 'bar', stacked: true, xTitle: 'Payment date', tipTitle: dueTitle(S.rows), maxTicks: 12, yMax: cap });
 
     // Chart 2: principal still owed, one band per loan (as chosen).
@@ -550,7 +589,7 @@
         for (const l of valid) {
           const p = r.per[l.idx];
           o[`p${l.idx}`] = p ? p.payment : 0; o[`d${l.idx}`] = p ? p.days : ''; o[`i${l.idx}`] = p ? p.interest : 0;
-          o[`r${l.idx}`] = p ? p.principal : 0; o[`x${l.idx}`] = p ? p.prepaid : 0; o[`b${l.idx}`] = r.balances[l.idx];
+          o[`r${l.idx}`] = p ? p.principal : 0; o[`x${l.idx}`] = p ? p.prepaid : 0; o[`a${l.idx}`] = p ? p.added : 0; o[`b${l.idx}`] = r.balances[l.idx];
           o[`q${l.idx}`] = p ? [...new Set(p.segs.map((sg) => sg.rate))].join(' / ') : '';
         }
         return o;
@@ -566,17 +605,19 @@
           if (rs.length > 1) bits.push(p.segs.map((sg) => `${sg.b - sg.a + 1} d @ ${sg.rate}%`).filter((x, j, a) => a.indexOf(x) === j).join(' + '));
           else if (l.selected.rateChanges.length) bits.push(`@ ${rs[0]}%`);
           bits.push(`int ${money(p.interest)}`);
+          if (p.added > 0.005) bits.push(p.brk || p.preEmi || p.added >= p.interest - 0.005 ? 'added to the loan' : `${money(p.added)} added to the loan`);
           if (p.principal > 0.005) bits.push(`prin ${money(p.principal)}`);
           if (p.prepaid > 0) bits.push(`prepaid ${money(p.prepaid)}`);
           return `${money(p.payment)}<span class="sub">${bits.join(' · ')}</span>`;
-        }, [['d', 'days'], ['q', 'rate %'], ['i', 'interest'], ['r', 'principal'], ['x', 'prepaid'], ['b', 'owed after']]),
+        }, [['d', 'days'], ['q', 'rate %'], ['i', 'interest'], ['a', 'added to loan'], ['r', 'principal'], ['x', 'prepaid'], ['b', 'owed after']]),
         { key: 'interest', label: 'Interest', money: true, num: true },
+        S.totalAdded > 0.005 && { key: 'added', label: 'Added to loan', money: true, num: true },
         { key: 'principal', label: 'Principal', money: true, num: true },
         anyPrepaid && { key: 'prepaid', label: 'Prepaid', money: true, num: true },
         { key: 'payment', label: 'Total due', money: true, num: true },
         { key: 'balance', label: 'Owed after', money: true, num: true },
       ].filter(Boolean), rows);
-      out(panel, 'tableNote', 'Each row is the payment due on that 1st, for the days of the month before. Under each loan: days charged (split by rate when the rate changed that month), interest and principal.');
+      out(panel, 'tableNote', `Each row is the payment due on that 1st, for the days of the month before. Under each loan: days charged (split by rate when the rate changed that month), interest and principal.${S.totalAdded > 0.005 ? ' “Added to loan” is interest charged but not paid, which is added to what you owe.' : ''}`);
     } else if (view === 'years') {
       const byYear = new Map();
       for (const r of S.rows) {

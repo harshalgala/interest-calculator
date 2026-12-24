@@ -14,7 +14,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 
 ## Features
 
-- **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
+- **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date, an EMI that steps up each year, and a payment break (moratorium) at the start. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
 - **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
