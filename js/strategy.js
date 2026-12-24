@@ -8,6 +8,7 @@
  *            beats the guaranteed after-tax return on savings; after the loans are gone
  *            (or when prepaying isn't worth it) it is invested like `invest`
  *   invest – invest instead: spare money goes into the market at the expected return
+ * compareOrders() runs the plan with the costliest loan first and with the smallest first.
  * Loans use the exact daily-interest engine (Calc.dailyLoan), with prepayments as lump sums.
  * Everything else compounds monthly at after-tax rates. Estimates only.
  */
@@ -238,7 +239,10 @@
       return { mode, res, added, rows, events, interestFrom, debtFree, end: rows.at(-1) };
     }
 
-    const now = simulate('now'), pl = simulate('plan'), inv = simulate('invest');
+    // compareOrders only needs the plan for the other order, so it can skip the other two ways.
+    const pl = simulate('plan');
+    const now = s._planOnly ? null : simulate('now'), inv = s._planOnly ? null : simulate('invest');
+    const all = [now, pl, inv].filter(Boolean);
 
     // Tax saved on loan interest, year by year (the app passes a function that knows the rules).
     const taxStartMonth = s.taxYearStartMonth || 1;
@@ -270,8 +274,8 @@
       sc.benefitByRow[sc.benefitByRow.length - 1] += left;
       sc.rows.forEach((r, i) => { r.net += sc.benefitByRow[i]; });
     }
-    for (const sc of [now, pl, inv]) addBenefit(sc);
-    for (const sc of [now, pl, inv]) { sc.netEnd = sc.rows.at(-1).net; sc.netInterest = sc.interestFrom - sc.taxBenefit; }
+    for (const sc of all) addBenefit(sc);
+    for (const sc of all) { sc.netEnd = sc.rows.at(-1).net; sc.netInterest = sc.interestFrom - sc.taxBenefit; }
 
     // What to do, in order, with how much each step saves on its own.
     const actions = [];
@@ -338,15 +342,51 @@
     ].sort((a, b) => b.rate - a.rate);
 
     return {
-      m0, H, months, today, every, altAT, mktAT, reserveTarget, reserveHave,
+      m0, H, months, today, every, order, altAT, mktAT, reserveTarget, reserveHave,
       validIdx: valid.map((l) => l.idx),
       loans: valid.map((l) => ({ name: l.name, kind: l.kind, rate: num(l.input.rate), eff: l.eff, balance: balanceAt(l.base, m0) || l.base.amount })),
       scen: { now, plan: pl, invest: inv }, actions, ladder, items,
-      saved: now.interestFrom - pl.interestFrom,
+      saved: now ? now.interestFrom - pl.interestFrom : null,
     };
   }
 
-  const api = { plan, KINDS, LOAN_KINDS };
+  /**
+   * The suggested plan both ways: spare money to the costliest loan first after tax ('rate',
+   * the "avalanche") or to the smallest balance first ('balance', the "snowball").
+   * `s` is the input to plan(); pass plan(s) as `known` to reuse it.
+   * Each way gives the interest from today (and after the tax it saves), the debt-free date and
+   * the date each loan is closed. `same` is true when both orders prepay exactly the same.
+   */
+  function compareOrders(s, known) {
+    const mine = s.order === 'balance' ? 'balance' : 'rate';
+    const other = mine === 'rate' ? 'balance' : 'rate';
+    const a = known && !known.error && known.order === mine ? known : plan({ ...s, order: mine });
+    if (a.error) return { error: a.error };
+    const b = plan({ ...s, order: other, _planOnly: true });
+    const now = a.scen.now;
+    const closed = (res) => (res.periods.length ? res.periods.at(-1).due : res.start);
+    // Loans still being repaid today; one repaid already has nothing to compare.
+    const live = a.loans.map((l, j) => closed(now.res[j]) >= a.m0);
+    const way = (r) => {
+      const P = r.scen.plan;
+      const loans = P.res.map((res, j) => ({ name: r.loans[j].name, eff: r.loans[j].eff, balance: r.loans[j].balance, live: live[j], closes: closed(res), asNow: closed(now.res[j]) }));
+      const first = loans.filter((l) => l.live).sort((x, y) => x.closes - y.closes || y.eff - x.eff)[0] || null;
+      return {
+        order: r.order, interestFrom: P.interestFrom, taxBenefit: P.taxBenefit, netInterest: P.netInterest,
+        debtFree: P.debtFree, prepayments: P.added.flat().length, loans, first,
+      };
+    };
+    const sig = (r) => JSON.stringify(r.scen.plan.added.map((l) => l.map((x) => [x.date, Math.round(x.amount * 100)])));
+    const ways = { [mine]: way(a), [other]: way(b) };
+    return {
+      mine, rate: ways.rate, balance: ways.balance, same: sig(a) === sig(b),
+      // Loans the plan would prepay at all: still running and costing more than spare cash earns.
+      eligible: a.loans.filter((l, j) => live[j] && l.eff / 100 > a.altAT).length,
+      now: { interestFrom: now.interestFrom, netInterest: now.netInterest, debtFree: now.debtFree },
+    };
+  }
+
+  const api = { plan, compareOrders, KINDS, LOAN_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Strategy = api;
 })(typeof window !== 'undefined' ? window : globalThis);
