@@ -691,9 +691,144 @@
     return days;
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Floating-rate what-if                                               */
+  /* ------------------------------------------------------------------ */
+
+  const validRateChange = (c) => Number.isFinite(dayNum(c.date)) && c.rate !== '' && c.rate != null && Number.isFinite(num(c.rate, NaN));
+
+  /**
+   * A copy of a loan whose rates move by `delta` percentage points from the day `from` onward
+   * (never below 0). Nothing before `from` changes. A loan that starts on or after `from` has its
+   * own rate moved, and rate changes already entered for `from` or later move by the same amount,
+   * so a planned rise or cut keeps its size. `rateMode` ('emi' | 'tenure'), when given, replaces
+   * how the loan responds to a rate change.
+   */
+  function shiftRates(loan, delta, from, rateMode) {
+    const out = { ...loan, rateChanges: (loan.rateChanges || []).map((c) => ({ ...c })) };
+    if (rateMode) out.rateMode = rateMode;
+    const dd = num(delta), d0 = dayNum(from), s = dayNum(loan.start);
+    if (!dd || !Number.isFinite(d0) || !Number.isFinite(s)) return out;
+    const move = (r) => Math.round(Math.max(0, num(r) + dd) * 1e6) / 1e6;
+    if (d0 <= s) {
+      out.rate = move(loan.rate);
+      for (const c of out.rateChanges) if (validRateChange(c)) c.rate = move(c.rate);
+      return out;
+    }
+    // The rate in force on `from`: the latest change on or before it, else the loan's own rate.
+    const earlier = out.rateChanges.filter((c) => validRateChange(c) && dayNum(c.date) > s && dayNum(c.date) <= d0)
+      .sort((a, b) => dayNum(a.date) - dayNum(b.date));
+    const now = earlier.length ? num(earlier.at(-1).rate) : num(loan.rate);
+    let onDay = false;
+    for (const c of out.rateChanges) {
+      if (!validRateChange(c) || dayNum(c.date) < d0) continue;
+      if (dayNum(c.date) === d0) onDay = true;
+      c.rate = move(c.rate);
+    }
+    if (!onDay) out.rateChanges.push({ date: isoDay(d0), rate: move(now) });
+    return out;
+  }
+
+  /** Whole months from one due date (a 1st) to another. */
+  function monthsBetween(a, b) { const x = ymd(a), y = ymd(b); return (y.y - x.y) * 12 + (y.m - x.m); }
+
+  /**
+   * What happens if floating rates move by `delta` points from `from`.
+   * p = { basis, loans }   (see dailyLoan); opt.floating[idx] === false marks a fixed-rate loan,
+   * which stays as entered.
+   * Each floating loan is worked out both ways a bank can respond:
+   *   emi    — the EMI is recalculated and the end date stays,
+   *   tenure — the EMI stays and the end date moves (if the EMI no longer covers the interest,
+   *            the engine raises it and `emiTooLow` is set).
+   * Each way is compared with the loan run under the same rule without the shift, so the
+   * difference is only the shift. `pay` is the regular monthly payment (EMI, or interest for an
+   * interest-only loan) in the first full month at the new rate.
+   */
+  function rateShock(p, delta, from, opt = {}) {
+    const basis = DAY_BASIS[p.basis] ? p.basis : 'act365';
+    const floating = opt.floating || [];
+    const d0 = dayNum(from);
+    const dd = num(delta);
+    // Unshifted runs, shared across calls by rateShockCurve.
+    const cache = opt._cache || new Map();
+    const once = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
+
+    function compare(l, idx, mode) {
+      const base = once(`${idx}|${mode}`, () => dailyLoan({ ...l, rateMode: mode }, { basis }));
+      const shocked = dailyLoan(shiftRates(l, dd, from, mode), { basis });
+      const key = base.mode === 'io' ? 'payment' : 'emi';
+      // First full month at the new rate: the first regular payment whose days all fall on or after `from`.
+      const at = shocked.periods.find((pr) => pr.from >= d0 && !pr.preEmi);
+      const before = at && base.periods.find((pr) => pr.due === at.due);
+      return {
+        base, shocked,
+        extraInterest: shocked.totalInterest - base.totalInterest,
+        endDue: shocked.endDue, baseEndDue: base.endDue,
+        monthsLonger: monthsBetween(base.endDue, shocked.endDue),
+        pay: at ? { due: at.due, before: before ? before[key] : 0, after: at[key] } : null,
+        emiTooLow: shocked.warnings.length > base.warnings.length,
+      };
+    }
+
+    // Fixed, already repaid by `from`, or no shift: both ways are the loan as entered.
+    function unchanged(res) {
+      const key = res.mode === 'io' ? 'payment' : 'emi';
+      const at = res.periods.find((pr) => pr.from >= d0 && !pr.preEmi);
+      return {
+        base: res, shocked: res, extraInterest: 0, endDue: res.endDue, baseEndDue: res.endDue, monthsLonger: 0,
+        pay: at ? { due: at.due, before: at[key], after: at[key] } : null, emiTooLow: false,
+      };
+    }
+
+    const loans = (p.loans || []).map((l, idx) => {
+      const asIs = once(`${idx}|asIs`, () => dailyLoan(l, { basis }));
+      const r = {
+        idx, name: (l.name || '').trim() || `Loan ${idx + 1}`, floating: floating[idx] !== false,
+        asIs, error: asIs.error, affected: false, rateFrom: null, rateTo: null,
+      };
+      if (asIs.error) return r;
+      if (r.floating && dd && Number.isFinite(d0)) {
+        // The rate in force on `from` as entered (the starting rate if the loan starts later), and what it becomes.
+        const seg = asIs.periods.flatMap((pr) => pr.segs).find((sg) => d0 >= sg.a && d0 <= sg.b);
+        r.rateFrom = seg ? seg.rate : d0 < asIs.start ? asIs.rate : null;
+        if (r.rateFrom != null) r.rateTo = Math.round(Math.max(0, r.rateFrom + dd) * 1e6) / 1e6;
+        r.affected = r.rateFrom != null && r.rateTo !== r.rateFrom;
+      }
+      if (r.affected) {
+        r.emi = compare(l, idx, 'emi');
+        r.tenure = asIs.mode === 'io' ? r.emi : compare(l, idx, 'tenure');
+      } else {
+        r.emi = r.tenure = unchanged(asIs);
+      }
+      return r;
+    });
+
+    const valid = loans.filter((l) => !l.error);
+    const latest = (f) => (valid.length ? Math.max(...valid.map(f)) : null);
+    const total = (mode) => ({
+      extraInterest: valid.reduce((s, l) => s + l[mode].extraInterest, 0),
+      payChange: valid.reduce((s, l) => s + (l[mode].pay ? l[mode].pay.after - l[mode].pay.before : 0), 0),
+      endDue: latest((l) => l[mode].endDue),
+      baseEndDue: latest((l) => l[mode].baseEndDue),
+      emiTooLow: valid.some((l) => l[mode].emiTooLow),
+    });
+    return {
+      basis, delta: dd, from: d0, loans,
+      affected: valid.filter((l) => l.affected).length,
+      emi: total('emi'), tenure: total('tenure'),
+    };
+  }
+
+  /** rateShock for several shifts of the same loans (e.g. for a chart); the unshifted loans are run once. */
+  function rateShockCurve(p, deltas, from, opt = {}) {
+    const _cache = new Map();
+    return deltas.map((d) => rateShock(p, d, from, { ...opt, _cache }));
+  }
+
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays,
+    shiftRates, rateShock, rateShockCurve, monthsBetween,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

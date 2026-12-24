@@ -404,7 +404,8 @@
     if (!S.rows.length) {
       out(panel, 'heroLabel', 'Next payment'); out(panel, 'hero', '—'); out(panel, 'heroSub', 'Enter at least one loan');
       renderStats(panel, []); $('[data-compare]', panel).innerHTML = ''; renderTable(panel, [], []); out(panel, 'tableNote', '');
-      for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal']) destroyChart(id);
+      for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal', 'chart-pf-shock']) destroyChart(id);
+      shockInp = null; shockCurveKey = ''; clearTimeout(shockTimer); shockTimer = null; shockCard.hidden = true;
       return { summary: 'No valid loans' };
     }
 
@@ -621,8 +622,198 @@
         : '');
     }
 
+    shockInp = inp;
+    shockCurveKey = ''; // redraw: loans, theme or currency may have changed
+    shockCard.hidden = false;
+    shockLoansRender(pf);
+    shockRender();
+
     return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
   }
+
+  /* ------------------------------ Daily · multi-loan: what if rates change ------------------------------ */
+  // A what-if on top of My loans: the slider, date and fixed-rate ticks are not part of the saved inputs.
+  const shockCard = $('#pf-shock');
+  const shockDelta = $('#pf-shock-delta');
+  const shockFrom = $('#pf-shock-from');
+  shockFrom.value = C.isoDay(C.nextFirst(todayNum()));
+  const pfFixed = new WeakSet(); // loan fieldsets marked fixed-rate in this card
+  const SHOCK_STEPS = Array.from({ length: 33 }, (_, i) => -3 + i * 0.25); // the slider's range
+  let shockInp = null, shockCurveKey = '', shockTimer = null;
+  const signed = (v) => `${v > 0.005 ? '+\u2060' : v < -0.005 ? '−\u2060' : ''}${money(Math.abs(v))}`; // word joiner: never wrap after the sign
+  const monthsTxt = (n) => `${Math.abs(n)} month${Math.abs(n) === 1 ? '' : 's'}`;
+  const shockFloating = () => $$('[data-loan]', pfLoans).map((el) => !pfFixed.has(el));
+
+  function shockLoansRender(pf) {
+    const els = $$('[data-loan]', pfLoans);
+    const valid = pf.loans.filter((l) => !l.selected.error);
+    $('[data-shock-loans]', shockCard).innerHTML = valid.length > 0 ? `<span class="label">Floating rate</span>${valid.map((l) => `
+      <label class="check"><input type="checkbox" data-shock-loan="${l.idx}"${pfFixed.has(els[l.idx]) ? '' : ' checked'} /><span class="swatch" style="background:${cssVar(loanColorVar(l.idx, pf.loans.length))}"></span>${escapeHtml(l.name)}</label>`).join('')}` : '';
+  }
+
+  function shockRender() {
+    if (!shockInp) return;
+    const delta = +shockDelta.value;
+    $('#pf-shock-out').textContent = delta > 0 ? `up ${delta.toFixed(2)}%` : delta < 0 ? `down ${(-delta).toFixed(2)}%` : 'unchanged';
+    const from = shockFrom.value;
+    const floating = shockFloating();
+    const ways = $('[data-shock-ways]', shockCard);
+    const table = $('[data-shock-table]', shockCard);
+    const legend = $('[data-shock-legend]', shockCard);
+    const fromDay = C.dayNum(from);
+    if (!Number.isFinite(fromDay)) {
+      ways.innerHTML = '<div class="notice">Choose the date the new rate starts from.</div>';
+      table.innerHTML = ''; legend.textContent = ''; $('[data-shock-chartnote]', shockCard).textContent = '';
+      clearTimeout(shockTimer); shockTimer = null; destroyChart('chart-pf-shock'); shockCurveKey = '';
+      return;
+    }
+
+    const r = C.rateShock(shockInp, delta, from, { floating });
+    const valid = r.loans.filter((l) => !l.error);
+    const moved = valid.filter((l) => l.affected);
+    const rateMode = (l) => (shockInp.loans[l.idx].rateMode === 'tenure' ? 'tenure' : 'emi');
+
+    // The two ways a bank can respond, for all loans together.
+    if (!delta) {
+      ways.innerHTML = '<div class="notice">Move the slider to try a rise or a cut.</div>';
+    } else if (!moved.length) {
+      ways.innerHTML = `<div class="notice">${floating.some(Boolean) ? `None of the floating-rate loans are still being repaid on ${fmtDate(fromDay)}.` : 'Every loan is marked fixed-rate, so nothing changes. Tick <b>Floating rate</b> for the loans whose rate can move.'}</div>`;
+    } else {
+      const emiMoved = moved.filter((l) => l.asIs.mode === 'emi');
+      const set = new Set(emiMoved.map(rateMode));
+      const yours = set.size === 1 ? [...set][0] : null;
+      const cls = (v) => (v > 0.005 ? 'neg' : v < -0.005 ? 'pos' : '');
+      const box = (title, chosen, big, lines) => `
+        <div class="cmp-opt${chosen ? ' chosen' : ''}">
+          <span class="cmp-opt-title"><span>${title}</span>${chosen ? '<span>✓ your setting</span>' : ''}</span>
+          <span class="cmp-big">${big}</span>${lines.filter(Boolean).map((t) => `<span class="cmp-small">${t}</span>`).join('')}
+        </div>`;
+      const interestLine = (v) => `Interest <b class="${cls(v)}">${signed(v)}</b> in total${v < -0.005 ? ' (saved)' : ''}`;
+      const E = r.emi, T = r.tenure;
+      const months = C.monthsBetween(T.baseEndDue, T.endDue);
+      const parts = [box(emiMoved.length ? 'If your EMI changes' : 'Interest only', emiMoved.length && yours === 'emi', `${signed(E.payChange)} a month`, [
+        emiMoved.length ? `End date stays ${fmtDate(E.endDue)}` : 'The principal is still due at the end',
+        interestLine(E.extraInterest),
+      ])];
+      if (emiMoved.length) {
+        const tooLow = emiMoved.filter((l) => l.tenure.emiTooLow);
+        const allTooLow = tooLow.length === emiMoved.length;
+        parts.push(box('If your EMI stays the same', yours === 'tenure', allTooLow ? 'Not possible' : months > 0 ? `${monthsTxt(months)} longer` : months < 0 ? `${monthsTxt(months)} sooner` : 'Same end date', [
+          allTooLow && 'The old EMI would not cover the interest',
+          !allTooLow && (months ? `Debt-free ${fmtDate(T.endDue)} instead of ${fmtDate(T.baseEndDue)}` : `Debt-free ${fmtDate(T.endDue)}`),
+          Math.abs(T.payChange) > 0.005 && `Payments ${signed(T.payChange)} a month${tooLow.length ? '' : ' (interest-only loans)'}`,
+          interestLine(T.extraInterest),
+        ]));
+        if (tooLow.length) {
+          parts.push(`<div class="notice warn shock-warn">At this rate the EMI on ${tooLow.map((l) => `<b>${escapeHtml(l.name)}</b>`).join(', ')} would no longer cover the interest, so it can’t simply be kept. The bank would have to raise it; that is what’s shown.</div>`);
+        }
+      }
+      ways.innerHTML = `<div class="cmp-opts">${parts.join('')}</div>`;
+    }
+
+    // One row per loan: each way, with what it costs in interest.
+    const td = (html, { hl = false, span = 0 } = {}) => `<td${span ? ` colspan="${span}"` : ''}${hl ? ' class="hl"' : ''}>${html}</td>`;
+    const sub = (t) => `<span class="sub">${t}</span>`;
+    const interestSub = (v) => sub(Math.abs(v) < 0.005 ? 'No change in interest' : `Interest ${signed(v)} in total`);
+    const monthsSigned = (n) => (n ? `${n > 0 ? '+' : '−'}${monthsTxt(n)}` : 'no change');
+    const rows = valid.map((l) => {
+      const color = cssVar(loanColorVar(l.idx, r.loans.length));
+      const name = (rate) => `<th scope="row"><span class="swatch" style="background:${color}"></span>${escapeHtml(l.name)}${sub(rate)}</th>`;
+      if (!l.floating) return `<tr>${name(`${l.asIs.rate}%`)}${td('<span class="muted">Fixed rate, not affected</span>', { span: 2 })}</tr>`;
+      if (!l.affected && delta) return `<tr>${name(`${l.asIs.rate}%`)}${td(`<span class="muted">Repaid before ${fmtDate(fromDay)}</span>`, { span: 2 })}</tr>`;
+      const io = l.asIs.mode === 'io';
+      const mine = io ? null : rateMode(l);
+      const E = l.emi, T = l.tenure;
+      const diff = E.pay ? E.pay.after - E.pay.before : 0;
+      const emiCell = (E.pay
+        ? `<b>${money(E.pay.after)}</b>${sub(`${io ? 'Interest a month' : 'EMI'}, ${Math.abs(diff) > 0.005 ? `${signed(diff)} from ${fmtDate(E.pay.due)}` : 'no change'}`)}`
+        : '<span class="muted">No full month left at the new rate</span>') + interestSub(E.extraInterest);
+      const stayCell = io
+        ? '<span class="muted">Same: interest only</span>'
+        : (T.emiTooLow
+          ? `<b>EMI must rise to ${money(T.pay.after)}</b>${sub('The old EMI would not cover the interest')}`
+          : `<b>Ends ${fmtDate(T.endDue)}</b>${sub(monthsSigned(T.monthsLonger))}`) + interestSub(T.extraInterest);
+      const rate = l.affected ? `${l.rateFrom}% → ${l.rateTo}%` : `${l.asIs.rate}%`;
+      return `<tr>${name(rate)}${td(emiCell, { hl: mine === 'emi' })}${td(stayCell, { hl: mine === 'tenure' })}</tr>`;
+    });
+    if (valid.length > 1 && moved.length) {
+      const anyEmi = moved.some((l) => l.asIs.mode === 'emi');
+      const months = C.monthsBetween(r.tenure.baseEndDue, r.tenure.endDue);
+      rows.push('<tr class="total"><th scope="row">All loans</th>'
+        + td(`<b>${signed(r.emi.payChange)} a month</b>${interestSub(r.emi.extraInterest)}`)
+        + td(anyEmi ? `<b>Debt-free ${fmtDate(r.tenure.endDue)}</b>${sub(monthsSigned(months))}${interestSub(r.tenure.extraInterest)}` : '') + '</tr>');
+    }
+    table.innerHTML = `<thead><tr><th>Loan</th><th>If your EMI changes</th><th>If your EMI stays the same</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+    const anyHl = moved.some((l) => l.asIs.mode === 'emi');
+    legend.innerHTML = `${anyHl ? 'Highlighted: what each loan does when its rate changes, as set under <b>Prepayments &amp; rate changes</b>. ' : ''}`
+      + 'Rates you entered for later dates move by the same amount. Banks may limit how far a term can be extended. Estimates only.';
+
+    // Extra interest across the slider's range, worked out after this paint so typing stays quick.
+    // Moving the slider only moves the highlighted point.
+    const key = JSON.stringify([from, floating]);
+    if (key !== shockCurveKey || (!charts['chart-pf-shock'] && shockTimer == null)) {
+      shockCurveKey = key;
+      clearTimeout(shockTimer);
+      shockTimer = setTimeout(() => shockChart(from, floating, fromDay), 0);
+    } else if (shockTimer == null) {
+      const ch = charts['chart-pf-shock'];
+      for (const s of ch.data.datasets) s.pointRadius = shockPoints();
+      ch.update('none');
+    }
+  }
+  const shockPoints = () => { const d = +shockDelta.value; return SHOCK_STEPS.map((x) => (Math.abs(x - d) < 1e-9 ? 5 : 0)); };
+  async function shockChart(from, floating, fromDay) {
+    if (!shockInp) { shockTimer = null; return; }
+    // In small chunks between paints, so typing never waits on it; a newer run replaces this one.
+    const token = shockTimer, inp = shockInp, curve = [];
+    for (let i = 0; i < SHOCK_STEPS.length; i += 4) {
+      curve.push(...C.rateShockCurve(inp, SHOCK_STEPS.slice(i, i + 4), from, { floating }));
+      await new Promise((res) => setTimeout(res, 0));
+      if (shockTimer !== token) return;
+    }
+    shockTimer = null;
+    const emiVals = curve.map((x) => x.emi.extraInterest);
+    // Where the old EMI can't cover the interest it can't be kept, so that line stops.
+    const stayVals = curve.map((x) => (x.tenure.emiTooLow ? null : x.tenure.extraInterest));
+    const surface = cssVar('--surface');
+    const line = (label, data, c, dashed) => ({
+      label, data, borderColor: c, backgroundColor: c, borderDash: dashed ? [6, 4] : [],
+      pointRadius: shockPoints(), pointBackgroundColor: c, pointBorderColor: surface, pointBorderWidth: 2,
+      pointHoverBorderColor: surface, pointHoverBorderWidth: 2,
+    });
+    const sets = [line('If your EMI changes', emiVals, cssVar('--v3'), false)];
+    const hasStay = curve.some((x) => Math.abs(x.tenure.extraInterest - x.emi.extraInterest) > 0.005);
+    if (hasStay) sets.push(line('If your EMI stays the same', stayVals, cssVar('--v7'), true));
+    // Keeping the EMI near the point where it stops covering the interest stretches the loan by
+    // decades; cap the scale so the usual range stays readable, and say what is off it.
+    const emiMax = Math.max(0, ...emiVals);
+    const stayMax = Math.max(0, ...stayVals.filter((v) => v != null));
+    const nice = (v) => { const m = 10 ** Math.floor(Math.log10(v)); return Math.ceil((v / m) * 2) / 2 * m; };
+    const cap = hasStay && emiMax > 0 && stayMax > emiMax * 2.5 ? nice(emiMax * 2.5) : undefined;
+    const pct = (d) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}%`;
+    const notes = [];
+    const over = cap ? SHOCK_STEPS.findIndex((d, i) => stayVals[i] != null && stayVals[i] > cap) : -1;
+    if (over >= 0) {
+      const c = curve[over];
+      notes.push(`Keeping the EMI goes off the scale from ${pct(SHOCK_STEPS[over])}: interest ${signed(c.tenure.extraInterest)}, ${monthsTxt(C.monthsBetween(c.tenure.baseEndDue, c.tenure.endDue))} longer.`);
+    }
+    const stop = hasStay ? curve.findIndex((x) => x.tenure.emiTooLow) : -1;
+    if (stop >= 0) notes.push(`From ${pct(SHOCK_STEPS[stop])} the old EMI would not cover the interest, so it can’t be kept and that line stops.`);
+    $('[data-shock-chartnote]', shockCard).textContent = notes.join(' ');
+    drawChart('chart-pf-shock', SHOCK_STEPS.map(pct), sets, {
+      xTitle: 'Rate change', maxTicks: 9, yMax: cap,
+      tipTitle: (i) => (SHOCK_STEPS[i] ? `Rates ${SHOCK_STEPS[i] > 0 ? 'up' : 'down'} ${Math.abs(SHOCK_STEPS[i])}% from ${fmtDate(fromDay)}` : 'Rates unchanged'),
+    });
+  }
+  shockDelta.addEventListener('input', shockRender);
+  shockFrom.addEventListener('change', shockRender);
+  $('[data-shock-loans]', shockCard).addEventListener('change', (e) => {
+    const cb = e.target.closest('[data-shock-loan]');
+    const el = cb && $$('[data-loan]', pfLoans)[+cb.dataset.shockLoan];
+    if (!el) return;
+    if (cb.checked) pfFixed.delete(el); else pfFixed.add(el);
+    shockRender();
+  });
 
   /* ------------------------------ Strategy: loans + investments ------------------------------ */
   const ST = window.Strategy, TX = window.Tax;
