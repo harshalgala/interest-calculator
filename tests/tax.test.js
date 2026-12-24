@@ -1,4 +1,4 @@
-// Tax estimates (India and US). Run: node --test tests/
+// Tax estimates (India and US). Run: node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../js/tax.js');

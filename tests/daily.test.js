@@ -1,4 +1,4 @@
-// Daily-interest multi-loan engine. Run: node --test tests/
+// Daily-interest multi-loan engine. Run: node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../js/calc.js');
