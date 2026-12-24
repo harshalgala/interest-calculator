@@ -45,7 +45,7 @@ Here is an example. A ₹8,00,000 home loan at 8.45% starts on 14 Nov, and its r
 List what you own and what's coming in: savings, fixed deposits or CDs, recurring deposits, mutual funds and stocks, PPF and bonds, money you lent, a bonus. The Strategy tab then works out what to do with it:
 - It keeps an emergency fund aside.
 - It compares every rate after tax. An FD at 7% earns about 4.8% after 30% tax, less than an 8.95% loan costs.
-- It sends spare money to the costliest loan first.
+- It sends spare money to the costliest loan first, and shows how that compares with paying the smallest loan first: the interest each way, and when each loan is closed.
 - It works out whether closing an FD early is worth the penalty.
 - It compares three paths: carrying on as now, the plan, and investing the money instead.
 

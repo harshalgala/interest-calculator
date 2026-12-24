@@ -458,6 +458,12 @@ label.check input { width: 1rem; height: 1rem; accent-color: var(--brand); }
 .scen-table th[scope="row"] { position: static; background: none; text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--text); font-weight: 600; }
 .scen-table .hl { background: color-mix(in srgb, var(--brand) 10%, transparent); font-weight: 700; }
 #st-scen { margin-bottom: .6rem; }
+.order-card .cmp-opts { margin-bottom: .75rem; }
+.order-verdict { margin: 0 0 .75rem; font-size: .88rem; line-height: 1.5; }
+.order-table th, .order-table td { white-space: normal; vertical-align: top; }
+@media (max-width: 480px) { .order-table th, .order-table td { padding: .45rem .5rem; } .order-table .order-now { display: none; } }
+.order-table th .sub { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
+.order-table .sub { font-weight: 400; }
 .card .table-wrap.compact { max-height: none; margin: .8rem 0; }
 .tax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem; }
 .tax-box { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .75rem; display: grid; gap: .15rem; }
