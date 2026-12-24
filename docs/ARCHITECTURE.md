@@ -29,6 +29,16 @@ flowchart LR
 | **Offline** | A service worker caches the app and checks for a newer version on each load when online. |
 | **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). |
 
+## What if rates change?
+
+`Calc.rateShock` moves every floating loan's rate by the slider's amount from a chosen date. Loans ticked as fixed are left alone.
+
+- **What moves:** the rate in force on that date becomes rate + change. Rate changes already entered for later dates move by the same amount, so a planned rise or cut keeps its size. A loan starting later has its own rate moved. Rates never go below 0.
+- **Two ways a bank can respond:** each loan is run with the EMI recalculated (same end date) and with the EMI kept (the end date moves). Each way is compared with the loan run under the same rule without the change, so the difference is only the rate change.
+- **When the EMI can't be kept:** if the old EMI no longer covers the interest, the engine raises it, and the card says so.
+- The slider, date and fixed-rate ticks are a what-if on top of My loans. They are not saved or put in links.
+- The chart (extra interest from −3% to +5%) uses `Calc.rateShockCurve`, which runs the unchanged loans once. The app works it out in small chunks after the rest of the page, so typing stays quick.
+
 ## Strategy and tax
 
 `strategy.js` simulates three paths month by month, on the 1st of each month, until the last loan would end as things stand:
@@ -118,7 +128,7 @@ The app runs without accounts until `js/config.js` is filled in.
 ```
 index.html            App shell: tabs, forms, save and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
-js/calc.js            Maths engine: savings, loans, simple, daily multi-loan
+js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, rate what-if
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
 js/tax.js             India and US income tax estimates by year
 js/app.js             UI: inputs, charts, tables, saving, accounts
