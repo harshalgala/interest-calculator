@@ -162,3 +162,10 @@ test('compareOrders: a loan already repaid today is left out of the comparison',
 test('compareOrders: passes errors through', () => {
   assert.ok(S.compareOrders({ ...base, loans: [] }).error);
 });
+
+test('loans with a step-up EMI and a payment break plan without errors', () => {
+  const r = S.plan({ ...base, loans: [{ ...loans[0], stepPct: 5 }, { ...loans[1], holdMonths: 3 }], items: [] });
+  assert.ok(!r.error);
+  assert.ok(r.saved > 0);
+  for (const res of r.scen.plan.res) assert.equal(res.periods.at(-1).balance, 0);
+});
