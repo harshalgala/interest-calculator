@@ -386,6 +386,29 @@
           <div class="cmp-grid" data-compare></div>
         </div>
 
+        <div class="card shock-card" id="pf-shock">
+          <div class="card-head"><h3>What if rates change?</h3></div>
+          <p class="card-note">For floating-rate loans. Move the slider to see what a rise or cut would do to your EMI, or to how long you pay.</p>
+          <div class="shock-controls">
+            <div class="field shock-slider">
+              <label for="pf-shock-delta">Rates go <output id="pf-shock-out" for="pf-shock-delta">up 1.00%</output></label>
+              <input type="range" id="pf-shock-delta" min="-3" max="5" step="0.25" value="1" aria-describedby="pf-shock-scale" />
+              <div class="shock-scale" id="pf-shock-scale" aria-hidden="true"><span>−3%</span><span>0</span><span>+5%</span></div>
+            </div>
+            <div class="field">
+              <label for="pf-shock-from">From</label>
+              <input type="date" id="pf-shock-from" />
+            </div>
+          </div>
+          <div class="shock-loans" data-shock-loans></div>
+          <div class="shock-ways" data-shock-ways></div>
+          <div class="table-wrap compact"><table class="scen-table shock-table" data-shock-table></table></div>
+          <p class="fine" data-shock-legend></p>
+          <p class="chart-sub">Extra interest for each rate change</p>
+          <div class="chart-wrap"><canvas id="chart-pf-shock" aria-label="Extra interest paid over the loans for rate changes from minus 3 to plus 5 percent, if the EMI changes or if it stays the same" role="img"></canvas></div>
+          <p class="fine" data-shock-chartnote></p>
+        </div>
+
         <div class="card chart-card">
           <div class="card-head"><h3>What you pay on each 1st</h3></div>
           <p class="card-note" data-out="payNote"></p>
