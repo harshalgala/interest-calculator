@@ -304,6 +304,34 @@ details.more .count { color: var(--muted); font-weight: 500; }
 .cmp-foot .save b { color: var(--pos); }
 @media (max-width: 420px) { .cmp-opts { grid-template-columns: 1fr; } }
 
+/* What if rates change? */
+.shock-card { display: grid; gap: .8rem; }
+.shock-card > .card-head, .shock-card > .card-note { margin-bottom: 0; }
+.shock-card > .card-note { margin-top: -.6rem; }
+.shock-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: .75rem 1rem; align-items: end; }
+@media (max-width: 480px) { .shock-controls { grid-template-columns: minmax(0, 1fr); } }
+.shock-slider output { color: var(--text); font-family: var(--font-num); font-weight: 700; margin-left: .25rem; }
+input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 0; }
+.shock-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); }
+/* the 0 tick sits at 3/8 of the −3…+5 track */
+.shock-scale span:nth-child(2) { position: relative; left: calc(37.5% - 50%); }
+.shock-loans { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.shock-loans .label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.shock-loans .swatch { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; }
+.shock-ways .cmp-opts { align-items: stretch; }
+.shock-ways .shock-warn { grid-column: 1 / -1; }
+.cmp-small b.neg { color: var(--neg); }
+.cmp-small b.pos { color: var(--pos); }
+.shock-table th, .shock-table td { white-space: normal; vertical-align: top; }
+.shock-table td { min-width: 9.5rem; }
+@media (max-width: 480px) { .shock-table th, .shock-table td { padding: .45rem .5rem; min-width: 0; } }
+.shock-table th .sub { display: block; font-size: .72rem; color: var(--muted); }
+.shock-table .sub { font-weight: 400; }
+.shock-table tr.total { font-weight: 700; background: var(--surface-2); }
+.shock-table tr.total th[scope="row"] { font-weight: 700; }
+.shock-card .table-wrap.compact { margin: 0; }
+.shock-card .chart-sub { margin-bottom: -.4rem; }
+
 /* ------------------------------ Guest vs signed in ------------------------------ */
 .guest-bar {
   margin: .25rem max(1.25rem, calc((100% - 1200px) / 2)) .5rem; padding: .55rem .9rem; display: flex; align-items: center;
