@@ -1017,20 +1017,21 @@
     const loanEff = loans.map((l) => num(l.rate));
     flows.forEach((f, j) => { loanEff[f.idx] = A ? A.perLoan[j].effRate : f.rate; });
 
-    const r = ST.plan({
+    const planIn = {
       loans, basis: pfIn.basis, items, surplus: inp.surplus, reserveMonths: inp.reserveMonths, every: inp.every, order: inp.order,
       altRate: inp.altRate, marketRate: inp.marketRate, today: C.isoDay(today),
       tax: { ordinary: A ? A.ordinary : 0, gains: A ? A.gains : 0 }, loanEff,
       taxYearStartMonth: country === 'IN' ? 4 : 1,
       benefit: profile ? (y, fl) => TX.loanBenefit({ ...profile, year: TX.yearFor(country, `${y}-${country === 'IN' ? '04' : '01'}-01`) }, base, fl) : null,
-    });
+    };
+    const r = ST.plan(planIn);
     stLast = r.error ? null : r;
     notice.hidden = !msgs.length && !r.error;
     notice.className = r.error ? 'notice error' : 'notice';
     notice.innerHTML = [r.error ? escapeHtml(r.error) : '', ...msgs].filter(Boolean).join('<br>');
     const clear = () => {
       out(panel, 'hero', '—'); out(panel, 'heroSub', r.error || ''); renderStats(panel, []);
-      $('#st-actions').innerHTML = ''; $('#st-scen').innerHTML = ''; $('#st-taxcard').hidden = true; renderTable(panel, [], []);
+      $('#st-actions').innerHTML = ''; $('#st-scen').innerHTML = ''; $('#st-taxcard').hidden = true; $('#st-order-card').hidden = true; renderTable(panel, [], []);
       for (const id of ['chart-st-ladder', 'chart-st-net', 'chart-st-debt']) destroyChart(id);
     };
     if (r.error) { clear(); return { summary: r.error }; }
@@ -1097,6 +1098,9 @@
     $('#st-apply').disabled = !nLumps || same;
     $('#st-apply').textContent = same ? '✓ Added to My loans' : !nLumps ? 'No prepayments to add'
       : applied ? `Update My loans with these ${nLumps} prepayment${nLumps === 1 ? '' : 's'}` : `Add these ${nLumps} prepayment${nLumps === 1 ? '' : 's'} to My loans`;
+
+    // Costliest first or smallest first?
+    stOrderRender(ST.compareOrders(planIn, r));
 
     // Rate ladder
     const L = r.ladder;
@@ -1186,6 +1190,78 @@
 
     return { summary: r.saved > 0.5 ? `Saves ${money(r.saved)} · debt-free ${fmtDate(P.debtFree)}` : 'No change suggested' };
   }
+  /* ------------------------------ Strategy: costliest first or smallest first ------------------------------ */
+  const ORDER_LABEL = { rate: 'Costliest first', balance: 'Smallest first' };
+  function stOrderRender(c) {
+    const card = $('#st-order-card');
+    // Only worth showing when the order can matter: two or more loans the plan would prepay.
+    if (!c || c.error || c.eligible < 2 || (!c.rate.prepayments && !c.balance.prepayments)) { card.hidden = true; return; }
+    card.hidden = false;
+    const ways = $('[data-order-ways]', card), verdict = $('[data-order-verdict]', card), table = $('[data-order-table]', card), btn = $('#st-order-switch');
+    const other = c.mine === 'rate' ? 'balance' : 'rate';
+    const R = c.rate, B = c.balance;
+    const taxed = R.taxBenefit > 0.5 || B.taxBenefit > 0.5;
+    if (c.same) {
+      ways.innerHTML = `<div class="notice">Both orders give the same plan for your loans${R.first ? `: <b>${escapeHtml(R.first.name)}</b> is paid off first either way` : ''}, so it doesn’t matter which you pick.</div>`;
+      verdict.textContent = ''; table.innerHTML = ''; btn.hidden = true;
+      return;
+    }
+    const monthsTxt = (m) => (m >= 12 ? term(m / 12) : `${m} month${m === 1 ? '' : 's'}`);
+    const pctTxt = (v) => `${(Math.round(v * 100) / 100).toLocaleString(locale)}%`;
+
+    // The two ways, side by side.
+    const box = (k) => {
+      const w = c[k];
+      return `
+        <div class="cmp-opt${k === c.mine ? ' chosen' : ''}">
+          <span class="cmp-opt-title"><span>${ORDER_LABEL[k]}</span>${k === c.mine ? '<span>✓ your choice</span>' : ''}</span>
+          <span class="cmp-big">${money(w.netInterest)}</span>
+          <span class="cmp-small">interest from today${taxed ? ', after the tax it saves' : ''}</span>
+          ${w.first ? `<span class="cmp-small">First loan closed: <b>${escapeHtml(w.first.name)}</b>, ${fmtDate(w.first.closes)}</span>` : ''}
+          <span class="cmp-small">Debt-free ${fmtDate(w.debtFree)}</span>
+        </div>`;
+    };
+    ways.innerHTML = `<div class="cmp-opts">${box('rate')}${box('balance')}</div>`;
+
+    // What the difference is, in words.
+    const bits = [];
+    const diff = B.netInterest - R.netInterest;
+    bits.push(Math.abs(diff) > 0.5
+      ? `<b>${diff > 0 ? 'Costliest first' : 'Smallest first'}</b> saves <b>${money(Math.abs(diff))}</b> more in interest${taxed ? ' after tax' : ''}.`
+      : 'Both cost about the same in interest.');
+    if (R.first && B.first) {
+      const m = C.monthsBetween(B.first.closes, R.first.closes);
+      if (m > 0) bits.push(`<b>Smallest first</b> closes your first loan, ${escapeHtml(B.first.name)}, ${monthsTxt(m)} sooner (${fmtDate(B.first.closes)}).`);
+      else if (m < 0) bits.push(`<b>Costliest first</b> also closes your first loan sooner: ${escapeHtml(R.first.name)} on ${fmtDate(R.first.closes)}.`);
+    }
+    const dm = C.monthsBetween(R.debtFree, B.debtFree);
+    bits.push(dm === 0 ? `You’re debt-free on ${fmtDate(R.debtFree)} either way.` : `<b>${dm > 0 ? 'Costliest' : 'Smallest'} first</b> makes you debt-free ${monthsTxt(Math.abs(dm))} sooner.`);
+    verdict.innerHTML = bits.join(' ');
+
+    // When each loan is closed, costliest loan at the top.
+    const rank = (w) => { const m = new Map(); w.loans.filter((l) => l.live).sort((x, y) => x.closes - y.closes).forEach((l, i) => m.set(l, i + 1)); return m; };
+    const rR = rank(R), rB = rank(B);
+    const nth = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+    const cell = (l, n, k) => {
+      const m = C.monthsBetween(l.closes, l.asNow);
+      return `<td${k === c.mine ? ' class="hl"' : ''}>${fmtDate(l.closes)}<span class="sub">${nth(n)} paid off${m > 0 ? ` · ${monthsTxt(m)} sooner` : ''}</span></td>`;
+    };
+    const rows = R.loans.map((l, j) => ({ l, j })).filter(({ l }) => l.live).sort((x, y) => y.l.eff - x.l.eff || x.l.balance - y.l.balance)
+      .map(({ l, j }) => `<tr><th scope="row">${escapeHtml(l.name)}<span class="sub">${pctTxt(l.eff)}${taxed ? ' after tax' : ''} · ${money(l.balance)} owed</span></th>`
+        + `${cell(l, rR.get(l), 'rate')}${cell(B.loans[j], rB.get(B.loans[j]), 'balance')}<td class="order-now">${fmtDate(l.asNow)}</td></tr>`);
+    table.innerHTML = `<thead><tr><th>Loan</th><th${c.mine === 'rate' ? ' class="hl"' : ''}>Costliest first</th><th${c.mine === 'balance' ? ' class="hl"' : ''}>Smallest first</th><th class="order-now">As now</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+
+    btn.hidden = false;
+    btn.dataset.order = other;
+    btn.textContent = `Use ${ORDER_LABEL[other].toLowerCase()} instead`;
+  }
+  $('#st-order-switch').addEventListener('click', (e) => {
+    const sel = $('#st-order');
+    sel.value = e.currentTarget.dataset.order;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    toast(`Now paying the ${sel.value === 'rate' ? 'costliest' : 'smallest'} loan first`);
+  });
+
   $('#panel-strategy').addEventListener('click', (e) => {
     const snap = e.target.closest('[data-st-snap]');
     if (snap) {

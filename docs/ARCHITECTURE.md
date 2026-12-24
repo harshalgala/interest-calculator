@@ -57,6 +57,7 @@ Spare money is the monthly surplus, plus any EMI a path no longer pays because a
   - Market investments are used only if the user allows it and they are expected to earn less than the loan costs.
   - Money lent that is marked "not sure" is left out.
 - **Steps:** each one-off step shows what it saves on its own: the loan is run with just that step's prepayments.
+- **Costliest first or smallest first:** `Strategy.compareOrders` runs the suggested plan with spare money sent to the costliest loan after tax (the "avalanche") and to the smallest balance (the "snowball"). It compares the interest (after the tax it saves), the debt-free date and when each loan is closed. The order not chosen runs only the plan path. The card shows only when two or more loans would be prepaid.
 - **Applying the plan:** "Add these prepayments to My loans" writes the plan's prepayments to My loans, marked `plan: true`. Strategy ignores marked prepayments when it plans, so applying again replaces them rather than doubling up.
 
 `tax.js` estimates one person's income tax:
