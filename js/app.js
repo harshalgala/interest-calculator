@@ -437,6 +437,7 @@
       for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal', 'chart-pf-shock']) destroyChart(id);
       shockInp = null; shockCurveKey = ''; clearTimeout(shockTimer); shockTimer = null; shockCard.hidden = true;
       refiInp = null; refiCard.hidden = true; destroyChart('chart-pf-refi');
+      taxPf = null; taxCard.hidden = true;
       return { summary: 'No valid loans' };
     }
 
@@ -670,6 +671,7 @@
     shockLoansRender(pf);
     shockRender();
     refiSync(inp, pf);
+    taxPf = pf; taxCard.hidden = false; pfTaxRender();
 
     return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
   }
@@ -979,6 +981,118 @@
   for (const k of ['rate', 'date', 'fee', 'fc', 'other', 'months']) refiEl(k).addEventListener('input', refiRender);
   refiEl('date').addEventListener('change', refiRender);
 
+  /* ------------------------------ Daily · multi-loan: tax on your loans ------------------------------ */
+  // Uses the tax details and loan kinds from the Strategy tab, so they're entered once.
+  const taxCard = $('#pf-tax');
+  const taxKindsEl = $('[data-tax-kinds]', taxCard);
+  let taxPf = null;
+  const STATUS_LABEL = { single: 'single', mfj: 'married filing jointly', hoh: 'head of household' };
+
+  function pfTaxRender() {
+    if (!taxPf || typeof stGather !== 'function') return;
+    const pf = taxPf;
+    const valid = pf.loans.filter((l) => !l.selected.error);
+    const src = $('[data-tax-src]', taxCard), box = $('[data-tax-out]', taxCard);
+    const sIn = stGather();
+    const country = ['IN', 'US'].includes(sIn.taxCountry) ? sIn.taxCountry : 'none';
+    if (country === 'none' || !valid.length) {
+      src.textContent = 'How much tax your loans save each year, and what they cost after tax.';
+      taxKindsEl.innerHTML = ''; taxKindsEl.dataset.html = '';
+      box.innerHTML = `<div class="notice">Tax isn’t set up yet. Rules are available for India and the US: add your country and income in <b>Strategy</b>, step 4. <button type="button" class="btn ghost small" data-goto-tax>Set up tax</button></div>`;
+      return;
+    }
+    const income = money(num(sIn.income));
+    src.innerHTML = `Using your tax details from Strategy: ${country === 'IN'
+      ? `India, ${sIn.regime === 'old' ? 'old' : 'new'} regime`
+      : `United States, ${STATUS_LABEL[sIn.status] || 'single'}`}, income ${income} a year. <button type="button" class="link" data-goto-tax>Change</button>`;
+
+    // Kind of each loan, shared with Strategy.
+    const kindOf = (l) => stLoanKinds[l.idx] || guessKind(l.input.name || '');
+    const html = valid.map((l) => `<label class="tax-kind"><span class="swatch" style="background:${cssVar(loanColorVar(l.idx, pf.loans.length))}"></span><span class="tax-kind-name">${escapeHtml(l.name)}</span>`
+      + `<select class="small-select" data-tax-kind="${l.idx}" aria-label="Kind of loan: ${escapeHtml(l.name)}">${Object.entries(ST.LOAN_KINDS).map(([k, v]) => `<option value="${k}"${k === kindOf(l) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`).join('');
+    if (taxKindsEl.dataset.html !== html) { taxKindsEl.innerHTML = html; taxKindsEl.dataset.html = html; }
+
+    const profile = { ...sIn, country };
+    const want = country === 'IN' ? 'INR' : 'USD';
+    const mismatch = currency !== want
+      ? `<div class="notice warn">${country === 'IN' ? 'India’s' : 'US'} tax rules work in ${country === 'IN' ? 'rupees' : 'dollars'}, but amounts are shown in ${currency}. <button type="button" class="link" data-currency="${want}">Switch to ${want === 'INR' ? '₹' : '$'}</button></div>`
+      : '';
+    const r = TX.loanTaxByYear(profile, investIncome(sIn.items), valid.map((l) => ({ name: l.name, kind: kindOf(l), periods: l.selected.periods })));
+    if (!r || !r.rows.length) { box.innerHTML = ''; return; }
+
+    const tipList = [];
+    const kinds = valid.map(kindOf);
+    const hasHome = kinds.includes('home');
+    if (country === 'IN') {
+      const other = r.alt.regime === 'old' ? 'old regime' : 'new regime';
+      const diff = r.alt.taxWith - r.taxWith; // > 0: the other regime costs more in all
+      const altSaves = r.alt.saved > 0.5 ? `would save about ${money(r.alt.saved)} in tax` : 'would save nothing in tax';
+      const lead = r.regime === 'new' && hasHome && r.alt.saved > 0.5 ? 'Under the new regime a self-occupied home loan gives no deduction. Under the old regime these loans' : `Under the ${other} these loans`;
+      // "but" when the loans and the total point different ways.
+      const joint = (r.alt.saved > r.saved) === (diff < 0) ? 'and' : 'but';
+      // Only about the loans when one of the regimes gives them a deduction.
+      if (r.alt.saved > 0.5 || r.saved > 0.5) tipList.push([diff >= 0 ? 'ok' : 'save', `${lead} ${altSaves}, ${joint} your total tax over these years would be ${money(Math.abs(diff))} ${diff >= 0 ? 'more' : 'less'}.${diff < 0 ? ' Worth checking with a tax adviser: salaried people can choose each year.' : ''}`]);
+      if (r.overCap > 0.5) tipList.push(['info', `In ${r.overCapYears} tax year${r.overCapYears === 1 ? '' : 's'} your home-loan interest is above the ${money(TX.IN_LIMITS.homeInterest)} limit. ${money(r.overCap)} of interest gets no deduction, so prepaying it saves the full rate.`]);
+      if (r.principalUnused > 0.5) tipList.push(['info', `${money(r.principalUnused)} of home-loan principal finds no room in the ${money(TX.IN_LIMITS.sec80C)} 80C limit, because your other 80C investments count first.`]);
+      if (r.eduLost > 0.5) tipList.push(['info', `Education-loan interest is deductible for 8 years only, so the ${money(r.eduLost)} paid after that saves no tax.`]);
+    } else {
+      if (r.noItemizeYears) tipList.push(['info', `In ${r.noItemizeYears} of ${r.rows.length} years the standard deduction beats itemising, so mortgage interest saves no tax in those years.`]);
+      if (r.mortgageCapped) tipList.push(['info', 'Interest on mortgage debt above $750,000 isn’t deductible, so it is scaled down.']);
+      if (r.carEnded) tipList.push(['info', 'The car-loan interest deduction only runs from 2025 to 2028.']);
+    }
+    if (!kinds.some((k) => ['home', 'education', 'car'].includes(k))) tipList.push(['info', 'Personal and other loans get no tax deduction. Set the kind of each loan above if one is a home, education or car loan.']);
+
+    // Year by year.
+    const thisY = (() => { const { y, m } = C.ymd(todayNum()); return country === 'IN' ? (m >= 4 ? y : y - 1) : y; })();
+    const ded = (row) => {
+      const c = row.claims, parts = [];
+      if (country === 'IN') {
+        if (c.homeInterest > 0.5) parts.push(`${money(c.homeInterest)} home interest`);
+        if (c.homePrincipal > 0.5) parts.push(`${money(c.homePrincipal)} principal (80C)`);
+        if (c.edu > 0.5) parts.push(`${money(c.edu)} education (80E)`);
+      } else {
+        if (c.mortgage > 0.5) parts.push(`${money(c.mortgage)} mortgage interest (itemised)`);
+        if (c.student > 0.5) parts.push(`${money(c.student)} student loan`);
+        if (c.car > 0.5) parts.push(`${money(c.car)} car loan`);
+        if (!parts.length && row.homeInterest > 0.5) parts.push('<span class="muted">none: standard deduction is bigger</span>');
+      }
+      return parts.join('<span class="sub"></span>') || '<span class="muted">none</span>';
+    };
+    // Short labels (the header says what a tax year is); "projected" once, where it starts.
+    const shortY = (y) => (country === 'IN' ? `${y}-${String((y + 1) % 100).padStart(2, '0')}` : String(y));
+    const firstProjected = r.rows.find((x) => x.projected)?.y;
+    const rows = r.rows.map((x) => `<tr${x.y === thisY ? ' class="now"' : ''}><td>${shortY(x.y)}${x.y === thisY ? ' <span class="pill">now</span>' : ''}${x.y === firstProjected ? ' <span class="pill alt">projected from here</span>' : ''}</td>`
+      + `<td class="num">${money(x.interest)}</td><td class="num tax-princ">${money(x.principal)}</td><td class="tax-ded">${ded(x)}</td><td class="num"><b>${money(x.saved)}</b><span class="sub tax-ded-sub">${ded(x)}</span></td></tr>`);
+    const tb = (label, value, note, cls = '') => `<div class="tax-box ${cls}"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+    box.innerHTML = `${mismatch}
+      <div class="tax-grid">
+        ${tb('Tax saved on your loans', money(r.saved), `over ${r.rows.length} tax year${r.rows.length === 1 ? '' : 's'}`, r.saved > 0.5 ? 'chosen' : '')}
+        ${tb('Interest after tax', money(r.net), r.saved > 0.5 ? `instead of ${money(r.interest)}` : 'the same: no tax deduction')}
+        ${tb('Interest that saves tax', `${r.interest > 0 ? Math.round((r.saved / r.interest) * 1000) / 10 : 0}%`, 'of the interest comes back as tax saved')}
+      </div>
+      <ul class="tips">${tipList.map(([k, t]) => `<li class="tip ${k}">${t}</li>`).join('')}</ul>
+      <div class="table-wrap compact tax-years"><table>
+        <thead><tr><th>${country === 'IN' ? 'Tax year (April–March)' : 'Tax year'}</th><th class="num">Interest paid</th><th class="num tax-princ">Principal</th><th class="tax-ded">Deductions used</th><th class="num">Tax saved</th></tr></thead>
+        <tbody>${rows.join('')}</tbody></table></div>
+      <p class="fine">Estimates for one person with the same income and other deductions every year, on each year’s rules (years marked projected repeat the latest). Home loans count as self-occupied, with no co-borrower claiming a share; interest added to a loan in a payment break isn’t counted as paid. Not a quote or tax advice.</p>`;
+  }
+  taxKindsEl.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-tax-kind]');
+    if (!sel) return;
+    stLoanKinds[+sel.dataset.taxKind] = sel.value;
+    pfTaxRender();
+    run('strategy'); // Strategy uses the same kinds
+  });
+  taxCard.addEventListener('click', (e) => {
+    const cur = e.target.closest('[data-currency]');
+    if (cur) { curSel.value = cur.dataset.currency; curSel.dispatchEvent(new Event('change')); return; }
+    if (!e.target.closest('[data-goto-tax]')) return;
+    showTab('strategy');
+    const field = $('#form-strategy [name="taxCountry"]').closest('.field');
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#form-strategy [name="taxCountry"]:checked, #form-strategy [name="taxCountry"]').focus({ preventScroll: true });
+  });
+
   /* ------------------------------ Strategy: loans + investments ------------------------------ */
   const ST = window.Strategy, TX = window.Tax;
   const stForm = $('#form-strategy');
@@ -1130,6 +1244,13 @@
     return list.find((y) => y.id === sel.value);
   }
 
+  /** A year's interest income from what's listed in Strategy step 2, for the tax estimates. */
+  function investIncome(items) {
+    const yearly = (kinds) => (items || []).filter((it) => kinds.includes(it.kind) && it.tax !== 'free' && !(it.kind === 'lent' && it.sure === false))
+      .reduce((t, it) => t + Math.max(0, num(it.amount)) * Math.max(0, num(it.rate)) / 100, 0);
+    return { interest: yearly(['savings', 'fd', 'rd', 'locked', 'lent']), savingsInterest: yearly(['savings']) };
+  }
+
   function stRun(panel, inp) {
     const country = ['IN', 'US'].includes(inp.taxCountry) ? inp.taxCountry : 'none';
     for (const el of $$('[data-tax]', stForm)) el.hidden = el.dataset.tax !== country;
@@ -1164,9 +1285,7 @@
 
     // This year's figures for the tax estimate: investment interest, and the next 12 months of each loan.
     const items = inp.items;
-    const yearlyInterest = (kinds) => items.filter((it) => kinds.includes(it.kind) && it.tax !== 'free' && !(it.kind === 'lent' && it.sure === false))
-      .reduce((t, it) => t + Math.max(0, num(it.amount)) * Math.max(0, num(it.rate)) / 100, 0);
-    const base = { interest: yearlyInterest(['savings', 'fd', 'rd', 'locked', 'lent']), savingsInterest: yearlyInterest(['savings']) };
+    const base = investIncome(items);
     const today = todayNum();
     const m0 = C.ymd(today).d === 1 ? today : C.nextFirst(today);
     const yEnd = addM(m0, 12);
@@ -1352,6 +1471,7 @@
       { key: 'note', label: 'Notes', fmt: (v) => escapeHtml(v) },
     ], ev);
 
+    pfTaxRender();
     return { summary: r.saved > 0.5 ? `Saves ${money(r.saved)} · debt-free ${fmtDate(P.debtFree)}` : 'No change suggested' };
   }
   /* ------------------------------ Strategy: costliest first or smallest first ------------------------------ */
