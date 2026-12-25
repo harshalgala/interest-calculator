@@ -351,6 +351,29 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .refi-card .tips { margin: 0; }
 .refi-card .chart-sub { margin-bottom: -.4rem; }
 
+/* Tax on your loans */
+.tax-loan-card .card-note { margin-bottom: .6rem; }
+.tax-kinds { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-bottom: .8rem; }
+.tax-kinds:empty { display: none; }
+.tax-kind { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; }
+.tax-kind .swatch { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; }
+.tax-kind-name { font-weight: 600; }
+.tax-loan-card .notice { margin-bottom: .8rem; }
+.tax-loan-card .tax-grid { margin-bottom: .8rem; }
+.tax-loan-card .tips { margin-bottom: .8rem; }
+.tax-years { max-height: 360px; }
+.tax-years .tax-ded { white-space: normal; min-width: 9.5rem; font-size: .8rem; }
+.tax-years th, .tax-years td { padding-left: .6rem; padding-right: .6rem; }
+.tax-years .tax-ded .sub { display: block; height: .15rem; }
+.tax-years tr.now td { background: color-mix(in srgb, var(--brand) 9%, transparent); }
+.tax-years .tax-ded-sub { display: none; }
+/* On a phone: year, interest and tax saved, with the deductions under the saving. */
+@media (max-width: 480px) {
+  .tax-years .tax-princ, .tax-years .tax-ded { display: none; }
+  .tax-years .tax-ded-sub { display: block; text-align: right; white-space: normal; line-height: 1.35; margin-top: .2rem; }
+  .tax-years th, .tax-years td { white-space: normal; padding: .45rem .5rem; }
+}
+
 /* ------------------------------ Guest vs signed in ------------------------------ */
 .guest-bar {
   margin: .25rem max(1.25rem, calc((100% - 1200px) / 2)) .5rem; padding: .55rem .9rem; display: flex; align-items: center;

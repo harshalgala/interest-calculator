@@ -29,6 +29,16 @@ flowchart LR
 | **Offline** | A service worker caches the app and checks for a newer version on each load when online. |
 | **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). |
 
+## Tax on your loans
+
+`Tax.loanTaxByYear` works out the tax saved on the loans in My loans for every tax year they run (India: April to March; US: calendar year). It uses the tax details and loan kinds entered in Strategy.
+
+- **Each year** uses that year's rules. Years after the last one in `tax.js` repeat it and are marked projected. The saving is the tax with no loans minus the tax with them, so caps and phase-outs apply as they would on a return.
+- **What counts:** interest is counted in the year it is paid. Interest added to a loan in a payment break isn't paid, so it isn't claimed. Principal repaid includes prepayments (India 80C).
+- **Rules over time:** India's 80E education-loan interest is deductible for 8 years from the first. The US car-loan deduction stops after 2028.
+- **India:** the other regime is run over the same years, so the card can compare total tax as well as what the loans save. It also reports home interest above the ₹2 lakh limit and principal with no 80C room.
+- **US:** it reports years where the standard deduction beats itemising, and mortgage debt above $750,000.
+
 ## What if rates change?
 
 `Calc.rateShock` moves every floating loan's rate by the slider's amount from a chosen date. Loans ticked as fixed are left alone.
@@ -144,7 +154,7 @@ index.html            App shell: tabs, forms, save and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
 js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, rate what-if, switching lender
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
-js/tax.js             India and US income tax estimates by year
+js/tax.js             India and US income tax estimates by year, and tax saved on loans
 js/app.js             UI: inputs, charts, tables, saving, accounts
 js/guide.js           Guide text in English, Gujarati and Hindi
 js/cloud.js           Accounts and saved calculations (Supabase)
