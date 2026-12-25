@@ -308,7 +308,7 @@ details.more .count { color: var(--muted); font-weight: 500; }
 .plan-group + .plan-group { margin-top: .75rem; }
 
 /* What if rates change? */
-.shock-card { display: grid; gap: .8rem; }
+.shock-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; } /* lets the chart shrink when the window narrows */
 .shock-card > .card-head, .shock-card > .card-note { margin-bottom: 0; }
 .shock-card > .card-note { margin-top: -.6rem; }
 .shock-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: .75rem 1rem; align-items: end; }
@@ -336,7 +336,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .shock-card .chart-sub { margin-bottom: -.4rem; }
 
 /* Switch lender? */
-.refi-card { display: grid; gap: .8rem; }
+.refi-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .refi-card > .card-head, .refi-card > .card-note { margin-bottom: 0; }
 .refi-card > .card-note { margin-top: -.6rem; }
 .refi-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: .75rem 1rem; align-items: start; }
