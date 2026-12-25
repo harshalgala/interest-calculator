@@ -369,6 +369,95 @@
     return { country, year: yInfo, years: list, tax: cur, alt, ordinary, gains, perLoan, totalBenefit, tips };
   }
 
+  /**
+   * Tax saved on loans, tax year by tax year, over their whole life (for My loans).
+   * profile: as for analyse (country, income, regime…), the same every year; each year uses
+   *   that year's rules, and years after the last we have repeat it (marked projected).
+   * base: investment income each year { interest, savingsInterest, ltcg, stcg }.
+   * loans: [{ name, kind, periods: [{ due (day number), interest, added, principal, prepaid, open }] }]
+   * Interest counts in the tax year it is paid (India: April to March; US: calendar year). Interest
+   * added to the loan is not paid, so it is not claimed. India: education-loan interest (80E) only
+   * for 8 years from the first year it is paid. US: the car-loan deduction ends after 2028.
+   */
+  const CAR_LAST_YEAR = 2028;
+  function loanTaxByYear(profile, base = {}, loans = []) {
+    const country = profile && profile.country;
+    if (country !== 'IN' && country !== 'US') return null;
+    const list = years(country);
+    const startMonth = country === 'IN' ? 4 : 1;
+    const lastStart = +list.at(-1).start.slice(0, 4);
+    const taxYearOf = (due) => { const d = new Date(due * 86400000); const y = d.getUTCFullYear(); return d.getUTCMonth() + 1 >= startMonth ? y : y - 1; };
+    const labelOf = (y) => (country === 'US' ? String(y) : `${y < 2026 ? 'FY' : 'Tax year'} ${y}-${String((y + 1) % 100).padStart(2, '0')}`);
+
+    // Each loan's interest paid, principal repaid and opening balance, by tax year.
+    const byYear = new Map();
+    loans.forEach((l, j) => {
+      for (const p of l.periods || []) {
+        const y = taxYearOf(p.due);
+        if (!byYear.has(y)) byYear.set(y, loans.map((x) => ({ kind: x.kind, interest: 0, principal: 0, balance: 0, seen: false })));
+        const f = byYear.get(y)[j];
+        f.interest += p.interest - (p.added || 0);
+        f.principal += p.principal + (p.prepaid || 0);
+        if (!f.seen) { f.balance = p.open; f.seen = true; }
+      }
+    });
+    const ys = [...byYear.keys()].sort((a, b) => a - b);
+    // 80E: the first tax year each education loan's interest is paid.
+    const eduFirst = loans.map((l, j) => (l.kind === 'education' ? ys.find((y) => byYear.get(y)[j].interest > 0.005) : null));
+
+    function run(P0) {
+      const rows = ys.map((y) => {
+        const yearId = yearFor(country, `${y}-${String(startMonth).padStart(2, '0')}-01`);
+        const P = { ...P0, country, year: yearId };
+        const flows = byYear.get(y).map((f, j) => {
+          let { interest } = f;
+          if (country === 'IN' && f.kind === 'education' && eduFirst[j] != null && y > eduFirst[j] + 7) interest = 0;
+          if (country === 'US' && f.kind === 'car' && y > CAR_LAST_YEAR) interest = 0;
+          return { ...f, interest };
+        });
+        const none = taxFor(P, { ...base });
+        const withL = taxFor(P, { ...base, ...loanFlows(flows) });
+        const paid = byYear.get(y);
+        const sum = (kind, k) => paid.filter((f) => !kind || f.kind === kind).reduce((t, f) => t + f[k], 0);
+        const row = {
+          y, label: labelOf(y), yearId, projected: y > lastStart || list.find((x) => x.id === yearId).status === 'projected',
+          interest: sum(null, 'interest'), principal: sum(null, 'principal'),
+          homeInterest: sum('home', 'interest'), homePrincipal: sum('home', 'principal'),
+          eduInterest: sum('education', 'interest'), carInterest: sum('car', 'interest'),
+          eduClaimable: flows.filter((f) => f.kind === 'education').reduce((t, f) => t + f.interest, 0),
+          taxWithout: none.total, taxWith: withL.total, saved: Math.max(0, none.total - withL.total),
+        };
+        row.claims = country === 'IN'
+          ? { homeInterest: withL.deductions.homeInterest || 0, homePrincipal: Math.max(0, (withL.deductions.sec80C || 0) - (none.deductions.sec80C || 0)), edu: withL.deductions.eduInterest || 0 }
+          : { mortgage: withL.itemizes ? withL.mortgage : 0, mortFrac: withL.mortFrac, student: withL.studentDed, car: withL.carDed, itemizes: withL.itemizes, std: withL.std, itemized: withL.itemized };
+        return row;
+      });
+      const tot = (k) => rows.reduce((t, r) => t + r[k], 0);
+      return { rows, interest: tot('interest'), saved: tot('saved'), taxWith: tot('taxWith'), taxWithout: tot('taxWithout') };
+    }
+
+    const cur = run(profile);
+    const out = { country, regime: country === 'IN' ? (profile.regime === 'old' ? 'old' : 'new') : null, ...cur, net: cur.interest - cur.saved };
+    const has = (kind) => loans.some((l) => l.kind === kind);
+    if (country === 'IN') {
+      // The other regime, over the same years: total tax, and what the loans save in it.
+      const other = run({ ...profile, regime: out.regime === 'old' ? 'new' : 'old' });
+      out.alt = { regime: out.regime === 'old' ? 'new' : 'old', taxWith: other.taxWith, saved: other.saved };
+      if (out.regime === 'old') {
+        out.overCap = cur.rows.reduce((t, r) => t + Math.max(0, r.homeInterest - r.claims.homeInterest), 0);
+        out.overCapYears = cur.rows.filter((r) => r.homeInterest - r.claims.homeInterest > 0.5).length;
+        // Home-loan principal that 80C had no room for (other 80C investments fill it first).
+        out.principalUnused = cur.rows.reduce((t, r) => t + Math.max(0, Math.min(r.homePrincipal, IN_LIMITS.sec80C) - r.claims.homePrincipal), 0);
+        out.eduLost = cur.rows.reduce((t, r) => t + Math.max(0, r.eduInterest - r.eduClaimable), 0);
+      }
+    } else {
+      out.noItemizeYears = has('home') ? cur.rows.filter((r) => r.homeInterest > 0.5 && !r.claims.itemizes).length : 0;
+      out.mortgageCapped = cur.rows.some((r) => r.homeInterest > 0.5 && r.claims.mortFrac < 1);
+      out.carEnded = has('car') && cur.rows.some((r) => r.y > CAR_LAST_YEAR && r.carInterest > 0.5);
+    }
+    return out;
+  }
+
   // Minimal number formatting for tip text (the app re-formats figures it shows itself).
   function fmt(v, country) {
     return country === 'IN'
@@ -389,7 +478,7 @@
     ],
   };
 
-  const api = { years, yearFor, indiaTax, usTax, taxFor, loanBenefit, analyse, SOURCES, IN_LIMITS };
+  const api = { years, yearFor, indiaTax, usTax, taxFor, loanBenefit, analyse, loanTaxByYear, SOURCES, IN_LIMITS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tax = api;
 })(typeof window !== 'undefined' ? window : globalThis);
