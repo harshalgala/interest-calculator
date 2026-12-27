@@ -289,6 +289,9 @@
       ],
     };
   }
+  function sipDefaults(inr = currency === 'INR') {
+    return { monthly: inr ? '5000' : '500', initial: '0', years: '10', stepPct: '0', low: '5', mid: '10', high: '15' };
+  }
   function gpDefaults(inr = currency === 'INR') {
     return { target: inr ? '1000000' : '100000', date: C.isoDay(C.addMonths(todayNum(), 120)), initial: inr ? '100000' : '10000', rate: '10', inflation: '5', stepPct: '0' };
   }
@@ -1861,6 +1864,71 @@
       },
     },
 
+    sip: {
+      title: 'SIP returns',
+      reset: () => setInputs($('#form-sip'), sipDefaults()),
+      run(panel, inp) {
+        const infl = inflation();
+        const r = C.sip({ ...inp, inflation: infl });
+        const notice = $('[data-notice]', panel);
+        for (const el of $$('.sip-range, .stats, .chart-card, .table-card, [data-real]', panel)) el.hidden = !!r.error;
+        const say = (kind, text) => { notice.className = `notice ${kind}`; notice.textContent = text; notice.hidden = !text; };
+        if (r.error) {
+          out(panel, 'heroLabel', 'Expected value'); out(panel, 'hero', '—'); out(panel, 'heroSub', '');
+          say('error', {
+            amount: 'Enter an amount to invest each month, or once today.',
+            years: 'Enter how long you will invest, from a month up to 100 years.',
+            rate: 'These rates are too high to work with. Try lower ones.',
+          }[r.error]);
+          destroyChart('chart-sip');
+          panel._table = null;
+          return { summary: '' };
+        }
+        say('', r.reordered ? 'Your three returns weren’t in order, so the lowest is shown as pessimistic and the highest as optimistic.' : '');
+        realSync(panel, 'Everything below is in today’s money, with each investment counted at what it’s worth when you make it. Growth is what’s left after prices rise.');
+        const seen = (c) => ({ rate: c.rate, value: c.value, gain: c.gain, ...c.today });
+        const [low, mid, high] = [r.low, r.mid, r.high].map(seen), invested = infl ? r.investedToday : r.invested;
+        out(panel, 'heroLabel', infl ? 'Expected value in today’s money' : 'Expected value');
+        out(panel, 'hero', money(mid.value));
+        out(panel, 'heroSub', `after ${term(r.years)} · from ${money(low.value)} to ${money(high.value)}`);
+        const times = (v) => `${(v / invested).toLocaleString(locale, { maximumFractionDigits: 2 })} times what you invest`;
+        const box = (title, c, cls = '') => `
+          <div class="cmp-opt ${cls}">
+            <span class="cmp-opt-title"><span>${title}</span><span>${pct(c.rate / 100, 2)} a year</span></span>
+            <span class="cmp-big">${money(c.value)}</span>
+            <span class="cmp-small">${infl ? 'Growth after inflation' : 'Growth'} <b class="${c.gain < 0 ? 'neg' : 'pos'}">${money(c.gain)}</b></span>
+            <span class="cmp-small">${times(c.value)}</span>
+          </div>`;
+        $('[data-sip-range]', panel).style.setProperty('--n', longest([low, mid, high].map((c) => money(c.value))));
+        $('[data-sip-range]', panel).innerHTML = box('Pessimistic', low) + box('Expected', mid, 'chosen') + box('Optimistic', high);
+        renderStats(panel, [
+          ['You invest in total', money(invested)],
+          num(inp.stepPct) > 0 && r.monthly > 0 && r.years > 1 && ['Monthly in the last year', money(r.monthlyLast)],
+          [infl ? 'Expected growth after inflation' : 'Expected growth', money(mid.gain), mid.gain >= 0 ? 'pos' : 'neg'],
+          ['Pessimistic to optimistic gap', money(high.value - low.value), 'accent'],
+        ]);
+
+        const pts = asToday(r.years <= 2 ? r.rows.months : r.rows.years);
+        const line = (label, key, c) => ds(label, [r.initial, ...pts.map((p) => p[key])], cssVar(c));
+        drawChart('chart-sip', ['0', ...pts.map((p) => yearLabel(p.t))], [
+          line('Pessimistic', 'low', '--c3'),
+          line('Expected', 'mid', '--c1'),
+          { ...line('Optimistic', 'high', '--c2'), fill: 0, backgroundColor: `${cssVar('--c2')}22` }, // shades down to the pessimistic line
+          { ...line('You invest', 'invested', '--muted'), borderDash: [6, 4] },
+        ]);
+
+        const view = $('input[name="view-sip"]:checked').value;
+        renderTable(panel, todayCols([
+          { key: 'period', label: view === 'months' ? 'Month' : 'Year', fmt: (v, row) => (row.partial ? `${v}*` : v) },
+          { key: 'invested', label: 'Invested so far', money: true, num: true },
+          { key: 'low', label: 'Pessimistic', money: true, num: true },
+          { key: 'mid', label: 'Expected', money: true, num: true },
+          { key: 'high', label: 'Optimistic', money: true, num: true },
+        ], infl), asToday(r.rows[view]), { invested: r.initial, low: r.initial, mid: r.initial, high: r.initial });
+        return { summary: `${money(r.low.value)} to ${money(r.high.value)} after ${term(r.years)}, ${money(r.mid.value)} expected`, facts: { low, mid, high, years: r.years, real: infl > 0 } };
+      },
+    },
+
     goal: {
       title: 'Goal planner',
       reset: () => setInputs($('#form-goal'), gpDefaults()),
@@ -2309,7 +2377,7 @@
     return JSON.stringify(o).replace(/"\d{4}-\d\d-\d\d"/g, '""');
   };
   const examples = {};
-  const rememberExamples = () => { for (const t of ['portfolio', 'strategy', 'goal', 'compound']) (examples[t] ||= new Set()).add(exampleKey(t)); };
+  const rememberExamples = () => { for (const t of ['portfolio', 'strategy', 'goal', 'compound', 'sip']) (examples[t] ||= new Set()).add(exampleKey(t)); };
   const isExample = (type) => examples[type].has(exampleKey(type));
 
   function dashRender() {
@@ -2357,12 +2425,14 @@
         ${big ? `<p class="dash-big" style="--n:${n1(big)}">${big}</p><p class="dash-sub">${sub}</p>` : ''}
         ${go(type, 'Open', undefined, title)}
       </div>`;
-    const st = pf && lastFacts.strategy, gp = lastFacts.goal, ci = lastFacts.compound;
+    const st = pf && lastFacts.strategy, gp = lastFacts.goal, ci = lastFacts.compound, sip = lastFacts.sip;
     const plans = [
       card('strategy', 'Strategy', 'Use your savings and spare money to clear your loans sooner.',
         st && (st.saved > 0.5 ? `Save ${money(st.saved)}` : 'Keep as is'), st && (st.saved > 0.5 ? `in interest${st.sooner > 0 ? `, and finish ${st.sooner >= 12 ? term(st.sooner / 12) : `${st.sooner} month${st.sooner === 1 ? '' : 's'}`} sooner` : ''}` : 'Prepaying doesn’t beat what your money earns')),
       card('goal', 'Goal planner', 'What to save each month to reach an amount by a date.',
         gp && (gp.reached ? 'On track' : money(gp.monthly)), gp && `${gp.reached ? '' : 'a month, '}for ${money(gp.goalAmount)} by ${gp.by}${gp.goalAmount - num(getInputs('goal').target) > 0.5 ? ', with inflation' : ''}`),
+      card('sip', 'SIP returns', 'What a monthly investment could grow to, as a range.',
+        sip && money(sip.mid.value), sip && `expected after ${term(sip.years)}, from ${money(sip.low.value)} to ${money(sip.high.value)}${sip.real ? ', in today’s money' : ''}`),
       card('compound', 'Savings', 'How your money grows with interest and regular deposits.',
         ci && ci.termYears > 0 && money((ci.today || ci).futureValue), ci && `after ${term(ci.termYears)}${ci.today ? ', in today’s money' : ''}`),
     ];
@@ -2762,7 +2832,7 @@
   for (const id of ['#tourBtn', '#guideTour']) $(id).addEventListener('click', () => tourStart(false));
 
   /* ------------------------------ Init ------------------------------ */
-  const setExamples = (inr) => { pfSet(pfDefaults(inr)); stSet(stDefaults(inr)); setInputs($('#form-goal'), gpDefaults(inr)); };
+  const setExamples = (inr) => { pfSet(pfDefaults(inr)); stSet(stDefaults(inr)); setInputs($('#form-goal'), gpDefaults(inr)); setInputs($('#form-sip'), sipDefaults(inr)); };
   for (const inr of [currency !== 'INR', currency === 'INR']) { setExamples(inr); rememberExamples(); } // ends on the right one
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
