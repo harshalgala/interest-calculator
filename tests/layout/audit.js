@@ -88,7 +88,11 @@ async function openApp(part, { data = {}, signedIn = false, usd = false, style =
 const click = (page, sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
 async function showTab(page, tab) {
   await click(page, `[data-tab="${tab}"]`);
-  await page.evaluate(() => document.querySelectorAll('.panel:not([hidden]) details').forEach((d) => { d.open = true; }));
+  // Open everything, and show all sections of My loans at once, so one pass sees it all.
+  await page.evaluate(() => {
+    document.querySelectorAll('.panel:not([hidden]) details').forEach((d) => { d.open = true; });
+    document.querySelectorAll('.off').forEach((e) => e.classList.remove('off'));
+  });
   await page.waitForTimeout(350);
 }
 /** Check what is on screen at each width, giving charts a moment to resize. */
@@ -112,7 +116,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'goal', 'simple', 'saved'] };
+const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'goal', 'simple', 'saved'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },
@@ -166,7 +170,7 @@ PARTS['views-choices'] = async (part) => {
 PARTS['invalid-inputs'] = async (part) => {
   const blank = { name: '', amount: '', rate: '10', months: '120', start: '2026-12-01', mode: 'emi' };
   const page = await openApp(part, { data: { 'cic.last.portfolio': { loans: [blank, { ...blank, amount: '100000', start: '' }] } } });
-  for (const tab of ['portfolio', 'strategy']) { await showTab(page, tab); await sweep(part, page, `${tab} (invalid)`); }
+  for (const tab of ['dashboard', 'portfolio', 'strategy']) { await showTab(page, tab); await sweep(part, page, `${tab} (invalid)`); }
   await showTab(page, 'goal');
   await page.fill('#gp-date', '2020-01-01');
   await page.waitForTimeout(400);
@@ -179,6 +183,8 @@ PARTS['invalid-inputs'] = async (part) => {
 };
 PARTS['account-signed-in'] = async (part) => {
   const page = await openApp(part, { signedIn: true, data: { 'cic.editing': { portfolio: { where: 'cloud', id: 'a', name: LONG + LONG, uid: USER.id, saved: 'x' } } } });
+  await showTab(page, 'dashboard');
+  await sweep(part, page, 'dashboard (signed in)');
   await showTab(page, 'portfolio');
   await sweep(part, page, 'portfolio (editing a save)');
   await click(page, '#accountBtn');

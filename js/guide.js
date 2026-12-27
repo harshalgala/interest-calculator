@@ -10,8 +10,17 @@
       lead: 'Pick a tab at the top and type your numbers. Results update as you type.',
       sections: [
         {
+          ico: '📊', title: 'Dashboard',
+          items: [
+            'Your next payment, what you owe, when you’ll be debt-free, and how your plans are doing, all in one place.',
+            'Each card opens the calculator behind it. Change the numbers there and the dashboard follows.',
+            '<b>Example numbers</b> marks figures you haven’t replaced with your own yet.',
+          ],
+        },
+        {
           ico: '🏠', title: 'My loans',
           items: [
+            'The buttons above the results open each part: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> and <b>Reminders</b>.',
             'Add each loan: amount, rate, months and start date.',
             'Interest is charged <b>every day</b>, counting the start date, and paid on the <b>1st of each month</b> for the month before. A 31-day month costs more than a 28-day one.',
             'Choose how you pay: <b>Interest only</b> (principal at the end) or <b>Principal + interest</b> (EMI). The <b>Interest only or EMI?</b> card compares both.',
@@ -39,7 +48,7 @@
           example: 'An FD earning 5% (about 3.5% after 30% tax) is worth less than a home loan costing 10%. Using the FD when it matures to prepay the loan saves the difference.',
         },
         {
-          ico: '🧾', title: 'Loan / EMI',
+          ico: '🧾', title: 'EMI calculator',
           items: [
             'Choose what to work out: EMI, loan amount, rate or term.',
             'Extra repayments and an offset balance show the interest and time you save.',
@@ -96,8 +105,17 @@
       lead: 'ઉપરથી એક ટેબ પસંદ કરો અને તમારા આંકડા લખો. પરિણામ તરત જ બદલાય છે.',
       sections: [
         {
+          ico: '📊', title: 'Dashboard (ડેશબોર્ડ)',
+          items: [
+            'હવેની ચુકવણી, કેટલું બાકી છે, લોન ક્યારે પૂરી થશે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ.',
+            'દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે. ત્યાં આંકડા બદલો એટલે ડેશબોર્ડ પણ બદલાય છે.',
+            '<b>Example numbers</b> એટલે એ આંકડા હજી ઉદાહરણના છે, તમારા નથી.',
+          ],
+        },
+        {
           ico: '🏠', title: 'My loans (મારી લોન)',
           items: [
+            'પરિણામની ઉપરના બટન દરેક ભાગ ખોલે છે: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> અને <b>Reminders</b>.',
             'દરેક લોન ઉમેરો: રકમ, વ્યાજદર, મહિના અને શરૂઆતની તારીખ.',
             'વ્યાજ <b>દરરોજ</b> લાગે છે, શરૂઆતના દિવસ સહિત, અને <b>દર મહિનાની 1 તારીખે</b> પાછલા મહિનાનું ચૂકવાય છે. 31 દિવસનો મહિનો 28 દિવસના મહિના કરતાં મોંઘો પડે છે.',
             'ચૂકવણીની રીત પસંદ કરો: <b>Interest only</b> (માત્ર વ્યાજ, મુદ્દલ છેલ્લે) અથવા <b>Principal + interest</b> (EMI). <b>Interest only or EMI?</b> કાર્ડ બંનેની સરખામણી કરે છે.',
@@ -125,7 +143,7 @@
           example: '5% વાળી FD (30% ટેક્સ પછી લગભગ 3.5%) 10% ની હોમ લોન કરતાં ઓછું કમાય છે. FD પાકે ત્યારે તેનાથી લોન પ્રીપે કરવાથી એ તફાવત બચે છે.',
         },
         {
-          ico: '🧾', title: 'Loan / EMI',
+          ico: '🧾', title: 'EMI calculator',
           items: [
             'શું ગણવું છે તે પસંદ કરો: EMI, લોનની રકમ, વ્યાજદર કે મુદત.',
             'વધારાની ચુકવણી અને ઑફસેટ બેલેન્સથી કેટલું વ્યાજ અને સમય બચે છે તે દેખાય છે.',
@@ -182,8 +200,17 @@
       lead: 'ऊपर से कोई टैब चुनें और अपने आँकड़े लिखें। नतीजे तुरंत बदलते हैं।',
       sections: [
         {
+          ico: '📊', title: 'Dashboard (डैशबोर्ड)',
+          items: [
+            'अगला भुगतान, कितना बाकी है, लोन कब ख़त्म होगा और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह।',
+            'हर कार्ड अपना कैलकुलेटर खोलता है। वहाँ आँकड़े बदलें तो डैशबोर्ड भी बदल जाता है।',
+            '<b>Example numbers</b> का मतलब है कि वे आँकड़े अभी उदाहरण के हैं, आपके नहीं।',
+          ],
+        },
+        {
           ico: '🏠', title: 'My loans (मेरे लोन)',
           items: [
+            'नतीजों के ऊपर के बटन हर हिस्सा खोलते हैं: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> और <b>Reminders</b>।',
             'हर लोन जोड़ें: रकम, ब्याज दर, महीने और शुरू होने की तारीख़।',
             'ब्याज <b>रोज़</b> लगता है, शुरू वाले दिन समेत, और <b>हर महीने की 1 तारीख़</b> को पिछले महीने का चुकाया जाता है। 31 दिन का महीना 28 दिन वाले से महँगा पड़ता है।',
             'भुगतान का तरीका चुनें: <b>Interest only</b> (सिर्फ़ ब्याज, मूलधन आख़िर में) या <b>Principal + interest</b> (EMI)। <b>Interest only or EMI?</b> कार्ड दोनों की तुलना करता है।',
@@ -211,7 +238,7 @@
           example: '5% वाली FD (30% टैक्स के बाद लगभग 3.5%) 10% के होम लोन से कम कमाती है। FD पकने पर उससे लोन प्रीपे करने से यह अंतर बचता है।',
         },
         {
-          ico: '🧾', title: 'Loan / EMI',
+          ico: '🧾', title: 'EMI calculator',
           items: [
             'क्या निकालना है चुनें: EMI, लोन की रकम, ब्याज दर या अवधि।',
             'अतिरिक्त भुगतान और ऑफ़सेट बैलेंस से कितना ब्याज और समय बचता है, यह दिखता है।',
