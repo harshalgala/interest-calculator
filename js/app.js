@@ -229,13 +229,19 @@
   const pfForm = $('#form-portfolio');
   const pfLoans = $('#pf-loans');
   $('#pf-basis').innerHTML = Object.entries(C.DAY_BASIS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  const PF_DEFAULTS = {
-    basis: 'act365',
-    loans: [
-      { name: '', amount: '800000', rate: '8.45', months: '149', start: '2026-11-14', mode: 'emi', prepayMode: 'tenure', lumps: [] },
-      { name: '', amount: '1400000', rate: '8.55', months: '149', start: '2026-12-11', mode: 'emi', prepayMode: 'tenure', lumps: [] },
-    ],
-  };
+  // Example numbers are kept round on purpose (5s, 10s, 100s, 1000s), here and in stDefaults.
+  function pfDefaults() {
+    const inr = currency === 'INR';
+    const { y, m } = C.ymd(todayNum());
+    const loan = { name: '', start: C.isoDay(Math.round(Date.UTC(y, m - 1, 1) / DAY)), mode: 'emi', prepayMode: 'tenure', lumps: [] };
+    return {
+      basis: 'act365',
+      loans: [
+        { ...loan, amount: inr ? '1000000' : '100000', rate: '10', months: '120' },
+        { ...loan, amount: inr ? '500000' : '50000', rate: '5', months: '60' },
+      ],
+    };
+  }
   /** Series colour for a loan: 8 fixed slots in order; past 8 loans, the 8th slot onward folds into "Other". */
   const loanColorVar = (idx, count) => (count <= 8 ? `--v${idx + 1}` : idx < 7 ? `--v${idx + 1}` : '--v-other');
 
@@ -391,7 +397,7 @@
     if (!data) return;
     if (data.basis && C.DAY_BASIS[data.basis]) $('#pf-basis').value = data.basis;
     pfLoans.innerHTML = '';
-    const loans = Array.isArray(data.loans) && data.loans.length ? data.loans : PF_DEFAULTS.loans;
+    const loans = Array.isArray(data.loans) && data.loans.length ? data.loans : pfDefaults().loans;
     for (const l of loans) addLoan(l);
     pfRelabel();
   }
@@ -890,15 +896,15 @@
     const res = refiPf.loans[idx]?.selected;
     if (!loan || !res || res.error) { box.innerHTML = ''; destroyChart('chart-pf-refi'); return; }
 
-    // Blank rate: half a percent below the rate the loan is at on the switch date.
+    // Blank rate: one point below the rate the loan is at on the switch date.
     const pick = C.dayNum(refiEl('date').value);
     const d0 = Number.isFinite(pick) ? (C.ymd(pick).d === 1 ? pick : C.nextFirst(pick)) : NaN;
     const seg = res.periods.flatMap((p) => p.segs).find((sg) => d0 >= sg.a && d0 <= sg.b);
     const rateNow = seg ? seg.rate : res.rate;
-    const suggested = Math.round(Math.max(0, rateNow - 0.5) * 100) / 100;
+    const suggested = Math.round(Math.max(0, rateNow - 1) * 100) / 100;
     const rateIn = refiEl('rate');
     rateIn.placeholder = String(suggested);
-    $('[data-refi-rate-note]', refiCard).textContent = rateIn.value === '' ? `Blank: ${suggested}%, half a percent below today’s ${rateNow}%.` : `You pay ${rateNow}% now.`;
+    $('[data-refi-rate-note]', refiCard).textContent = rateIn.value === '' ? `Blank: ${suggested}%, one point below today’s ${rateNow}%.` : `You pay ${rateNow}% now.`;
 
     const r = C.refinance(loan, {
       date: refiEl('date').value, rate: rateIn.value === '' ? suggested : rateIn.value, months: refiEl('months').value,
@@ -1106,16 +1112,16 @@
     const t = todayNum();
     const inr = currency === 'INR';
     return {
-      surplus: inr ? '20000' : '800', reserveMonths: '6', every: '3', order: 'rate', altRate: inr ? '6.5' : '4', marketRate: inr ? '12' : '8',
-      taxCountry: inr ? 'IN' : currency === 'USD' ? 'US' : 'none', taxYear: '', income: inr ? '1800000' : '120000',
+      surplus: inr ? '10000' : '1000', reserveMonths: '5', every: '3', order: 'rate', altRate: '5', marketRate: '10',
+      taxCountry: inr ? 'IN' : currency === 'USD' ? 'US' : 'none', taxYear: '', income: inr ? '2000000' : '100000',
       regime: 'new', age: 'below60', salaried: true, other80C: '', otherDed: '',
       status: 'single', stateRate: '5', salt: '', otherItemized: '', carQualifies: false,
       loanKinds: [],
       items: [
-        { kind: 'savings', name: 'Savings account', amount: inr ? '300000' : '15000', rate: inr ? '3' : '4' },
-        { kind: 'fd', name: inr ? 'Fixed deposit' : 'CD', amount: inr ? '200000' : '10000', rate: inr ? '7' : '4.5', start: C.isoDay(addM(t, -9)), maturity: C.isoDay(addM(t, 3)), penalty: '1' },
-        { kind: 'market', name: inr ? 'Mutual funds' : 'Index fund', amount: inr ? '500000' : '25000', rate: inr ? '12' : '8', monthly: inr ? '10000' : '300' },
-        { kind: 'income', name: 'Yearly bonus', amount: inr ? '150000' : '5000', date: C.isoDay(addM(t, 4)), repeat: 'yearly' },
+        { kind: 'savings', name: 'Savings account', amount: inr ? '200000' : '20000', rate: '5' },
+        { kind: 'fd', name: inr ? 'Fixed deposit' : 'CD', amount: inr ? '100000' : '10000', rate: '5', start: C.isoDay(addM(t, -5)), maturity: C.isoDay(addM(t, 5)), penalty: '1' },
+        { kind: 'market', name: inr ? 'Mutual funds' : 'Index fund', amount: inr ? '500000' : '50000', rate: '10', monthly: inr ? '5000' : '500' },
+        { kind: 'income', name: 'Yearly bonus', amount: inr ? '100000' : '10000', date: C.isoDay(addM(t, 5)), repeat: 'yearly' },
       ],
     };
   }
@@ -1742,7 +1748,7 @@
       title: 'My loans',
       gather: pfGather,
       set: pfSet,
-      reset: () => pfSet(PF_DEFAULTS),
+      reset: () => pfSet(pfDefaults()),
       run: pfRun,
     },
   };
@@ -2320,6 +2326,7 @@
     }
     updateAccountBtn();
     if (user) moveTabSavesToAccount();
+    tourSync();
     if (event === 'PASSWORD_RECOVERY') openAuth('reset');
     else if (event === 'SIGNED_IN' && user && Cloud.fromLink.type === 'signup' && !welcomed) { welcomed = true; toast('Email confirmed. You’re signed in.', 3500); }
     if (savedTabOpen()) renderSaved();
@@ -2357,8 +2364,56 @@
   const navLang = (navigator.language || 'en').slice(0, 2);
   renderGuideLang(store.get('cic.guideLang', ['gu', 'hi'].includes(navLang) ? navLang : 'en'));
 
+  /* ------------------------------ Tour ------------------------------ */
+  // 'cic.tour': 'new' until the tour is finished or skipped, then 'done'. Signed in, 'done' is also
+  // kept on the account, so it isn't offered again on another device. The ? button always starts it.
+  if (store.get('cic.tour', null) == null) store.set('cic.tour', store.get('cic.last.portfolio', null) ? 'done' : 'new');
+  let tourHold = !!(Cloud.fromLink.type || Cloud.fromLink.error);
+  let tourOffered = false; // once per visit, or again after signing in
+  let tourPushed = null; // user id 'done' was sent for, so a failed save isn't retried in a loop
+  function tourStart(welcome) {
+    if (!window.Tour || window.Tour.open) return;
+    const back = $('[role="tab"][aria-selected="true"]').dataset.tab, y = window.scrollY;
+    window.Tour.start({
+      welcome,
+      lang: store.get('cic.guideLang', 'en'),
+      showTab,
+      onLang: renderGuideLang,
+      onSignIn: welcome && isGuest() ? () => openAuth('signin') : null,
+      onEnd(how) {
+        showTab(back);
+        window.scrollTo({ top: y, behavior: 'instant' });
+        if (how === 'later') return;
+        store.set('cic.tour', 'done');
+        tourSync();
+        if (how === 'skipped') toast('Tour skipped. Take it any time from the ? button at the top.', 4000);
+      },
+    });
+  }
+  /** Offer the tour to someone new, unless they came for something else or a dialog is open. */
+  function tourOffer() {
+    if (tourHold || tourOffered || store.get('cic.tour', 'new') === 'done' || document.querySelector('dialog[open]')) return;
+    tourOffered = true;
+    tourStart(true);
+  }
+  function tourSync() {
+    if (signedIn()) {
+      const seen = Cloud.user.user_metadata?.tour === 'done';
+      if (seen && store.get('cic.tour', null) !== 'done') {
+        store.set('cic.tour', 'done');
+        window.Tour?.close('later'); // offered before the account was known
+      } else if (!seen && store.get('cic.tour', null) === 'done' && tourPushed !== Cloud.user.id) {
+        tourPushed = Cloud.user.id;
+        Cloud.setTourDone().catch((e) => console.warn('Tour state not saved to the account:', e.message));
+      }
+    }
+    if (Cloud.ready) tourOffer();
+  }
+  dlg.addEventListener('close', () => { if (signedIn()) { tourOffered = false; tourSync(); } });
+  for (const id of ['#tourBtn', '#guideTour']) $(id).addEventListener('click', () => tourStart(false));
+
   /* ------------------------------ Init ------------------------------ */
-  pfSet(PF_DEFAULTS);
+  pfSet(pfDefaults());
   stSet(stDefaults());
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
@@ -2366,13 +2421,14 @@
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     const c = h.get('c');
-    if (c && calcs[c] && h.get('d')) { applyInputs(c, JSON.parse(h.get('d'))); startTab = c; }
+    if (c && calcs[c] && h.get('d')) { applyInputs(c, JSON.parse(h.get('d'))); startTab = c; tourHold = true; }
   } catch { /* ignore malformed link */ }
   let t0 = null; try { t0 = localStorage.getItem('cic.theme'); } catch { /* blocked */ }
   setThemeIcon(t0 || 'auto');
   showTab(startTab);
   refreshAll();
   refreshEchoes();
+  if (Cloud.ready) tourOffer(); else setTimeout(tourOffer, 2000); // tourSync offers it sooner, once the account is known
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});

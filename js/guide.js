@@ -22,7 +22,7 @@
             '<b>Switch lender?</b> compares moving a loan to a lower rate with staying, after the processing fee, any foreclosure charge and other costs. It shows the saving, when the costs are paid back, and the highest rate worth switching for.',
             'With several loans, each 1st shows the total for all of them. The <b>Daily</b> view lists every day’s interest.',
           ],
-          example: '₹8,00,000 at 8.45% from 14 Nov → <b>1 Dec</b>: 17 days of interest (₹3,148). <b>1 Jan</b>: all 31 days of December. If the rate becomes 8.95% on 20 Dec, the 1 Jan payment is 19 days at 8.45% + 12 days at 8.95%.',
+          example: '₹10,00,000 at 10% from 21 Nov → <b>1 Dec</b>: 10 days of interest (₹2,740). <b>1 Jan</b>: all 31 days of December. If the rate becomes 15% on 21 Dec, the 1 Jan payment is 20 days at 10% + 11 days at 15%.',
         },
         {
           ico: '🎯', title: 'Strategy',
@@ -35,7 +35,7 @@
             '<b>Costliest first or smallest first?</b> runs the plan both ways. Costliest first pays the least interest; smallest first closes a loan sooner. One button switches.',
             '<b>Add these prepayments to My loans</b> puts the plan into My loans (marked “plan”) so you see it day by day.',
           ],
-          example: 'An FD earning 7% (about 4.8% after 30% tax) is worth less than a home loan costing 8.95%. Using the FD when it matures to prepay the loan saves the difference.',
+          example: 'An FD earning 5% (about 3.5% after 30% tax) is worth less than a home loan costing 10%. Using the FD when it matures to prepay the loan saves the difference.',
         },
         {
           ico: '🧾', title: 'Loan / EMI',
@@ -98,7 +98,7 @@
             '<b>Switch lender?</b> ઓછા વ્યાજદરવાળી બેંકમાં લોન ખસેડવાની સરખામણી અહીં રહેવા સાથે કરે છે: પ્રોસેસિંગ ફી, ફોરક્લોઝર ચાર્જ અને બીજા ખર્ચ ગણીને. કેટલી બચત થાય, ખર્ચ ક્યારે વસૂલ થાય અને કયા દર સુધી બદલવું ફાયદાકારક છે તે બતાવે છે.',
             'એકથી વધુ લોન હોય તો દર 1 તારીખે બધાનો કુલ સરવાળો દેખાય છે. <b>Daily</b> વ્યૂમાં દરેક દિવસનું વ્યાજ દેખાય છે.',
           ],
-          example: '₹8,00,000, 8.45%, 14 નવેમ્બરથી → <b>1 ડિસેમ્બર</b>: 17 દિવસનું વ્યાજ (₹3,148). <b>1 જાન્યુઆરી</b>: ડિસેમ્બરના પૂરા 31 દિવસ. જો 20 ડિસેમ્બરથી દર 8.95% થાય, તો 1 જાન્યુઆરીની ચુકવણીમાં 19 દિવસ 8.45% અને 12 દિવસ 8.95% પર ગણાય.',
+          example: '₹10,00,000, 10%, 21 નવેમ્બરથી → <b>1 ડિસેમ્બર</b>: 10 દિવસનું વ્યાજ (₹2,740). <b>1 જાન્યુઆરી</b>: ડિસેમ્બરના પૂરા 31 દિવસ. જો 21 ડિસેમ્બરથી દર 15% થાય, તો 1 જાન્યુઆરીની ચુકવણીમાં 20 દિવસ 10% અને 11 દિવસ 15% પર ગણાય.',
         },
         {
           ico: '🎯', title: 'Strategy (વ્યૂહરચના)',
@@ -111,7 +111,7 @@
             '<b>Costliest first or smallest first?</b> પ્લાનને બંને રીતે ગણે છે. સૌથી મોંઘી લોન પહેલાં ભરવાથી સૌથી ઓછું વ્યાજ લાગે છે; સૌથી નાની લોન પહેલાં ભરવાથી એક લોન વહેલી બંધ થાય છે. એક બટનથી રીત બદલી શકાય છે.',
             '<b>Add these prepayments to My loans</b> પ્લાનને My loans માં (“plan” નિશાની સાથે) ઉમેરે છે, જેથી રોજનો હિસાબ દેખાય.',
           ],
-          example: '7% વાળી FD (30% ટેક્સ પછી લગભગ 4.8%) 8.95% ની હોમ લોન કરતાં ઓછું કમાય છે. FD પાકે ત્યારે તેનાથી લોન પ્રીપે કરવાથી એ તફાવત બચે છે.',
+          example: '5% વાળી FD (30% ટેક્સ પછી લગભગ 3.5%) 10% ની હોમ લોન કરતાં ઓછું કમાય છે. FD પાકે ત્યારે તેનાથી લોન પ્રીપે કરવાથી એ તફાવત બચે છે.',
         },
         {
           ico: '🧾', title: 'Loan / EMI',
@@ -174,7 +174,7 @@
             '<b>Switch lender?</b> कम ब्याज दर वाले बैंक में लोन ले जाने की तुलना यहीं रहने से करता है: प्रोसेसिंग फ़ीस, फ़ोरक्लोज़र चार्ज और दूसरे ख़र्च जोड़कर। कितनी बचत होगी, ख़र्च कब वसूल होगा और किस दर तक बदलना फ़ायदेमंद है, यह दिखाता है।',
             'कई लोन हों तो हर 1 तारीख़ को सबका कुल जोड़ दिखता है। <b>Daily</b> व्यू में हर दिन का ब्याज दिखता है।',
           ],
-          example: '₹8,00,000, 8.45%, 14 नवंबर से → <b>1 दिसंबर</b>: 17 दिन का ब्याज (₹3,148)। <b>1 जनवरी</b>: दिसंबर के पूरे 31 दिन। अगर 20 दिसंबर से दर 8.95% हो जाए, तो 1 जनवरी की किस्त में 19 दिन 8.45% और 12 दिन 8.95% पर गिने जाते हैं।',
+          example: '₹10,00,000, 10%, 21 नवंबर से → <b>1 दिसंबर</b>: 10 दिन का ब्याज (₹2,740)। <b>1 जनवरी</b>: दिसंबर के पूरे 31 दिन। अगर 21 दिसंबर से दर 15% हो जाए, तो 1 जनवरी की किस्त में 20 दिन 10% और 11 दिन 15% पर गिने जाते हैं।',
         },
         {
           ico: '🎯', title: 'Strategy (रणनीति)',
@@ -187,7 +187,7 @@
             '<b>Costliest first or smallest first?</b> प्लान को दोनों तरह से गिनता है। सबसे महँगा लोन पहले चुकाने से सबसे कम ब्याज लगता है; सबसे छोटा लोन पहले चुकाने से एक लोन जल्दी बंद होता है। एक बटन से तरीका बदल सकते हैं।',
             '<b>Add these prepayments to My loans</b> प्लान को My loans में (“plan” निशान के साथ) जोड़ता है, ताकि रोज़ का हिसाब दिखे।',
           ],
-          example: '7% वाली FD (30% टैक्स के बाद लगभग 4.8%) 8.95% के होम लोन से कम कमाती है। FD पकने पर उससे लोन प्रीपे करने से यह अंतर बचता है।',
+          example: '5% वाली FD (30% टैक्स के बाद लगभग 3.5%) 10% के होम लोन से कम कमाती है। FD पकने पर उससे लोन प्रीपे करने से यह अंतर बचता है।',
         },
         {
           ico: '🧾', title: 'Loan / EMI',

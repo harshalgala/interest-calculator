@@ -89,6 +89,9 @@
     async sendPasswordReset(email) { need(); await call(client.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() })); },
     async setPassword(password) { need(); await call(client.auth.updateUser({ password })); },
 
+    /** Remember on the account that the tour was finished or skipped (user metadata, no table needed). */
+    async setTourDone() { need(); await call(client.auth.updateUser({ data: { tour: 'done' } })); },
+
     async list() { need(); return call(client.from('calculations').select(COLS).order('updated_at', { ascending: false })); },
     async create({ name, type, inputs, summary }) {
       need();

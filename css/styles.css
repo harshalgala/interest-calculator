@@ -455,11 +455,45 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
   .card { padding: 1rem; }
 }
 
+/* ------------------------------ Tour ------------------------------ */
+#tourBtn { font-weight: 700; }
+/* Phones: the buttons get their own row, so "Sign in" is never cut short. */
+@media (max-width: 480px) { .topbar { flex-wrap: wrap; gap: .5rem; } .top-actions { width: 100%; } .top-actions .currency { margin-left: auto; } }
+.guide-tour { margin: .25rem 0 1rem; }
+.tour {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); overflow: hidden;
+}
+.tour::backdrop { background: transparent; }
+.tour-spot {
+  position: fixed; border-radius: 16px; pointer-events: none; outline: 2px solid var(--brand);
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .55); transition: left .2s, top .2s, width .2s, height .2s;
+}
+.tour-spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
+.tour-card {
+  position: fixed; width: min(360px, calc(100vw - 1.5rem)); max-height: calc(100vh - 1.5rem); overflow: auto;
+  padding: 1.1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+}
+.tour-card h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.tour-card p { margin: 0; font-size: .92rem; }
+.tour-card .tour-count { font-size: .78rem; color: var(--muted); margin-bottom: .2rem; }
+.tour-card:lang(gu), .tour-card:lang(hi) { line-height: 1.65; }
+.tour-bar { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-bottom: .75rem; }
+.tour-bar span { display: block; height: 100%; background: var(--brand); }
+.tour-langs { margin-top: .9rem; }
+.tour-actions { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
+.tour-actions > .btn:first-child { margin-left: auto; }
+.tour-gap { flex: 1; }
+.tour-card > .link { margin-top: .75rem; }
+.tour-target { scroll-margin-top: 4.5rem; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
 /* ------------------------------ Print ------------------------------ */
 @media print {
   :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #555; --border: #ccc; --shadow: none; }
   body { font-size: 11pt; }
-  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog { display: none !important; }
+  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog, .tour, .guide-tour { display: none !important; }
   .panel[data-calc] { grid-template-columns: 1fr; }
   .form { position: static; max-height: none; overflow: visible; }
   details.advanced { display: grid !important; }
