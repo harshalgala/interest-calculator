@@ -57,7 +57,7 @@ window.layoutProblems = () => {
       // Every choice must fit, unless the box resizes to the one picked.
       const cut = [...(c.fieldSizing === 'content' ? e.selectedOptions : e.options)].find((o) => natural(e, o.textContent) > box(e).width + 1);
       if (cut) add('CUT-SELECT', e, cut.textContent);
-    } else if (e.matches('input[type="date"]')) {
+    } else if (e.matches('input[type="date"], input[type="time"]')) {
       if (natural(e) > box(e).width + 1) add('CUT-DATE', e);
     } else if (e.matches('input[type="number"], input[type="text"], input[type="email"]')) {
       const text = e.value || e.placeholder;

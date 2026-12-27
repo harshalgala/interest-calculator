@@ -204,8 +204,10 @@
     const raw = (c, r) => (c.csv ? c.csv(r[c.key], r) : c.money ? (Math.round((r[c.key] ?? 0) * 100) / 100).toFixed(2) : r[c.key] ?? '');
     if (t.opening) lines.push(t.cols.map((c, i) => (i === 0 ? 'Start' : t.opening[c.key] != null ? raw(c, t.opening) : '')).join(','));
     for (const r of t.rows) lines.push(t.cols.map((c) => esc(String(raw(c, r)))).join(','));
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.csv` });
+    saveFile(new Blob([lines.join('\n')], { type: 'text/csv' }), `${name}.csv`);
+  }
+  function saveFile(blob, name) {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -260,6 +262,76 @@
   }
   /** Series colour for a loan: 8 fixed slots in order; past 8 loans, the 8th slot onward folds into "Other". */
   const loanColorVar = (idx, count) => (count <= 8 ? `--v${idx + 1}` : idx < 7 ? `--v${idx + 1}` : '--v-other');
+
+  /* ------------------------------ Daily · multi-loan: payment reminders ------------------------------ */
+  const remindCard = $('#pf-remind');
+  const remindEl = (k) => $(`#pf-remind-${k}`);
+  let remindId = '';     // of the reminders being shown; saved with the calculation
+  let remindPf = null;
+  let remindItems = [];
+  function remindSet(s) {
+    const o = window.Reminders.clean(s);
+    remindEl('on').checked = !!s;
+    for (const k of ['when', 'day', 'time', 'span']) remindEl(k).value = o[k];
+    remindEl('each').value = o.each ? '1' : '';
+    remindId = o.id;
+  }
+  const remindGather = () => ({ when: remindEl('when').value, day: remindEl('day').value, time: remindEl('time').value, span: remindEl('span').value, each: remindEl('each').value === '1', id: remindId });
+  const clockNow = () => { const d = new Date(); return { day: todayNum(), minute: d.getHours() * 60 + d.getMinutes() }; };
+  const fmtClock = (min) => new Date(2000, 0, 1, Math.floor(min / 60), min % 60).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const remindTitle = (it) => `${it.name || 'Loan payments'}: ${money(it.amount)} due ${fmtDate(it.due)}`;
+  function remindDetails(it) {
+    const line = (p) => `${p.name}: ${money(p.payment)} (${p.principal > 0.005 ? `interest ${money(p.interest)} + principal ${money(p.principal)}` : 'interest only'})`;
+    return [...it.parts.map(line), `Estimate made on ${fmtDate(todayNum())}. Check the exact amount with your lender.`].join('\n');
+  }
+  const remindLog = () => store.get('cic.remind', {}); // what was exported on this device, by reminder id
+
+  function remindRender(pf = remindPf) {
+    remindPf = pf;
+    remindCard.hidden = !pf;
+    const on = remindEl('on').checked;
+    $('[data-remind-body]', remindCard).hidden = !on;
+    if (!pf || !on) return;
+    const s = remindGather(), R = window.Reminders, now = clockNow();
+    $('[data-remind-day]', remindCard).hidden = s.when !== 'day';
+    $('[data-remind-each]', remindCard).hidden = pf.loans.filter((l) => !l.selected.error).length < 2;
+    const r = R.plan(pf, s, now), out = $('[data-remind-out]', remindCard), btn = remindEl('add');
+    remindItems = r.items || [];
+    btn.hidden = !remindItems.length;
+    $('[data-remind-day-note]', remindCard).textContent = r.error === 'day' ? '' : Number(s.day) === 1 ? 'The day each payment is due.' : `In the month before each payment${Number(s.day) > 28 ? '; short months use their last day' : ''}.`;
+    if (r.error) { out.innerHTML = `<div class="notice error">${r.error === 'day' ? 'Enter a date from 1 to 31.' : 'Choose a time.'}</div>`; return; }
+    const note = [];
+    if (r.missed.length) note.push(['warn', `<b>${money(r.missed.reduce((t, m) => t + m.amount, 0))} is due ${r.missed.map((m) => fmtDate(m.due)).join(' and ')}</b>, but its reminder time has already passed, so it isn’t included.`]);
+    if (!remindItems.length) {
+      if (!r.missed.length) note.push(['', 'There are no payments left to remind you about.']);
+    } else {
+      const rec = remindLog()[s.id];
+      if (rec && R.changed(remindItems, rec, now)) note.push(['warn', `<b>Your loans or reminder settings have changed</b> since you made a calendar file on ${fmtDate(rec.on)}. Delete the old reminders from your calendar, then add them again.`]);
+      else if (rec) note.push(['', `You made a calendar file on ${fmtDate(rec.on)}, with payments up to ${fmtDate(rec.last)}.`]);
+    }
+    const few = remindItems.slice(0, 3), n = remindItems.length;
+    out.innerHTML = note.map(([k, t]) => (k ? `<div class="notice ${k}">${t}</div>` : `<p class="fine">${t}</p>`)).join('') + (n ? `
+      <ul class="remind-list">${few.map((it) => `<li><span class="remind-at">${fmtDate(it.day)}, ${fmtClock(it.minute)}</span><span>${escapeHtml(remindTitle(it))}</span></li>`).join('')}</ul>
+      ${n > few.length ? `<p class="fine">and ${n - few.length} more, up to the payment due ${fmtDate(remindItems.at(-1).due)}.</p>` : ''}` : '');
+    btn.textContent = `Add ${n === 1 ? 'the reminder' : `${n} reminders`} to my calendar`;
+  }
+  remindEl('on').addEventListener('change', () => { remindRender(); pfChanged(); });
+  for (const k of ['when', 'day', 'time', 'span', 'each']) remindEl(k).addEventListener('input', () => { remindRender(); pfChanged(); });
+  remindEl('add').addEventListener('click', async () => {
+    remindRender(); // the clock may have moved past a reminder since it was drawn
+    if (!remindItems.length) return;
+    const text = window.Reminders.ics(remindItems, { title: remindTitle, details: remindDetails, url: `${location.origin}${location.pathname}` });
+    const file = new File([text], 'loan-payment-reminders.ics', { type: 'text/calendar' });
+    // Installed on an iPhone or iPad, a web app can't download files, so hand it to the share sheet.
+    if (navigator.standalone && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('Couldn’t share the file. Open this page in Safari and try there.', 4500); return; }
+    } else {
+      saveFile(file, file.name);
+      toast('Calendar file downloaded. Open it to add the reminders.', 4500);
+    }
+    store.set('cic.remind', { ...remindLog(), [remindId]: window.Reminders.record(remindItems, todayNum()) });
+    remindRender();
+  });
 
   let loanUid = 0;
   function addLump(list, v = {}) {
@@ -397,6 +469,8 @@
   function pfGather() {
     return {
       basis: $('#pf-basis').value,
+      // Only when on, so calculations saved without reminders don't look changed.
+      ...(remindEl('on').checked ? { remind: remindGather() } : {}),
       loans: $$('[data-loan]', pfLoans).map((el) => {
         const o = {};
         for (const k of ['name', 'amount', 'rate', 'months', 'start', 'prepayMode', 'rateMode', 'stepPct', 'stepMode', 'holdMonths', 'holdMode']) o[k] = $(`[data-k="${k}"]`, el).value;
@@ -415,6 +489,7 @@
     pfLoans.innerHTML = '';
     const loans = Array.isArray(data.loans) && data.loans.length ? data.loans : pfDefaults().loans;
     for (const l of loans) addLoan(l);
+    remindSet(data.remind);
     pfRelabel();
   }
   const pfChanged = () => pfForm.dispatchEvent(new Event('input'));
@@ -459,7 +534,7 @@
       for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal', 'chart-pf-shock']) destroyChart(id);
       shockInp = null; shockCurveKey = ''; clearTimeout(shockTimer); shockTimer = null; shockCard.hidden = true;
       refiInp = null; refiCard.hidden = true; destroyChart('chart-pf-refi');
-      taxPf = null; taxCard.hidden = true;
+      taxPf = null; taxCard.hidden = true; remindPf = null; remindCard.hidden = true;
       return { summary: 'No valid loans' };
     }
 
@@ -542,6 +617,7 @@
         </div>`);
     }
     cmp.innerHTML = cards.join('');
+    remindRender(pf);
 
     // Chart 1: what is paid on each 1st (as chosen), stacked.
     const labels = S.rows.map((r) => fmtShort(r.due));
