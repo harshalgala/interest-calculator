@@ -105,7 +105,7 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; flex-wrap: wrap; }
 
 /* ------------------------------ Form ------------------------------ */
-.form { position: sticky; top: 3.75rem; display: grid; gap: .9rem; max-height: calc(100vh - 4.5rem); overflow: auto; }
+.form { position: sticky; top: 3.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; max-height: calc(100vh - 4.5rem); overflow: auto; }
 @media (max-width: 860px) { .form { position: static; max-height: none; } }
 .form h2 { margin-bottom: 0; }
 .field { display: grid; gap: .3rem; min-width: 0; }
@@ -129,7 +129,7 @@ input[readonly] { background: var(--brand-soft); border-color: transparent; font
 .solved label::after { content: " · calculated"; color: var(--brand); font-weight: 600; }
 .row-2.solved .field + .field label::after { content: ""; }
 
-fieldset { border: 1px solid var(--border); border-radius: 12px; padding: .9rem; margin: 0; display: grid; gap: .8rem; }
+fieldset { border: 1px solid var(--border); border-radius: 12px; padding: .9rem; margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 legend { font-weight: 700; font-size: .85rem; padding: 0 .35rem; }
 
 details.advanced { border-top: 1px dashed var(--border); padding-top: .6rem; }
@@ -141,7 +141,7 @@ details.advanced > summary::before { content: "+ "; }
 details.advanced[open] > summary::before { content: "− "; }
 details.advanced[open] { display: grid; gap: .8rem; }
 
-.segmented { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.segmented { display: inline-flex; max-width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
 .segmented label { position: relative; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented span { display: block; padding: .4rem .9rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .85rem; color: var(--muted); }
@@ -512,13 +512,15 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .form-sec .step { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: .78rem; font-weight: 800; }
 .st-loans { display: grid; gap: .45rem; }
 .st-loan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .5rem .65rem; border: 1px solid var(--border); border-radius: 10px; }
+@media (max-width: 400px) { .st-loan { grid-template-columns: auto minmax(0, 1fr); } .st-loan select { grid-column: 2; } } /* keeps the amount readable */
 .st-loan.bad { border-color: color-mix(in srgb, var(--neg) 45%, var(--border)); }
 .st-loan-name { font-weight: 600; font-size: .9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .st-loan-name small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
 .st-items { display: grid; gap: .9rem; }
 .st-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
 .item-opts { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font-size: .85rem; }
-.item-opts .inline { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
+.item-opts .inline { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; color: var(--muted); }
+.item-opts .inline select { min-width: 0; }
 label.check { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; cursor: pointer; }
 label.check input { width: 1rem; height: 1rem; accent-color: var(--brand); }
 .fine { margin: 0; font-size: .75rem; color: var(--muted); line-height: 1.5; }
@@ -544,7 +546,9 @@ label.check input { width: 1rem; height: 1rem; accent-color: var(--brand); }
 .order-table th .sub { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
 .order-table .sub { font-weight: 400; }
 .card .table-wrap.compact { max-height: none; margin: .8rem 0; }
-.tax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem; }
+/* Flex, not grid: a box with a long amount can grow past 170px and wrap. */
+.tax-grid { display: flex; flex-wrap: wrap; gap: .6rem; }
+.tax-grid > * { flex: 1 1 170px; }
 .tax-box { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .75rem; display: grid; gap: .15rem; }
 .tax-box span { font-size: .75rem; color: var(--muted); }
 .tax-box b { font-family: var(--font-num); font-size: 1.05rem; }
