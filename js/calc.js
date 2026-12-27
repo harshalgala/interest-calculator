@@ -156,17 +156,18 @@
         agg.int += A; totInt += A; A = 0;
       }
 
-      const flowIn = Math.max(e.contrib, 0) + e.lumpIn;
-      const flowOut = Math.max(-e.contrib, 0) + e.lumpOut;
-      const net = flowIn - flowOut;
-      if (net !== 0 || flowIn) {
+      const flow = (flowIn, flowOut) => {
+        const net = flowIn - flowOut;
+        if (net === 0 && !flowIn) return;
         if (mode === 'compound') B += net; else P += net;
         agg.dep += flowIn; agg.wd += flowOut;
         totIn += flowIn; totOut += flowOut;
         const lvl = priceLevel(inflation, e.t);
         realAgg.dep += flowIn / lvl; realAgg.wd += flowOut / lvl;
         realIn += flowIn / lvl; realOut += flowOut / lvl;
-      }
+      };
+      const regIn = Math.max(e.contrib, 0), regOut = Math.max(-e.contrib, 0);
+      flow((startTiming ? 0 : regIn) + e.lumpIn, (startTiming ? 0 : regOut) + e.lumpOut);
 
       if (e.month) {
         months.push({
@@ -183,6 +184,8 @@
         }
         agg = { dep: 0, wd: 0, int: 0 };
       }
+      // Paid as a period starts, so it belongs to the month that begins here, not the one that just ended.
+      if (startTiming) flow(regIn, regOut);
     }
 
     // Yearly roll-up
@@ -1111,10 +1114,51 @@
     };
   }
 
+  /* ------------------------------------------------------------------ */
+  /* SIP / mutual fund returns, as a range                               */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * What a monthly investment could grow to at three yearly returns.
+   * p = { monthly, stepPct (the monthly amount rises this % each year), initial, years, low, mid, high, inflation }
+   * Returns are what a fund reports: 12 means 100 becomes 112 after a year. The first investment is made today,
+   * then one a month. The three returns are put in order, so low <= mid <= high.
+   * Returns { error: 'amount' | 'years' | 'rate' } when there is nothing to work out.
+   */
+  function sip(p) {
+    const years = num(p.years), monthly = Math.max(0, num(p.monthly)), initial = Math.max(0, num(p.initial));
+    if (!(monthly > 0 || initial > 0)) return { error: 'amount' };
+    if (!(years * 12 >= 1) || years > 100) return { error: 'years' };
+    const given = [p.low, p.mid, p.high].map((v) => Math.max(-100, num(v)));
+    const rates = [...given].sort((a, b) => a - b);
+    const run = (rate) => compound({
+      initial, years, months: 0, inflation: p.inflation,
+      rate: 1200 * (Math.pow(1 + rate / 100, 1 / 12) - 1), compoundFreq: 'monthly', // the monthly rate that makes `rate` in a year
+      contribution: monthly, contribFreq: 'monthly', contribTiming: 'start',
+      contribChangeType: 'percent', contribChangeValue: Math.max(0, num(p.stepPct)),
+    });
+    const cases = rates.map(run);
+    if (cases.some((c) => !Number.isFinite(c.futureValue))) return { error: 'rate' };
+    const outcome = (c, i) => ({ rate: rates[i], value: c.futureValue, gain: c.totalInterest, today: c.today && { value: c.today.futureValue, gain: c.today.totalInterest } });
+    const merge = (key) => cases[0][key].map((r, i) => {
+      const [l, m, h] = cases.map((c) => c[key][i]);
+      return { period: r.period, t: r.t, partial: r.partial, deposits: r.deposits, invested: r.cumNet, low: l.balance, mid: m.balance, high: h.balance,
+        today: r.today && { deposits: r.today.deposits, invested: r.today.cumNet, low: l.today.balance, mid: m.today.balance, high: h.today.balance } };
+    });
+    const [low, mid, high] = cases.map(outcome);
+    return {
+      low, mid, high, years, monthly, initial,
+      reordered: given.some((v, i) => v !== rates[i]),
+      invested: cases[0].totalDeposits, investedToday: cases[0].today ? cases[0].today.totalDeposits : null,
+      monthlyLast: monthly * Math.pow(1 + Math.max(0, num(p.stepPct)) / 100, Math.ceil(years - 1e-9) - 1),
+      rows: { years: merge('years'), months: merge('months') },
+    };
+  }
+
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays, steppedPmt,
-    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal,
+    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal, sip,
     priceLevel, priceLevelOn, sideToday, interestToday, scheduleToday,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

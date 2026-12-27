@@ -86,6 +86,13 @@ flowchart LR
 - The settings are saved with the calculation (`remind`) only when reminders are on.
 - Web apps installed on an iPhone can't download files, so there the file goes to the share sheet.
 
+## SIP returns
+
+- `sip` in `calc.js` runs `compound` three times, once for each yearly return, and puts the returns in order so the range is never upside down.
+- **A yearly return is what a fund reports:** 12% turns 100 into 112 after a year. The monthly rate is `1.12 ^ (1/12) - 1`, not `12% / 12`, which would give a little more. Some SIP calculators use the second, so their figures are slightly higher.
+- The first investment is made today, then one a month. Fund costs are assumed to be in the return already, and tax is not taken off.
+- The three lines are smooth. They compare average returns and do not model good and bad years.
+
 ## Goal planner
 
 `Calc.goal` finds the monthly saving that reaches an amount by a date. It runs the Savings engine (`Calc.compound`), so entering its answer in the Savings tab gives the goal back.
@@ -209,7 +216,7 @@ The app runs without accounts until `js/config.js` is filled in.
 5. In **Authentication → Emails → SMTP Settings**, connect your own email provider (a Gmail app password, Resend, Brevo, SES…). The built-in mailer only reaches your project team.
 6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../js/config.js). Never use the `service_role` / secret key.
 
-**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, and `2026-12-27_goal_type.sql` the Goal planner.
+**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, `2026-12-27_goal_type.sql` the Goal planner, and `2026-12-27_sip_type.sql` SIP returns (it covers the Goal planner too).
 
 ## Project structure
 
