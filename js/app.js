@@ -1904,7 +1904,8 @@
 
   /* ------------------------------ Tabs ------------------------------ */
   let openTab = 'portfolio';
-  function showTab(name) {
+  /** keep: stay here after a refresh (the tour only visits pages). */
+  function showTab(name, keep = true) {
     openTab = name;
     // Calculators are tabs; Saved and Guide are buttons at the top.
     for (const b of $$('[data-tab]')) {
@@ -1913,7 +1914,8 @@
       else b.removeAttribute('aria-current');
     }
     for (const p of $$('main > .panel')) p.hidden = p.id !== `panel-${name}`;
-    store.set('cic.tab', name);
+    // Per browser tab, so one open elsewhere doesn't change it; the shared copy is for the next visit.
+    if (keep) { tabStore.set('cic.tab', name); store.set('cic.tab', name); }
     if (name === 'saved') renderSaved();
     if (name === 'strategy' && typeof run === 'function') run('strategy');
     for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
@@ -2415,7 +2417,6 @@
   async function copyLink(type) {
     const data = getInputs(type);
     const url = `${location.origin}${location.pathname}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
-    history.replaceState(null, '', url);
     try { await navigator.clipboard.writeText(url); toast('Link copied'); }
     catch { prompt('Copy this link:', url); }
   }
@@ -2445,7 +2446,7 @@
   // 'cic.tour': 'new' until the tour is finished or skipped, then 'done'. Signed in, 'done' is also
   // kept on the account, so it isn't offered again on another device. The ? button always starts it.
   if (store.get('cic.tour', null) == null) store.set('cic.tour', store.get('cic.last.portfolio', null) ? 'done' : 'new');
-  let tourHold = !!(Cloud.fromLink.type || Cloud.fromLink.error);
+  let tourHold = !!(Cloud.fromLink.type || Cloud.fromLink.error || tabStore.get('cic.linked', false));
   let tourOffered = false; // once per visit, or again after signing in
   let tourPushed = null; // user id 'done' was sent for, so a failed save isn't retried in a loop
   function tourStart(welcome) {
@@ -2454,7 +2455,7 @@
     window.Tour.start({
       welcome,
       lang: store.get('cic.guideLang', 'en'),
-      showTab,
+      showTab: (name) => showTab(name, false),
       onLang: renderGuideLang,
       onSignIn: welcome && isGuest() ? () => openAuth('signin') : null,
       onEnd(how) {
@@ -2495,11 +2496,16 @@
   setInputs($('#form-goal'), gpDefaults());
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
-  let startTab = store.get('cic.tab', 'portfolio');
+  let startTab = tabStore.get('cic.tab', store.get('cic.tab', 'portfolio'));
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     const c = h.get('c');
-    if (c && calcs[c] && h.get('d')) { applyInputs(c, JSON.parse(h.get('d'))); startTab = c; tourHold = true; }
+    if (c && calcs[c] && h.get('d')) {
+      // Use a shared link once, then drop it from the address: a refresh must keep the page and any changes.
+      history.replaceState(null, '', location.pathname + location.search);
+      applyInputs(c, JSON.parse(h.get('d')));
+      startTab = c; tourHold = true; tabStore.set('cic.linked', true);
+    }
   } catch { /* ignore malformed link */ }
   let t0 = null; try { t0 = localStorage.getItem('cic.theme'); } catch { /* blocked */ }
   setThemeIcon(t0 || 'auto');
