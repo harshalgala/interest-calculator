@@ -5,14 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Compound Interest &amp; Loan Calculator</title>
   <meta name="description" content="Free compound interest, loan (mortgage), savings goal and simple interest calculator with deposits, withdrawals, extra repayments, offset accounts, charts and yearly/monthly schedules." />
-  <meta name="theme-color" content="#0d5c4b" />
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/styles.css" />
   <script>
     // Apply saved theme before first paint to avoid a flash.
-    try { const t = localStorage.getItem('cic.theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch (e) {}
+    try {
+      const t = localStorage.getItem('cic.theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="color-scheme"]').content = t === 'light' ? 'only light' : 'dark';
+      }
+    } catch (e) {}
   </script>
 </head>
 <body>
@@ -35,7 +43,7 @@
         <button class="btn ghost small" type="button" data-tab="guide">Guide</button>
       </span>
       <button id="tourBtn" class="icon-btn" type="button" aria-label="Take the tour" title="Take the tour">?</button>
-      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Theme"></button>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"></button>
     </div>
   </header>
 

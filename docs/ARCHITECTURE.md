@@ -126,6 +126,10 @@ flowchart TD
 
 A refresh keeps the page that was open and the numbers in it. The open page is kept in `sessionStorage`, so two browser tabs don't affect each other, and in `localStorage` for the next visit. A shared link (`#c=…&d=…`) is used once and then removed from the address; otherwise each refresh would bring back the link's page and numbers. **Copy link** doesn't change the address.
 
+## Light and dark
+
+The theme follows the device until the button at the top is used, then the choice is kept in `cic.theme`. Some phone browsers darken light pages by themselves when the phone is in dark mode. The light theme sets `color-scheme: only light` to opt out of that; plain `light` doesn't.
+
 ## The tour
 
 `js/tour.js` holds the steps (tab, element to highlight), their text in three languages, and the code that shows them. `app.js` decides when to offer it.
