@@ -209,11 +209,20 @@
 
   /* ------------------------------ Stats ------------------------------ */
   function renderStats(panel, items) {
-    $('[data-stats]', panel).innerHTML = items.filter(Boolean).map(([label, value, cls]) =>
+    const box = $('[data-stats]', panel);
+    box.style.setProperty('--n', longest(items.filter(Boolean).map(([, value]) => value)));
+    box.innerHTML = items.filter(Boolean).map(([label, value, cls]) =>
       `<div class="stat ${cls || ''}"><span class="stat-label">${label}</span><span class="stat-value">${value}</span></div>`
     ).join('');
   }
-  const out = (panel, key, val) => { const el = $(`[data-out="${key}"]`, panel); if (el) el.textContent = val; };
+  /** Longest run without a space, so CSS can size amounts to fit (--n). */
+  const longest = (texts) => Math.max(1, ...texts.flatMap((t) => String(t).split(/\s+/)).map((w) => w.length));
+  const out = (panel, key, val) => {
+    const el = $(`[data-out="${key}"]`, panel);
+    if (!el) return;
+    el.textContent = val;
+    if (el.classList.contains('hero-value')) el.style.setProperty('--n', longest([val]));
+  };
 
   /* ------------------------------ Daily · multi-loan: form ------------------------------ */
   const C = window.Calc;
@@ -328,7 +337,7 @@
           <div class="field" data-step-only><label for="pf-sm-${id}">With the rise</label>
             <select id="pf-sm-${id}" data-k="stepMode">
               <option value="term">Start lower, same end date</option>
-              <option value="sooner">Start at the usual EMI, finish sooner</option>
+              <option value="sooner">Usual start, finish sooner</option>
             </select></div>
         </div>
         <div class="plan-group">
@@ -882,7 +891,7 @@
     let pick = valid.find((l) => els[l.idx] === refiLoanEl) || valid[0];
     refiLoanEl = els[pick.idx];
     const sel = refiEl('loan');
-    sel.innerHTML = valid.map((l) => `<option value="${l.idx}">${escapeHtml(l.name)} · ${money(l.selected.amount)} at ${l.selected.rate}%</option>`).join('');
+    sel.innerHTML = valid.map((l) => `<option value="${l.idx}">${escapeHtml(l.name.length > 14 ? `${l.name.slice(0, 13).trim()}…` : l.name)} · ${compactFmt.format(l.selected.amount)} at ${l.selected.rate}%</option>`).join('');
     sel.value = String(pick.idx);
     $('[data-refi-loan-field]', refiCard).hidden = valid.length < 2;
     refiRender();

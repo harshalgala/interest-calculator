@@ -70,11 +70,11 @@ button, input, select { font: inherit; color: inherit; }
 .brand h1 { font-size: 1.1rem; letter-spacing: -.01em; }
 .tagline { margin: 0; font-size: .8rem; color: var(--muted); }
 .top-actions { display: flex; gap: .5rem; align-items: center; }
-.currency select { width: auto; max-width: 8.5rem; padding-right: 1.8rem; }
+.currency select { width: auto; field-sizing: content; }
 
 .tabs {
   position: sticky; top: 0; z-index: 10;
-  display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: wrap; gap: .25rem; overflow-x: auto; scrollbar-width: none;
   max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
 }
@@ -91,7 +91,7 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 /* ------------------------------ Layout ------------------------------ */
 .panel[data-calc] {
   display: grid; gap: 1.25rem; align-items: start;
-  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, clamp(390px, 24.4rem, 42vw)) minmax(0, 1fr);
 }
 .panel[hidden] { display: none !important; }
 @media (max-width: 860px) { .panel[data-calc] { grid-template-columns: minmax(0, 1fr); } }
@@ -112,16 +112,20 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .field label, .field .label { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .unit { font-weight: 400; }
 .field small { color: var(--muted); font-size: .75rem; }
-.row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: start; }
-@media (max-width: 420px) { .row-2:has(input[type="date"]) { grid-template-columns: minmax(0, 1fr); } } /* a date needs the full width */
-.field .echo { overflow-wrap: anywhere; }
-.row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; align-items: start; }
+/* Side by side only while each field is at least --min wide, so amounts, dates and choices are never cut off. */
+.row-2, .row-3 { --min: 7.4rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--min), 100%), 1fr)); gap: .75rem; align-items: start; }
+.row-2:has(input[type="date"]) { --min: 9.25rem; }
+.row-2:has(select) { --min: 9.2rem; }
+.row-2:has(#st-status) { --min: 11.8rem; }
+.row-2:has(#st-order) { --min: 13rem; }
+.row-3 { --min: 4.4rem; }
 input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"], select {
   width: 100%; padding: .6rem .75rem; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface-2);
   font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
 }
 input[type="number"] { font-family: var(--font-num); font-size: .95rem; }
+select { padding-left: .65rem; padding-right: .25rem; font-size: min(1em, 4vw); } /* the arrow brings its own space; phones: a long choice still fits */
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
   outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
 }
@@ -150,7 +154,8 @@ details.advanced[open] { display: grid; gap: .8rem; }
 .segmented.small span { padding: .25rem .7rem; font-size: .8rem; }
 
 .list { display: grid; gap: .5rem; }
-.list-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: end; }
+.list-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.list-row .field { flex: 1 1 6.2rem; }
 .list-row .label { font-size: .72rem; }
 
 .btn {
@@ -178,9 +183,13 @@ details.advanced[open] { display: grid; gap: .8rem; }
   margin: .15rem 0; font-family: var(--font-num); font-variant-numeric: tabular-nums;
   font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere;
 }
+/* Shrink a long amount to fit on one line; --n is its length, set in app.js. */
+.hero { container-type: inline-size; }
+.hero-value { font-size: min(clamp(1.9rem, 5vw, 2.8rem), 100cqi / (var(--n, 1) * .61)); }
 .hero-sub { margin: 0; opacity: .85; font-size: .9rem; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr)); gap: .75rem; }
+/* --n: characters in the longest amount (set in app.js), so columns are always wide enough for it. */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(max(185px, var(--n, 1) * .66rem + 2.1rem), 100%), 1fr)); gap: .75rem; }
 /* Phones: two to a row, but a long amount takes a row of its own rather than widening the page. */
 @media (max-width: 420px) { .stats { display: flex; flex-wrap: wrap; gap: .5rem; } .stat { flex: 1 1 calc(50% - .25rem); } .stat-value { font-size: .9rem; } }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .8rem .95rem; display: grid; gap: .15rem; box-shadow: var(--shadow); }
@@ -196,6 +205,7 @@ details.advanced[open] { display: grid; gap: .8rem; }
 .notice.error { background: color-mix(in srgb, var(--neg) 14%, var(--surface)); border-color: color-mix(in srgb, var(--neg) 40%, var(--border)); }
 
 .chart-wrap { position: relative; height: 300px; }
+.chart-wrap canvas { max-width: 100%; } /* an empty canvas goes back to 300px wide */
 @media (max-width: 600px) { .chart-wrap { height: 240px; } }
 
 .table-wrap { max-height: 440px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
@@ -218,10 +228,10 @@ tbody tr.opening { color: var(--muted); font-style: italic; }
 .loan-remove { position: absolute; top: -.2rem; right: .5rem; width: 2rem; height: 2rem; font-size: .95rem; }
 .loan .segmented { display: flex; }
 .loan .segmented label { flex: 1; text-align: center; }
-.lump-row, .rate-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
+.lump-row .field:first-child, .rate-row .field:first-child { flex: 1 1 100%; } /* the date gets its own line, so it is never cut off */
 .row-2 input[type="date"], .lump-row input[type="date"], .rate-row input[type="date"] { min-width: 0; padding-left: .55rem; padding-right: .4rem; font-size: .88rem; }
 .head-controls { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.small-select { width: auto; padding: .3rem 1.8rem .3rem .6rem; font-size: .82rem; }
+.small-select { width: auto; padding: .3rem .25rem .3rem .6rem; font-size: .82rem; }
 .chart-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .chart-pair > div { min-width: 0; }
 .chart-pair .chart-wrap { height: 260px; }
@@ -234,6 +244,9 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 .pill.alt { background: var(--surface-2); color: var(--muted); }
 
 /* ------------------------------ Account & saving ------------------------------ */
+.account-btn:not(.signed-in) { flex-shrink: 0; }
+.top-actions, .top-actions .currency { min-width: 0; }
+.top-actions .icon-btn { flex-shrink: 0; }
 .account-btn { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-btn.signed-in::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--pos); margin-right: .45rem; vertical-align: middle; }
 .dialog {
@@ -281,6 +294,7 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 }
 .pw-eye:hover { color: var(--text); background: var(--surface); }
 details.more { border: 1px dashed var(--border); border-radius: 10px; padding: .5rem .75rem; }
+.more select { font-size: min(.92em, 3.7vw); }
 details.more > summary { cursor: pointer; font-weight: 600; font-size: .85rem; color: var(--brand); list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::before { content: "+ "; }
@@ -295,7 +309,7 @@ details.more .count { color: var(--muted); font-weight: 500; }
 .cmp-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
 .cmp-name { font-weight: 700; display: flex; align-items: center; }
 .cmp-meta { font-size: .78rem; color: var(--muted); }
-.cmp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.cmp-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: .5rem; }
 .cmp-opt { border: 1px solid var(--border); border-radius: 10px; padding: .55rem .7rem; display: grid; gap: .1rem; }
 .cmp-opt.chosen { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--surface)); }
 .cmp-opt-title { font-size: .75rem; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; gap: .25rem; }
@@ -305,7 +319,6 @@ details.more .count { color: var(--muted); font-weight: 500; }
 .cmp-foot { font-size: .8rem; color: var(--muted); display: flex; gap: .4rem 1rem; flex-wrap: wrap; }
 .cmp-foot b { color: var(--text); font-family: var(--font-num); }
 .cmp-foot .save b { color: var(--pos); }
-@media (max-width: 420px) { .cmp-opts { grid-template-columns: 1fr; } }
 
 .plan-group { display: grid; gap: .75rem; }
 .plan-group + .plan-group { margin-top: .75rem; }
@@ -342,7 +355,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .refi-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .refi-card > .card-head, .refi-card > .card-note { margin-bottom: 0; }
 .refi-card > .card-note { margin-top: -.6rem; }
-.refi-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: .75rem 1rem; align-items: start; }
+.refi-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: .75rem 1rem; align-items: start; }
 .refi-verdict { display: grid; gap: .15rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: .6rem; }
 .refi-verdict.pos { background: color-mix(in srgb, var(--pos) 10%, var(--surface)); border-color: color-mix(in srgb, var(--pos) 35%, var(--border)); }
 .refi-verdict.neg { background: color-mix(in srgb, var(--neg) 9%, var(--surface)); border-color: color-mix(in srgb, var(--neg) 30%, var(--border)); }
@@ -350,6 +363,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .refi-verdict.pos .refi-big { color: var(--pos); }
 .refi-verdict.neg .refi-big { color: var(--neg); }
 .refi-sub { font-size: .82rem; color: var(--muted); }
+.refi-form [data-refi-loan-field] { grid-column: 1 / -1; }
 .refi-card .cmp-opts { margin-bottom: .6rem; }
 .refi-card .tips { margin: 0; }
 .refi-card .chart-sub { margin-bottom: -.4rem; }
@@ -404,7 +418,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .saved-item { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 12px; }
 .saved-name { margin: 0; font-weight: 700; }
 .saved-meta { margin: .1rem 0 0; font-size: .82rem; color: var(--muted); }
-.saved-actions { display: flex; gap: .4rem; flex-shrink: 0; }
+.saved-actions { display: flex; flex-wrap: wrap; gap: .4rem; flex-shrink: 0; max-width: 100%; }
 .pill { display: inline-block; font-size: .7rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand); margin-right: .25rem; }
 .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 @media (max-width: 560px) { .saved-item { flex-direction: column; align-items: flex-start; } }
@@ -441,7 +455,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
     background: var(--brand); color: var(--brand-ink); box-shadow: 0 8px 24px rgba(0,0,0,.25);
   }
   .mini-label { grid-area: label; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
-  .mini-value { grid-area: value; font-family: var(--font-num); font-weight: 700; font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-value { grid-area: value; font-family: var(--font-num); font-weight: 700; font-size: clamp(.8rem, 4.4vw, 1.2rem); line-height: 1.25; }
   .mini-go { grid-area: go; font-size: .8rem; font-weight: 600; opacity: .9; }
   main { padding-bottom: 5.5rem; }
   .tagline { display: none; }
@@ -449,7 +463,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
   .brand h1 .long { display: none; }
   .brand img { width: 28px; height: 28px; }
   .top-actions { gap: .35rem; }
-  .currency select { max-width: 5.6rem; padding-left: .5rem; }
+  .currency select { padding-left: .5rem; }
   .account-btn { max-width: 7.5rem; }
   .tabs { flex-wrap: wrap; position: static; }
   .tabs [role="tab"] { padding: .4rem .75rem; font-size: .88rem; }
@@ -492,6 +506,32 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .tour-target { scroll-margin-top: 4.5rem; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 
+/* ------------------------------ Long names and tiny screens ------------------------------ */
+/* A long name without spaces breaks instead of pushing its card or the page wide. */
+.saved-item > div, .cmp-name, .shock-loans label, .tax-kind, .act > *, .tips li > *, .loan legend, .loan legend [data-title] { min-width: 0; }
+.saved-name, .saved-meta, #cloudCard .muted, .notice, .cmp-name, .shock-loans label, .tax-kind, .act, .tips, .loan legend, .st-loan-name, .order-verdict, .cmp-small { overflow-wrap: anywhere; }
+.toast { overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .more { padding-left: .5rem; padding-right: .5rem; }
+  .more select { font-size: min(.92em, 3.55vw); }
+  input[type="number"] { padding-left: .5rem; padding-right: .3rem; font-size: .88rem; }
+  .list-row { gap: .35rem; }
+  .item-opts .inline { flex-wrap: wrap; }
+}
+@media (max-width: 340px) {
+  input[type="text"] { padding-left: .5rem; padding-right: .3rem; }
+  .stat { padding-left: .7rem; padding-right: .7rem; }
+  .stat-value { font-size: .9rem; }
+  main, .topbar { padding-left: .7rem; padding-right: .7rem; }
+  .card { padding: .8rem; }
+  fieldset { padding: .6rem; }
+  .segmented { flex-wrap: wrap; }
+  .segmented span { padding-left: .6rem; padding-right: .6rem; }
+  select { padding-left: .45rem; padding-right: .1rem; }
+  input[type="date"] { padding-left: .5rem; padding-right: .3rem; font-size: .85rem; }
+  .list-row input[type="date"], .row-2 input[type="date"] { padding-left: .4rem; padding-right: .2rem; font-size: .8rem; }
+}
+
 /* ------------------------------ Print ------------------------------ */
 @media print {
   :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #555; --border: #ccc; --shadow: none; }
@@ -514,10 +554,11 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .st-loan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .5rem .65rem; border: 1px solid var(--border); border-radius: 10px; }
 @media (max-width: 400px) { .st-loan { grid-template-columns: auto minmax(0, 1fr); } .st-loan select { grid-column: 2; } } /* keeps the amount readable */
 .st-loan.bad { border-color: color-mix(in srgb, var(--neg) 45%, var(--border)); }
-.st-loan-name { font-weight: 600; font-size: .9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.st-loan-name { font-weight: 600; font-size: .9rem; min-width: 0; }
 .st-loan-name small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
 .st-items { display: grid; gap: .9rem; }
-.st-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.st-add { display: flex; flex-wrap: wrap; gap: .5rem; }
+.st-add select { flex: 1 1 14.5rem; width: auto; min-width: 0; }
 .item-opts { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font-size: .85rem; }
 .item-opts .inline { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; color: var(--muted); }
 .item-opts .inline select { min-width: 0; }
