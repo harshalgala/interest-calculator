@@ -18,12 +18,13 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
 - **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
+- **Goal planner:** the Savings tab in reverse. Enter an amount, a date and what you have so far, and see how much to save each month, with inflation counted. The saving can rise a little each year.
 - **Simple interest:** a quick P × R × T, compared with compounding.
 - **Saved:** named calculations in your account that you can open, change and save again.
 - **Tour:** new users are shown around every feature, one step at a time. It can be skipped, and the **?** button starts it again at any time.
 - **Guide:** short help in **English, ગુજરાતી and हिन्दी**.
 
-Every tab has charts, schedules, CSV export, print to PDF and share-by-link. You can choose from 14 currencies (₹ uses lakh and crore). It has light and dark themes, works on phones and can be installed as an app.
+Each calculator has a schedule, CSV export, print to PDF and share-by-link. The calculators are tabs; the currency, **Saved**, **Guide**, the tour and the theme are always at the top right. You can choose from 14 currencies (₹ uses lakh and crore). It has light and dark themes, works on phones and can be installed as an app.
 
 ## How a month is worked out
 
@@ -40,6 +41,14 @@ Here is an example. A ₹10,00,000 home loan at 10% starts on 21 Nov, and its ra
 | Interest only or EMI, side by side | What you pay each month |
 |---|---|
 | ![Comparison of interest only and EMI](docs/screenshots/compare.png) | ![Interest and principal in each payment](docs/screenshots/charts.png) |
+
+## Saving for a goal
+
+Enter the amount you want in today's money and the date you need it. The goal planner raises the amount for inflation, counts what you have already saved and the return you expect, and tells you what to save each month.
+
+For example, ₹10,00,000 in 10 years at 5% inflation becomes ₹16,28,894.63. With ₹1,00,000 already saved and a 10% return, that takes **₹6,630.33 a month**.
+
+![Goal planner: the monthly saving, and savings and growth meeting the goal](docs/screenshots/goal-planner.png)
 
 ## A plan for paying off faster
 

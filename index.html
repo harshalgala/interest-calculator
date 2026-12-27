@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Compound Interest &amp; Loan Calculator</title>
-  <meta name="description" content="Free compound interest, loan (mortgage) and simple interest calculator with deposits, withdrawals, extra repayments, offset accounts, charts and yearly/monthly schedules." />
+  <meta name="description" content="Free compound interest, loan (mortgage), savings goal and simple interest calculator with deposits, withdrawals, extra repayments, offset accounts, charts and yearly/monthly schedules." />
   <meta name="theme-color" content="#0d5c4b" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
@@ -27,9 +27,13 @@
     <div class="top-actions">
       <button id="accountBtn" class="btn ghost small account-btn" type="button" hidden>Sign in</button>
       <label class="currency">
-        <span class="sr-only">Currency</span>
-        <select id="currency" aria-label="Currency"></select>
+        <span class="currency-label">Currency</span>
+        <select id="currency"></select>
       </label>
+      <span class="top-links">
+        <button class="btn ghost small" type="button" data-tab="saved">Saved</button>
+        <button class="btn ghost small" type="button" data-tab="guide">Guide</button>
+      </span>
       <button id="tourBtn" class="icon-btn" type="button" aria-label="Take the tour" title="Take the tour">?</button>
       <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Theme"></button>
     </div>
@@ -40,9 +44,8 @@
     <button role="tab" data-tab="strategy" aria-selected="false">Strategy</button>
     <button role="tab" data-tab="loan" aria-selected="false">Loan / EMI</button>
     <button role="tab" data-tab="compound" aria-selected="true">Savings</button>
+    <button role="tab" data-tab="goal" aria-selected="false">Goal planner</button>
     <button role="tab" data-tab="simple" aria-selected="false">Simple interest</button>
-    <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
-    <button role="tab" data-tab="guide" aria-selected="false">Guide</button>
   </nav>
 
   <div id="guestBar" class="guest-bar" role="status" hidden>
@@ -296,6 +299,69 @@
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
               <label><input type="radio" name="view-loan" value="years" checked /><span>Yearly</span></label>
               <label><input type="radio" name="view-loan" value="rows" /><span>Each repayment</span></label>
+            </div>
+          </div>
+          <div class="table-wrap"><table data-table></table></div>
+        </div>
+        <div class="actions" data-actions></div>
+      </div>
+    </section>
+
+    <!-- ================= GOAL PLANNER ================= -->
+    <section class="panel" id="panel-goal" role="tabpanel" data-calc="goal" hidden>
+      <form class="card form" id="form-goal" autocomplete="off" novalidate>
+        <h2>Goal planner</h2>
+        <p class="form-intro">How much to save each month to reach an amount by a date, with rising prices counted.</p>
+
+        <div class="field">
+          <label for="gp-target">Goal amount <span class="unit">in today’s money</span></label>
+          <input id="gp-target" name="target" type="number" min="0" step="any" inputmode="decimal" data-echo />
+        </div>
+        <div class="field">
+          <label for="gp-date">Reach it by</label>
+          <input id="gp-date" name="date" type="date" />
+        </div>
+        <div class="field">
+          <label for="gp-initial">Already saved for it</label>
+          <input id="gp-initial" name="initial" type="number" min="0" step="any" inputmode="decimal" data-echo />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="gp-rate">Return <span class="unit">% a year</span></label>
+            <input id="gp-rate" name="rate" type="number" step="any" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="gp-inf">Inflation <span class="unit">% a year</span></label>
+            <input id="gp-inf" name="inflation" type="number" min="0" step="any" inputmode="decimal" />
+          </div>
+        </div>
+        <small class="form-note">Inflation is how fast prices rise. It makes the goal cost more by the time you get there. Enter 0 to leave it out.</small>
+        <div class="field">
+          <label for="gp-step">Raise the monthly saving each year by <span class="unit">%</span></label>
+          <input id="gp-step" name="stepPct" type="number" min="0" step="any" inputmode="decimal" />
+          <small>For example, as your pay goes up. Starts lower, ends higher.</small>
+        </div>
+        <small class="form-note">Worked out from today, with the first saving a month from now. Returns are added monthly, before tax, and are not guaranteed.</small>
+      </form>
+
+      <div class="results">
+        <div class="card hero">
+          <p class="hero-label" data-out="heroLabel">Save each month</p>
+          <p class="hero-value" data-out="hero">—</p>
+          <p class="hero-sub" data-out="heroSub"></p>
+        </div>
+        <div class="notice" data-notice hidden></div>
+        <div class="stats" data-stats></div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>On the way to your goal</h3></div>
+          <div class="chart-wrap"><canvas id="chart-goal" aria-label="Goal chart" role="img"></canvas></div>
+        </div>
+        <div class="card table-card">
+          <div class="card-head">
+            <h3>Schedule</h3>
+            <div class="segmented small" role="radiogroup" aria-label="Schedule view">
+              <label><input type="radio" name="view-goal" value="years" checked /><span>Yearly</span></label>
+              <label><input type="radio" name="view-goal" value="months" /><span>Monthly</span></label>
             </div>
           </div>
           <div class="table-wrap"><table data-table></table></div>
@@ -625,7 +691,7 @@
     </section>
 
     <!-- ================= SAVED ================= -->
-    <section class="panel" id="panel-saved" role="tabpanel" hidden>
+    <section class="panel" id="panel-saved" role="region" aria-label="Saved calculations" hidden>
       <div class="card" id="cloudCard" hidden>
         <div class="card-head">
           <h2>In your account</h2>
@@ -647,7 +713,7 @@
     </section>
 
     <!-- ================= GUIDE ================= -->
-    <section class="panel" id="panel-guide" role="tabpanel" hidden>
+    <section class="panel" id="panel-guide" role="region" aria-label="Guide" hidden>
       <article class="card guide" id="guide">
         <div class="guide-top">
           <h2 data-g="title">How to use</h2>

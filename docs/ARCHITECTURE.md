@@ -60,6 +60,15 @@ flowchart LR
 - **Break-even rate:** the highest new rate that still saves anything. The saving falls almost in a straight line as the rate rises, so false position (Illinois) finds it in a few runs.
 - Like the rate card, the offer details are a what-if: not saved or put in links.
 
+## Goal planner
+
+`Calc.goal` finds the monthly saving that reaches an amount by a date. It runs the Savings engine (`Calc.compound`), so entering its answer in the Savings tab gives the goal back.
+
+- **The goal** is entered in today's money and grows with inflation: goal × (1 + inflation)^years.
+- **The answer is exact, not searched for.** The end balance is a straight line in the monthly saving, so one run saving nothing and one run saving 1 a month give it: (goal − balance saving nothing) ÷ (extra balance per 1 a month). This also holds when the saving rises each year.
+- **Timing:** it starts today, with the first saving a month from now. Only whole months up to the date count, for both growth and inflation. A saved goal is worked out again from the day it is opened, so update "Already saved" then.
+- Returns are compounded monthly, before tax.
+
 ## Strategy and tax
 
 `strategy.js` simulates three paths month by month, on the 1st of each month, until the last loan would end as things stand:
@@ -166,14 +175,14 @@ The app runs without accounts until `js/config.js` is filled in.
 5. In **Authentication → Emails → SMTP Settings**, connect your own email provider (a Gmail app password, Resend, Brevo, SES…). The built-in mailer only reaches your project team.
 6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../js/config.js). Never use the `service_role` / secret key.
 
-**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab.
+**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, and `2026-12-27_goal_type.sql` the Goal planner.
 
 ## Project structure
 
 ```
-index.html            App shell: tabs, forms, save and sign-in dialogs
+index.html            App shell: top buttons, tabs, forms, save and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
-js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, rate what-if, switching lender
+js/calc.js            Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
 js/tax.js             India and US income tax estimates by year, and tax saved on loans
 js/app.js             UI: inputs, charts, tables, saving, accounts

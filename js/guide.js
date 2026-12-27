@@ -54,6 +54,15 @@
           ],
         },
         {
+          ico: '🏁', title: 'Goal planner',
+          items: [
+            'Savings the other way round. Enter the amount you want in today’s money, the date, and what you have saved for it. It shows how much to save each month.',
+            '<b>Inflation</b> raises the goal, because prices will be higher by then. Enter 0 to leave it out.',
+            'To start with less, let the monthly saving rise by a set % each year.',
+          ],
+          example: 'You want 10,00,000 in 10 years and prices rise 5% a year. You will need about 16,28,900 by then. From nothing, at a 10% return, that is about 7,950 a month.',
+        },
+        {
           ico: '➗', title: 'Simple interest',
           items: ['Interest = Principal × Rate × Time, shown per year, month and day.'],
         },
@@ -62,7 +71,7 @@
           items: [
             '<b>Sign in</b> (top right) with your email and a password. New accounts confirm their email first. Tap the 👁 to see the password you typed.',
             '<b>Save</b> asks for a name. Signed in, it goes to your account. As a guest it is <b>temporary</b> and disappears when you close the tab, so create a free account to keep it.',
-            'Open it from <b>Saved</b>, change anything, then <b>Save changes</b>, or <b>Save as new</b> to keep both.',
+            'Open it from <b>Saved</b> (top right), change anything, then <b>Save changes</b>, or <b>Save as new</b> to keep both.',
             '<b>Copy link</b> shares all the inputs. <b>Export CSV</b> and <b>Print / PDF</b> give you the schedule.',
           ],
         },
@@ -130,6 +139,15 @@
           ],
         },
         {
+          ico: '🏁', title: 'Goal planner (લક્ષ્ય આયોજન)',
+          items: [
+            'Savings થી ઊલટી ગણતરી. આજના ભાવે કેટલી રકમ જોઈએ, કઈ તારીખ સુધીમાં અને તેના માટે અત્યાર સુધી કેટલું બચાવ્યું છે તે લખો. દર મહિને કેટલું બચાવવું તે દેખાશે.',
+            '<b>Inflation</b> (મોંઘવારી) થી ત્યાં સુધીમાં ભાવ વધે છે, એટલે લક્ષ્યની રકમ પણ વધે છે. ન ગણવી હોય તો 0 લખો.',
+            'ઓછી રકમથી શરૂ કરવા, માસિક બચત દર વર્ષે અમુક % વધે એમ રાખો.',
+          ],
+          example: '10 વર્ષમાં 10,00,000 જોઈએ અને ભાવ વર્ષે 5% વધે, તો ત્યારે લગભગ 16,28,900 જોઈશે. શૂન્યથી શરૂ કરીને 10% વળતર મળે તો દર મહિને લગભગ 7,950.',
+        },
+        {
           ico: '➗', title: 'Simple interest (સાદું વ્યાજ)',
           items: ['વ્યાજ = મુદ્દલ × દર × સમય. વર્ષ, મહિના અને દિવસ દીઠ વ્યાજ બતાવે છે.'],
         },
@@ -138,7 +156,7 @@
           items: [
             'ઉપર જમણે <b>Sign in</b>: ઇમેઇલ અને પાસવર્ડથી. નવું ખાતું ખોલ્યા પછી ઇમેઇલની લિંકથી પુષ્ટિ કરો. લખેલો પાસવર્ડ જોવા 👁 પર ટૅપ કરો.',
             '<b>Save</b> નામ પૂછે છે. Sign in હોય તો ખાતામાં સચવાય છે. ગેસ્ટ તરીકેનું સેવ <b>કામચલાઉ</b> છે અને ટેબ બંધ કરતાં જ ભૂંસાઈ જાય છે, એટલે કાયમ રાખવા મફત ખાતું બનાવો.',
-            '<b>Saved</b> માંથી ખોલો, ફેરફાર કરો, પછી <b>Save changes</b>, અથવા બંને રાખવા <b>Save as new</b>.',
+            'ઉપર જમણે <b>Saved</b> માંથી ખોલો, ફેરફાર કરો, પછી <b>Save changes</b>, અથવા બંને રાખવા <b>Save as new</b>.',
             '<b>Copy link</b> થી બધી વિગતો શેર થાય છે. <b>Export CSV</b> અને <b>Print / PDF</b> થી કોષ્ટક મળે છે.',
           ],
         },
@@ -206,6 +224,15 @@
           ],
         },
         {
+          ico: '🏁', title: 'Goal planner (लक्ष्य योजना)',
+          items: [
+            'Savings का उल्टा हिसाब। आज के दाम पर कितनी रकम चाहिए, किस तारीख तक और उसके लिए अब तक कितना बचाया है, यह लिखें। हर महीने कितना बचाना है, यह दिखेगा।',
+            '<b>Inflation</b> (महँगाई) से तब तक दाम बढ़ते हैं, इसलिए लक्ष्य की रकम भी बढ़ती है। न गिननी हो तो 0 लिखें।',
+            'कम रकम से शुरू करने के लिए, मासिक बचत हर साल कुछ % बढ़ने दें।',
+          ],
+          example: '10 साल में 10,00,000 चाहिए और दाम साल में 5% बढ़ते हैं, तो तब लगभग 16,28,900 चाहिए होंगे। शून्य से शुरू करके 10% रिटर्न मिले तो हर महीने लगभग 7,950।',
+        },
+        {
           ico: '➗', title: 'Simple interest (साधारण ब्याज)',
           items: ['ब्याज = मूलधन × दर × समय। साल, महीने और दिन के हिसाब से ब्याज दिखाता है।'],
         },
@@ -214,7 +241,7 @@
           items: [
             'ऊपर दाईं ओर <b>Sign in</b>: ईमेल और पासवर्ड से। नया खाता बनाने के बाद ईमेल के लिंक से पुष्टि करें। लिखा हुआ पासवर्ड देखने के लिए 👁 पर टैप करें।',
             '<b>Save</b> नाम पूछता है। Sign in हों तो खाते में सहेजा जाता है। गेस्ट के तौर पर सेव <b>अस्थायी</b> है और टैब बंद करते ही मिट जाता है, इसलिए हमेशा रखने के लिए मुफ़्त खाता बनाएँ।',
-            '<b>Saved</b> से खोलें, बदलाव करें, फिर <b>Save changes</b>, या दोनों रखने के लिए <b>Save as new</b>।',
+            'ऊपर दाईं ओर <b>Saved</b> से खोलें, बदलाव करें, फिर <b>Save changes</b>, या दोनों रखने के लिए <b>Save as new</b>।',
             '<b>Copy link</b> से सारी जानकारी शेयर होती है। <b>Export CSV</b> और <b>Print / PDF</b> से तालिका मिलती है।',
           ],
         },

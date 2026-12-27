@@ -769,6 +769,13 @@
   }
 
   /** Whole months from one due date (a 1st) to another. */
+  /** Same day n months later; the last day when that month is shorter. */
+  function addMonths(d, n) {
+    const { y, m, d: day } = ymd(d);
+    const first = firstOf(y, m + n);
+    return nextFirst(first) - first >= day ? first + day - 1 : nextFirst(first) - 1;
+  }
+
   function monthsBetween(a, b) { const x = ymd(a), y = ymd(b); return (y.y - x.y) * 12 + (y.m - x.m); }
 
   /**
@@ -964,10 +971,73 @@
     };
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Goal planner: the Savings calculator in reverse                     */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * The monthly saving that reaches a target by a date.
+   * p = {
+   *   target (in today's money), date, from (dates as yyyy-mm-dd or day numbers),
+   *   initial (already saved), rate (annual %, compounded monthly),
+   *   inflation (annual %, raises the target), stepPct (the saving rises this % each year)
+   * }
+   * Savings are made monthly, the first a month after `from`; part of a month at the end is not counted.
+   * Returns { error: 'target' | 'date' | 'far' | 'rate' } when there is nothing to work out.
+   */
+  function goal(p) {
+    const day = (v) => (typeof v === 'number' ? v : dayNum(v));
+    const target = num(p.target), from = day(p.from), date = day(p.date);
+    if (!(target > 0)) return { error: 'target' };
+    if (!Number.isFinite(from) || !Number.isFinite(date)) return { error: 'date' };
+    let months = monthsBetween(from, date);
+    if (addMonths(from, months) > date) months--;
+    if (months < 1) return { error: 'date' };
+    if (months > 1200) return { error: 'far' };
+
+    const initial = Math.max(0, num(p.initial));
+    const rate = Math.max(-100, num(p.rate));
+    const inflation = Math.max(0, num(p.inflation));
+    const stepPct = Math.max(0, num(p.stepPct));
+    const base = {
+      initial, rate, years: 0, months, compoundFreq: 'monthly',
+      contribFreq: 'monthly', contribChangeType: 'percent', contribChangeValue: stepPct,
+    };
+    const run = (contribution) => compound({ ...base, contribution });
+
+    // The end balance is a straight line in the monthly saving, so two runs give the exact answer.
+    const alone = run(0).futureValue;
+    const perUnit = run(1).futureValue - alone;
+    const growth = Math.pow(1 + inflation / 100, months / 12);
+    const needFor = (amount) => Math.max(0, (amount - alone) / perUnit);
+    const goalAmount = target * growth;
+    const monthly = needFor(goalAmount);
+    if (![goalAmount, alone, perUnit, monthly].every(Number.isFinite)) return { error: 'rate' };
+
+    const plan = run(monthly);
+    const inTodaysMoney = (t, v) => v / Math.pow(1 + inflation / 100, t);
+    for (const r of [...plan.months, ...plan.years]) {
+      r.date = addMonths(from, Math.round(r.t * 12));
+      r.real = inTodaysMoney(r.t, r.balance);
+      r.goal = target * Math.pow(1 + inflation / 100, r.t);
+    }
+    return {
+      monthly, months, target, goalAmount, initial, inflation, stepPct,
+      reached: alone >= goalAmount,
+      alone,                                    // what is already saved grows to this
+      monthlyNoInflation: needFor(target),
+      monthlyLast: monthly * Math.pow(1 + stepPct / 100, Math.floor((months - 1) / 12)),
+      saved: plan.totalDeposits - initial,
+      interest: plan.totalInterest,
+      futureValue: plan.futureValue,
+      plan,
+    };
+  }
+
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays, steppedPmt,
-    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance,
+    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
