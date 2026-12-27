@@ -73,6 +73,8 @@ button, input, select { font: inherit; color: inherit; }
 #panel-dashboard { max-width: none; }
 .dash-head h2 { margin-bottom: .15rem; font-size: 1.3rem; }
 .dash-head p { margin: 0 0 1rem; }
+.dash-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; margin-bottom: .15rem; }
+.dash-top h2 { margin: 0; }
 [data-dash] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .notice.dash-start { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 30%, var(--border)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
 .dash-title { margin: .4rem 0 -.35rem; font-size: 1rem; }
@@ -331,6 +333,12 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 .dialog > .muted { margin: 0 0 1rem; font-size: .88rem; }
 .dialog .notice { margin-bottom: 1rem; }
 .dialog-x { position: absolute; top: .9rem; right: .9rem; width: 2rem; height: 2rem; }
+.report-dialog { width: min(820px, calc(100vw - 2rem)); }
+.report-form { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.report-side { display: grid; gap: .85rem; min-width: 0; }
+.report-side .notice { margin: 0; }
+.report-page canvas { display: block; width: 100%; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+@media (max-width: 640px) { .report-form { grid-template-columns: minmax(0, 1fr); } }
 .auth-form { display: grid; gap: .85rem; }
 .auth-form .btn { margin-top: .25rem; padding: .7rem 1rem; }
 .auth-form [hidden], .auth-account[hidden], .auth-links [hidden] { display: none !important; }

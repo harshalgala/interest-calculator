@@ -71,7 +71,7 @@
     <!-- ================= DASHBOARD ================= -->
     <section class="panel" id="panel-dashboard" role="tabpanel" hidden>
       <div class="dash-head">
-        <h2>Dashboard</h2>
+        <div class="dash-top"><h2>Dashboard</h2><button type="button" class="btn ghost small" id="dashReport" hidden>Summary PDF</button></div>
         <p class="form-intro">Where your loans, plans and savings stand today. Open any of them to change the numbers.</p>
       </div>
       <div data-dash></div>
@@ -1005,6 +1005,27 @@
     </form>
   </dialog>
 
+  <dialog id="reportDialog" class="dialog report-dialog" aria-labelledby="reportTitle">
+    <button type="button" class="icon-btn dialog-x" data-report-close aria-label="Close">×</button>
+    <h2 id="reportTitle">Summary PDF</h2>
+    <p class="muted">Your loans and your plan for paying them off, on one page. It’s made on this device; nothing is uploaded.</p>
+    <form id="reportForm" class="report-form" novalidate>
+      <div class="report-side">
+        <div class="notice" data-report-note hidden></div>
+        <div class="field">
+          <label for="report-name">Name on the page (optional)</label>
+          <input id="report-name" type="text" maxlength="60" autocomplete="off" placeholder="Your name" />
+        </div>
+        <label class="check" data-report-plan><input type="checkbox" id="report-plan" /> Include the plan from Strategy</label>
+        <div class="save-actions">
+          <button type="submit" class="btn" data-report-save>Download PDF</button>
+          <button type="button" class="btn ghost" data-report-share hidden>Share…</button>
+        </div>
+      </div>
+      <div class="report-page"><canvas id="reportPage" role="img" aria-label="Preview of the page"></canvas></div>
+    </form>
+  </dialog>
+
   <dialog id="authDialog" class="dialog" aria-labelledby="authTitle">
     <button type="button" class="icon-btn dialog-x" data-auth-close aria-label="Close">×</button>
     <h2 id="authTitle">Sign in</h2>
@@ -1052,6 +1073,7 @@
   <script src="js/tax.js" defer></script>
   <script src="js/strategy.js" defer></script>
   <script src="js/reminders.js" defer></script>
+  <script src="js/report.js" defer></script>
   <script src="js/guide.js" defer></script>
   <script src="js/tour.js" defer></script>
   <script src="js/config.js" defer></script>

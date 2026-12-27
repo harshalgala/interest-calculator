@@ -192,6 +192,16 @@ PARTS['views-choices'] = async (part) => {
     await sweep(part, page, `loan (${solve})`, NARROW);
   }
 };
+PARTS['views-report'] = async (part) => {
+  for (const [name, opts] of [['big', { data: { ...BIG_INPUTS, 'cic.real': true, 'cic.reportName': LONG + LONG } }], ['large-text', LOOKS['large-text']]]) {
+    const page = await openApp(part, opts);
+    await showTab(page, 'dashboard');
+    await click(page, '#dashReport');
+    await page.waitForSelector('#reportDialog[open]');
+    await page.evaluate(() => { document.querySelector('[data-report-share]').hidden = false; }); // phones have it
+    await sweep(part, page, `summary (${name})`);
+  }
+};
 PARTS['invalid-inputs'] = async (part) => {
   const blank = { name: '', amount: '', rate: '10', months: '120', start: '2026-12-01', mode: 'emi' };
   const page = await openApp(part, { data: { 'cic.last.portfolio': { loans: [blank, { ...blank, amount: '100000', start: '' }] } } });

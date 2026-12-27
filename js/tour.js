@@ -11,6 +11,7 @@
   const STEPS = [
     { id: 'tabs', tab: 'dashboard', target: '.tabs' },
     { id: 'dash', tab: 'dashboard', target: '.dash-loans' },
+    { id: 'report', tab: 'dashboard', target: '#dashReport' },
     { id: 'loans', tab: 'portfolio', target: '#pf-loans [data-loan]' },
     { id: 'prepay', tab: 'portfolio', target: '#pf-loans [data-more]', open: true },
     { id: 'stepup', tab: 'portfolio', target: '#pf-loans [data-more-plan]', open: true },
@@ -48,6 +49,7 @@
       steps: {
         tabs: ['Everything is in these tabs', 'The <b>Dashboard</b> sums everything up, and each other tab is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
         dash: ['Your dashboard', 'What you pay next, what you owe and how your plans are doing, all in one place. Each card opens the calculator behind it.'],
+        report: ['One page to share', '<b>Summary PDF</b> puts your loans and your payoff plan on one page. Download it or send it to family, your bank or an adviser.'],
         loans: ['Add your loans', 'Enter the amount, yearly rate, months and start date. Choose <b>Interest only</b> or <b>Principal + interest</b> (EMI). Use <b>+ Add another loan</b> for more.'],
         prepay: ['Prepayments and rate changes', 'Paying something extra, or did the bank change your rate? Add it here with its date.'],
         stepup: ['Step-up EMI and payment break', 'Let the EMI rise a little each year, or start with a break of a few months, as on many education loans.'],
@@ -84,6 +86,7 @@
       steps: {
         tabs: ['બધું આ ટેબમાં છે', '<b>Dashboard</b> બધાનો સાર બતાવે છે, અને બીજા દરેક ટેબ એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
         dash: ['તમારું ડેશબોર્ડ', 'હવે કેટલું ભરવાનું છે, કેટલું બાકી છે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ. દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે.'],
+        report: ['શેર કરવા માટે એક પાનું', '<b>Summary PDF</b> તમારી લોન અને તેને પૂરી કરવાનો પ્લાન એક પાના પર મૂકે છે. તેને ડાઉનલોડ કરો અથવા પરિવાર, બેંક કે સલાહકારને મોકલો.'],
         loans: ['તમારી લોન ઉમેરો', 'રકમ, વાર્ષિક વ્યાજદર, મહિના અને શરૂઆતની તારીખ લખો. <b>Interest only</b> અથવા <b>Principal + interest</b> (EMI) પસંદ કરો. વધુ લોન માટે <b>+ Add another loan</b>.'],
         prepay: ['પ્રીપેમેન્ટ અને વ્યાજદરમાં ફેરફાર', 'વધારાની રકમ ભરો છો, અથવા બેંકે વ્યાજદર બદલ્યો? તારીખ સાથે અહીં ઉમેરો.'],
         stepup: ['વધતો EMI અને ચુકવણીમાં વિરામ', 'EMI દર વર્ષે થોડો વધે એમ રાખો, અથવા શરૂઆતમાં થોડા મહિનાનો વિરામ લો, જેમ ઘણી એજ્યુકેશન લોનમાં હોય છે.'],
@@ -120,6 +123,7 @@
       steps: {
         tabs: ['सब कुछ इन टैब में है', '<b>Dashboard</b> सबका सार दिखाता है, और बाकी हर टैब एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
         dash: ['आपका डैशबोर्ड', 'अगला भुगतान कितना है, कितना बाकी है और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह। हर कार्ड अपना कैलकुलेटर खोलता है।'],
+        report: ['शेयर करने के लिए एक पन्ना', '<b>Summary PDF</b> आपके लोन और उन्हें चुकाने की योजना एक पन्ने पर रखता है। इसे डाउनलोड करें या परिवार, बैंक या सलाहकार को भेजें।'],
         loans: ['अपने लोन जोड़ें', 'रकम, सालाना ब्याज दर, महीने और शुरू होने की तारीख लिखें। <b>Interest only</b> या <b>Principal + interest</b> (EMI) चुनें। और लोन के लिए <b>+ Add another loan</b>।'],
         prepay: ['प्रीपेमेंट और दर में बदलाव', 'कुछ अतिरिक्त चुका रहे हैं, या बैंक ने दर बदली है? तारीख के साथ यहाँ जोड़ें।'],
         stepup: ['बढ़ती EMI और भुगतान में विराम', 'EMI को हर साल थोड़ा बढ़ने दें, या शुरू में कुछ महीनों का विराम लें, जैसा कई एजुकेशन लोन में होता है।'],
