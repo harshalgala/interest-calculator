@@ -1,0 +1,291 @@
+/*
+ * Step-by-step tour of the whole app, in English, Gujarati and Hindi. It opens each tab,
+ * highlights one part at a time and explains it. It never changes the user's numbers.
+ * Button and tab names stay in English in every language, as in guide.js.
+ * app.js decides when to show it and remembers that it was finished or skipped.
+ */
+(function (root) {
+  'use strict';
+
+  // In order. target: what to highlight. open: a <details> to unfold while the step shows.
+  const STEPS = [
+    { id: 'tabs', tab: 'portfolio', target: '.tabs' },
+    { id: 'loans', tab: 'portfolio', target: '#pf-loans [data-loan]' },
+    { id: 'prepay', tab: 'portfolio', target: '#pf-loans [data-more]', open: true },
+    { id: 'stepup', tab: 'portfolio', target: '#pf-loans [data-more-plan]', open: true },
+    { id: 'next', tab: 'portfolio', target: '#panel-portfolio .hero' },
+    { id: 'compare', tab: 'portfolio', target: '#panel-portfolio [data-compare]' },
+    { id: 'loantax', tab: 'portfolio', target: '#pf-tax' },
+    { id: 'shock', tab: 'portfolio', target: '#pf-shock' },
+    { id: 'refi', tab: 'portfolio', target: '#pf-refi' },
+    { id: 'schedule', tab: 'portfolio', target: '#panel-portfolio .results > .table-card:has([data-table])' },
+    { id: 'assets', tab: 'strategy', target: '#st-items' },
+    { id: 'tax', tab: 'strategy', target: '#form-strategy .field:has([name="taxCountry"])' },
+    { id: 'plan', tab: 'strategy', target: '#panel-strategy .card:has(> #st-actions)' },
+    { id: 'ways', tab: 'strategy', target: '#panel-strategy .card:has(#st-scen)' },
+    { id: 'emi', tab: 'loan', target: '#form-loan' },
+    { id: 'savings', tab: 'compound', target: '#form-compound' },
+    { id: 'simple', tab: 'simple', target: '#form-simple' },
+    { id: 'save', tab: 'portfolio', target: '#panel-portfolio [data-actions]' },
+    { id: 'saved', tab: 'saved', target: '#panel-saved .card:not([hidden])' },
+    { id: 'settings', tab: 'portfolio', target: '.top-actions' },
+    { id: 'guide', tab: 'guide', target: '.guide-top' },
+  ];
+
+  const TEXT = {
+    en: {
+      welcome: 'Welcome! Shall we show you around?',
+      intro: 'A short tour of every feature, one step at a time. The numbers you’ll see are only examples. You can skip now and take the tour later from the <b>?</b> button at the top or the <b>Guide</b> tab.',
+      start: 'Show me around', skip: 'Skip', skipTour: 'Skip tour', next: 'Next', back: 'Back', done: 'Finish',
+      signin: 'Already have an account? Sign in', of: (n, t) => `Step ${n} of ${t}`,
+      steps: {
+        tabs: ['Everything is in these tabs', 'Each tab is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
+        loans: ['Add your loans', 'Enter the amount, yearly rate, months and start date. Choose <b>Interest only</b> or <b>Principal + interest</b> (EMI). Use <b>+ Add another loan</b> for more.'],
+        prepay: ['Prepayments and rate changes', 'Paying something extra, or did the bank change your rate? Add it here with its date.'],
+        stepup: ['Step-up EMI and payment break', 'Let the EMI rise a little each year, or start with a break of a few months, as on many education loans.'],
+        next: ['Your next payment', 'What you pay on the next 1st, for all your loans together. Interest is charged every day and paid on the 1st for the month before.'],
+        compare: ['Interest only or EMI?', 'Both ways of paying, side by side for each loan, so you can see what each one costs in total.'],
+        loantax: ['Tax on your loans', 'The tax each loan can save you, year by year, for India or the US. It uses the tax details you enter in <b>Strategy</b>.'],
+        shock: ['What if rates change?', 'Move the slider to see what a rise or cut does to your EMI, or to how long you pay.'],
+        refi: ['Switch lender?', 'Compare moving a loan to a lower rate with staying. It counts the fees and shows when they are paid back.'],
+        schedule: ['The full schedule', 'Every payment, by month, by year or day by day. The charts above it show the same figures.'],
+        assets: ['Strategy: what you have', 'List your savings, deposits, investments and any bonus coming. Strategy works out how to use them to clear your loans sooner.'],
+        tax: ['Add your tax details', 'Pick India or the United States to compare every loan and investment after tax, or <b>Skip</b> to leave tax out.'],
+        plan: ['What to do, step by step', 'Your plan in date order, with what each step saves. One button adds the prepayments to <b>My loans</b>.'],
+        ways: ['Three ways compared', 'Carry on as now, follow the plan, or invest the money instead: see the interest and what you’re worth each way.'],
+        emi: ['Loan / EMI', 'A quick calculator for one loan. Under <b>Calculate</b>, choose what to find: the repayment, the amount, the rate or the term.'],
+        savings: ['Savings', 'See how money grows with compound interest, regular deposits or withdrawals, and one-off lump sums.'],
+        simple: ['Simple interest', 'Principal × rate × time, for a quick check. It also shows what compounding would give.'],
+        save: ['Save, share or print', 'Keep a calculation under a name, copy a link to share it, export it as CSV or print it. <b>Reset</b> brings the example numbers back.'],
+        saved: ['Your saved calculations', 'Open, change or delete them here. If accounts are on, sign in to keep them on every device; a guest’s saves go when the tab is closed.'],
+        settings: ['Currency, theme and this tour', 'Change the currency or the light and dark theme here. The <b>?</b> button starts this tour again.'],
+        guide: ['That’s everything', 'The <b>Guide</b> explains each feature in English, ગુજરાતી and हिन्दी. <b>Take the tour</b> is here too, whenever you want it. Now put in your own numbers.'],
+      },
+    },
+    gu: {
+      welcome: 'સ્વાગત છે! બધું બતાવીએ?',
+      intro: 'દરેક સુવિધાની ટૂંકી ઓળખ, એક પછી એક. દેખાતા આંકડા માત્ર ઉદાહરણ છે. હમણાં છોડી દો તો પણ પછી ઉપરના <b>?</b> બટનથી અથવા <b>Guide</b> ટેબમાંથી જોઈ શકો છો.',
+      start: 'બતાવો', skip: 'છોડી દો', skipTour: 'ટૂર છોડો', next: 'આગળ', back: 'પાછળ', done: 'પૂરું',
+      signin: 'એકાઉન્ટ છે? Sign in કરો', of: (n, t) => `પગલું ${n} / ${t}`,
+      steps: {
+        tabs: ['બધું આ ટેબમાં છે', 'દરેક ટેબ એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
+        loans: ['તમારી લોન ઉમેરો', 'રકમ, વાર્ષિક વ્યાજદર, મહિના અને શરૂઆતની તારીખ લખો. <b>Interest only</b> અથવા <b>Principal + interest</b> (EMI) પસંદ કરો. વધુ લોન માટે <b>+ Add another loan</b>.'],
+        prepay: ['પ્રીપેમેન્ટ અને વ્યાજદરમાં ફેરફાર', 'વધારાની રકમ ભરો છો, અથવા બેંકે વ્યાજદર બદલ્યો? તારીખ સાથે અહીં ઉમેરો.'],
+        stepup: ['વધતો EMI અને ચુકવણીમાં વિરામ', 'EMI દર વર્ષે થોડો વધે એમ રાખો, અથવા શરૂઆતમાં થોડા મહિનાનો વિરામ લો, જેમ ઘણી એજ્યુકેશન લોનમાં હોય છે.'],
+        next: ['તમારી આગલી ચુકવણી', 'આવતી 1 તારીખે બધી લોનના કુલ કેટલા ભરવાના છે. વ્યાજ દરરોજ લાગે છે અને પાછલા મહિનાનું 1 તારીખે ચૂકવાય છે.'],
+        compare: ['Interest only કે EMI?', 'દરેક લોન માટે બંને રીત બાજુબાજુમાં, જેથી કુલ ખર્ચ કેટલો થાય તે દેખાય.'],
+        loantax: ['તમારી લોન પર ટેક્સ', 'ભારત અથવા US માટે, દરેક લોનથી વર્ષવાર કેટલો ટેક્સ બચી શકે. તે <b>Strategy</b> માં લખેલી ટેક્સની વિગતો વાપરે છે.'],
+        shock: ['વ્યાજદર બદલાય તો?', 'સ્લાઇડર ખસેડો અને જુઓ કે દર વધે કે ઘટે તો EMI અથવા લોનનો સમય કેટલો બદલાય.'],
+        refi: ['બેંક બદલવી?', 'ઓછા વ્યાજદરવાળી બેંકમાં લોન ખસેડવાની સરખામણી અહીં રહેવા સાથે કરો. તે ફી ગણે છે અને ફી ક્યારે વસૂલ થાય તે બતાવે છે.'],
+        schedule: ['આખું શેડ્યૂલ', 'દરેક ચુકવણી: મહિના, વર્ષ કે દિવસ પ્રમાણે. ઉપરના ચાર્ટ આ જ આંકડા બતાવે છે.'],
+        assets: ['Strategy: તમારી પાસે શું છે', 'બચત, ડિપોઝિટ, રોકાણ અને આવનારું બોનસ લખો. લોન વહેલી પૂરી કરવા તેનો ઉપયોગ કેવી રીતે કરવો તે Strategy બતાવે છે.'],
+        tax: ['ટેક્સની વિગતો ઉમેરો', 'દરેક લોન અને રોકાણની ટેક્સ પછી સરખામણી માટે India અથવા United States પસંદ કરો, અથવા ટેક્સ ન ગણવા <b>Skip</b>.'],
+        plan: ['શું કરવું, એક પછી એક', 'તારીખ પ્રમાણે તમારો પ્લાન, અને દરેક પગલાથી કેટલું બચે. એક બટનથી પ્રીપેમેન્ટ <b>My loans</b> માં ઉમેરાય છે.'],
+        ways: ['ત્રણ રીતની સરખામણી', 'હમણાં જેમ છે તેમ, પ્લાન પ્રમાણે, અથવા પૈસાનું રોકાણ: દરેકમાં વ્યાજ અને તમારી કુલ સંપત્તિ જુઓ.'],
+        emi: ['Loan / EMI', 'એક લોન માટે ઝડપી કેલ્ક્યુલેટર. <b>Calculate</b> માં પસંદ કરો કે શું શોધવું છે: હપ્તો, રકમ, વ્યાજદર કે સમય.'],
+        savings: ['Savings (બચત)', 'ચક્રવૃદ્ધિ વ્યાજ, નિયમિત જમા કે ઉપાડ અને એક વારની રકમથી પૈસા કેવી રીતે વધે છે તે જુઓ.'],
+        simple: ['Simple interest (સાદું વ્યાજ)', 'ઝડપી હિસાબ માટે: મુદ્દલ × દર × સમય. ચક્રવૃદ્ધિ વ્યાજ હોય તો કેટલું મળે તે પણ બતાવે છે.'],
+        save: ['સેવ, શેર કે પ્રિન્ટ કરો', 'ગણતરીને નામ આપી સેવ કરો, શેર કરવા લિંક કૉપિ કરો, CSV બનાવો અથવા પ્રિન્ટ કરો. <b>Reset</b> થી ઉદાહરણના આંકડા પાછા આવે છે.'],
+        saved: ['તમારી સેવ કરેલી ગણતરીઓ', 'અહીંથી ખોલો, બદલો કે કાઢી નાખો. એકાઉન્ટની સુવિધા ચાલુ હોય તો દરેક ડિવાઇસ પર રાખવા Sign in કરો; ગેસ્ટનું સેવ કરેલું ટેબ બંધ થતાં જતું રહે છે.'],
+        settings: ['ચલણ, થીમ અને આ ટૂર', 'ચલણ અથવા લાઇટ/ડાર્ક થીમ અહીંથી બદલો. <b>?</b> બટનથી આ ટૂર ફરી શરૂ થાય છે.'],
+        guide: ['બસ, આટલું જ', '<b>Guide</b> દરેક સુવિધા English, ગુજરાતી અને हिन्दी માં સમજાવે છે. <b>Take the tour</b> બટન પણ અહીં છે. હવે તમારા પોતાના આંકડા લખો.'],
+      },
+    },
+    hi: {
+      welcome: 'स्वागत है! क्या हम सब कुछ दिखाएँ?',
+      intro: 'हर सुविधा का छोटा परिचय, एक-एक करके। दिखने वाले आँकड़े सिर्फ़ उदाहरण हैं। अभी छोड़ दें तो भी बाद में ऊपर के <b>?</b> बटन या <b>Guide</b> टैब से देख सकते हैं।',
+      start: 'दिखाइए', skip: 'छोड़ें', skipTour: 'टूर छोड़ें', next: 'आगे', back: 'पीछे', done: 'पूरा हुआ',
+      signin: 'पहले से अकाउंट है? Sign in करें', of: (n, t) => `चरण ${n} / ${t}`,
+      steps: {
+        tabs: ['सब कुछ इन टैब में है', 'हर टैब एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
+        loans: ['अपने लोन जोड़ें', 'रकम, सालाना ब्याज दर, महीने और शुरू होने की तारीख लिखें। <b>Interest only</b> या <b>Principal + interest</b> (EMI) चुनें। और लोन के लिए <b>+ Add another loan</b>।'],
+        prepay: ['प्रीपेमेंट और दर में बदलाव', 'कुछ अतिरिक्त चुका रहे हैं, या बैंक ने दर बदली है? तारीख के साथ यहाँ जोड़ें।'],
+        stepup: ['बढ़ती EMI और भुगतान में विराम', 'EMI को हर साल थोड़ा बढ़ने दें, या शुरू में कुछ महीनों का विराम लें, जैसा कई एजुकेशन लोन में होता है।'],
+        next: ['आपका अगला भुगतान', 'अगली 1 तारीख को सभी लोन का कुल भुगतान। ब्याज रोज़ लगता है और पिछले महीने का ब्याज 1 तारीख को चुकाया जाता है।'],
+        compare: ['Interest only या EMI?', 'हर लोन के लिए दोनों तरीके साथ-साथ, ताकि दिखे कि कुल कितना खर्च होगा।'],
+        loantax: ['आपके लोन पर टैक्स', 'भारत या US के लिए, हर लोन से साल-दर-साल कितना टैक्स बच सकता है। यह <b>Strategy</b> में भरी टैक्स की जानकारी लेता है।'],
+        shock: ['अगर दरें बदलें तो?', 'स्लाइडर खिसकाकर देखें कि दर बढ़ने या घटने से EMI या लोन की अवधि कितनी बदलती है।'],
+        refi: ['बैंक बदलें?', 'कम दर वाले बैंक में लोन ले जाने की तुलना यहीं रहने से करें। यह फ़ीस गिनता है और बताता है कि वह कब वसूल होगी।'],
+        schedule: ['पूरा शेड्यूल', 'हर भुगतान: महीने, साल या दिन के हिसाब से। ऊपर के चार्ट यही आँकड़े दिखाते हैं।'],
+        assets: ['Strategy: आपके पास क्या है', 'बचत, डिपॉज़िट, निवेश और आने वाला बोनस लिखें। Strategy बताता है कि लोन जल्दी चुकाने में इनका उपयोग कैसे करें।'],
+        tax: ['टैक्स की जानकारी जोड़ें', 'हर लोन और निवेश की टैक्स के बाद तुलना के लिए India या United States चुनें, या टैक्स न गिनने के लिए <b>Skip</b>।'],
+        plan: ['क्या करें, एक-एक कदम', 'तारीख के क्रम में आपका प्लान, और हर कदम से कितनी बचत। एक बटन से प्रीपेमेंट <b>My loans</b> में जुड़ जाते हैं।'],
+        ways: ['तीन तरीकों की तुलना', 'जैसा अभी है, प्लान के अनुसार, या पैसे का निवेश: हर तरीके में ब्याज और आपकी कुल संपत्ति देखें।'],
+        emi: ['Loan / EMI', 'एक लोन के लिए झटपट कैलकुलेटर। <b>Calculate</b> में चुनें कि क्या निकालना है: किस्त, रकम, दर या अवधि।'],
+        savings: ['Savings (बचत)', 'देखें कि चक्रवृद्धि ब्याज, नियमित जमा या निकासी और एकमुश्त रकम से पैसा कैसे बढ़ता है।'],
+        simple: ['Simple interest (साधारण ब्याज)', 'झटपट हिसाब के लिए: मूलधन × दर × समय। चक्रवृद्धि ब्याज में कितना मिलता, यह भी दिखाता है।'],
+        save: ['सेव, शेयर या प्रिंट करें', 'हिसाब को नाम देकर सेव करें, शेयर करने के लिए लिंक कॉपी करें, CSV बनाएँ या प्रिंट करें। <b>Reset</b> से उदाहरण के आँकड़े वापस आ जाते हैं।'],
+        saved: ['आपके सेव किए हिसाब', 'यहाँ से खोलें, बदलें या हटाएँ। अकाउंट की सुविधा चालू हो तो हर डिवाइस पर रखने के लिए Sign in करें; गेस्ट का सेव किया हिसाब टैब बंद होने पर चला जाता है।'],
+        settings: ['मुद्रा, थीम और यह टूर', 'मुद्रा या लाइट/डार्क थीम यहाँ से बदलें। <b>?</b> बटन यह टूर फिर शुरू करता है।'],
+        guide: ['बस इतना ही', '<b>Guide</b> हर सुविधा को English, ગુજરાતી और हिन्दी में समझाता है। <b>Take the tour</b> बटन भी यहीं है। अब अपने आँकड़े भरें।'],
+      },
+    },
+  };
+
+  /* ------------------------------ Showing it ------------------------------ */
+  let current = null; // the open tour, if any
+
+  /**
+   * opts: { lang, welcome, showTab(name), onLang(lang), onSignIn?, onEnd('done' | 'skipped' | 'later') }
+   * welcome: begin with the "Shall we show you around?" card.
+   */
+  function start(opts) {
+    if (current) return;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'tour';
+    dlg.setAttribute('aria-labelledby', 'tourTitle');
+    dlg.innerHTML = '<div class="tour-spot"></div><div class="tour-card"></div>';
+    document.body.appendChild(dlg);
+    const spot = dlg.firstChild, card = dlg.lastChild;
+
+    let lang = TEXT[opts.lang] ? opts.lang : 'en';
+    let i = opts.welcome ? -1 : 0;
+    let target = null;
+    let opened = null;    // the <details> this step unfolded
+    let settleUntil = 0;  // until then, keep the target in view while charts and tables load
+
+    const visible = (el) => !!el && el.getClientRects().length > 0;
+    const fold = () => { if (opened) { opened.open = false; opened = null; } };
+
+    /** Get step n on screen; false when its part of the page isn't there (e.g. no valid loan yet). */
+    function enter(n) {
+      fold();
+      const s = STEPS[n];
+      opts.showTab(s.tab);
+      target = [...document.querySelectorAll(s.target)].find(visible) || null;
+      if (!target) return false;
+      if (s.open && !target.open) { target.open = true; opened = target; }
+      return true;
+    }
+    function go(n, dir) {
+      while (n >= 0 && n < STEPS.length && !enter(n)) n += dir;
+      if (n >= STEPS.length) return end('done');
+      if (n < 0) { if (dir < 0) go(0, 1); return undefined; }
+      i = n;
+      render();
+      settleUntil = performance.now() + 900;
+      reveal();
+      return undefined;
+    }
+
+    function render() {
+      const T = TEXT[lang];
+      card.lang = lang;
+      if (i < 0) {
+        card.innerHTML = `
+          <h2 id="tourTitle">${T.welcome}</h2>
+          <p>${T.intro}</p>
+          <div class="segmented small tour-langs" role="radiogroup" aria-label="Language / ભાષા / भाषा">
+            ${[['en', 'English'], ['gu', 'ગુજરાતી'], ['hi', 'हिन्दी']].map(([k, l]) => `<label><input type="radio" name="tour-lang" value="${k}"${k === lang ? ' checked' : ''} /><span lang="${k}">${l}</span></label>`).join('')}
+          </div>
+          <div class="tour-actions">
+            <button type="button" class="btn ghost" data-tour="skip">${T.skip}</button>
+            <button type="button" class="btn" data-tour="next">${T.start}</button>
+          </div>
+          ${opts.onSignIn ? `<button type="button" class="link" data-tour="signin">${T.signin}</button>` : ''}`;
+      } else {
+        const [title, body] = T.steps[STEPS[i].id];
+        const last = i === STEPS.length - 1;
+        card.innerHTML = `
+          <div class="tour-bar" aria-hidden="true"><span style="width:${((i + 1) / STEPS.length) * 100}%"></span></div>
+          <div aria-live="polite">
+            <p class="tour-count">${T.of(i + 1, STEPS.length)}</p>
+            <h2 id="tourTitle">${title}</h2>
+            <p>${body}</p>
+          </div>
+          <div class="tour-actions">
+            ${last ? '' : `<button type="button" class="link" data-tour="skip">${T.skipTour}</button>`}
+            <span class="tour-gap"></span>
+            ${i > 0 ? `<button type="button" class="btn ghost" data-tour="back">${T.back}</button>` : ''}
+            <button type="button" class="btn" data-tour="next">${last ? T.done : T.next}</button>
+          </div>`;
+      }
+      card.querySelector('.btn[data-tour="next"]').focus({ preventScroll: true });
+      place();
+    }
+
+    /** Scroll the target clear of the sticky tabs; a tall one shows from its top. */
+    function reveal() {
+      if (!target) return;
+      const room = innerHeight - (innerWidth <= 860 ? card.offsetHeight : 0) - 90;
+      target.classList.add('tour-target');
+      target.scrollIntoView({ block: innerWidth <= 860 || target.offsetHeight > room ? 'start' : 'center', inline: 'nearest', behavior: 'instant' });
+      target.classList.remove('tour-target');
+      place();
+    }
+
+    /** Put the highlight on the target and the card where it covers the least of it. */
+    function place() {
+      const W = document.documentElement.clientWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+      const m = 12, pad = 6;
+      const at = (x, y) => { card.style.left = `${Math.round(x)}px`; card.style.top = `${Math.round(y)}px`; };
+      spot.classList.toggle('none', !target);
+      if (!target) { at((W - cw) / 2, Math.max(m, (H - ch) / 2)); return; }
+      const b = target.getBoundingClientRect();
+      const r = { l: Math.max(4, b.left - pad), t: Math.max(4, b.top - pad), r: Math.min(W - 4, b.right + pad), b: Math.min(H - 4, b.bottom + pad) };
+      Object.assign(spot.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${Math.max(0, r.r - r.l)}px`, height: `${Math.max(0, r.b - r.t)}px` });
+      const cx = Math.min(Math.max(m, r.l), W - cw - m), cy = Math.min(Math.max(m, r.t), H - ch - m);
+      const spots = [
+        [cx, r.b + m], [cx, r.t - ch - m], [r.r + m, cy], [r.l - cw - m, cy], // below, above, right, left
+      ];
+      const hidden = ([x, y]) => {
+        if (x < m - 1 || y < m - 1 || x + cw > W - m + 1 || y + ch > H - m + 1) return Infinity;
+        return Math.max(0, Math.min(x + cw, r.r) - Math.max(x, r.l)) * Math.max(0, Math.min(y + ch, r.b) - Math.max(y, r.t));
+      };
+      let best = null, least = Infinity;
+      for (const s of spots) { const h = hidden(s); if (h < least) { least = h; best = s; } }
+      // No clear side: the bottom corner, so the top of the target (its heading) stays readable.
+      at(...(best && !least ? best : [Math.max(0, W - cw - m), Math.max(0, H - ch - m)]));
+    }
+
+    const onMove = () => place();
+    const onSize = () => (performance.now() < settleUntil ? reveal() : place());
+    const watch = new ResizeObserver(onSize);
+    watch.observe(document.querySelector('main'));
+    addEventListener('scroll', onMove, true);
+    addEventListener('resize', reveal);
+
+    function end(how) {
+      fold();
+      watch.disconnect();
+      removeEventListener('scroll', onMove, true);
+      removeEventListener('resize', reveal);
+      dlg.close();
+      dlg.remove();
+      current = null;
+      opts.onEnd(how);
+    }
+
+    const next = () => go(i + 1, 1);
+    const back = () => { if (i > 0) go(i - 1, -1); };
+    card.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-tour]')?.dataset.tour;
+      if (act === 'next') next();
+      if (act === 'back') back();
+      if (act === 'skip') end('skipped');
+      if (act === 'signin') { end('later'); opts.onSignIn(); }
+    });
+    card.addEventListener('change', (e) => {
+      if (e.target.name !== 'tour-lang') return;
+      lang = e.target.value;
+      opts.onLang(lang);
+      render();
+      card.querySelector('input:checked').focus();
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (i < 0) return; // arrows pick the language there
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') back();
+    });
+    // Esc skips, like the button.
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); end('skipped'); });
+
+    current = { end };
+    dlg.showModal();
+    if (i < 0) render(); else go(0, 1);
+  }
+
+  const api = { STEPS, TEXT, start, get open() { return !!current; }, close(how) { current?.end(how); } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Tour = api;
+})(typeof window !== 'undefined' ? window : globalThis);
