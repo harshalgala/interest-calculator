@@ -891,7 +891,7 @@
     let pick = valid.find((l) => els[l.idx] === refiLoanEl) || valid[0];
     refiLoanEl = els[pick.idx];
     const sel = refiEl('loan');
-    sel.innerHTML = valid.map((l) => `<option value="${l.idx}">${escapeHtml(l.name.length > 14 ? `${l.name.slice(0, 13).trim()}…` : l.name)} · ${compactFmt.format(l.selected.amount)} at ${l.selected.rate}%</option>`).join('');
+    sel.innerHTML = valid.map((l) => `<option value="${l.idx}">${escapeHtml(l.name.length > 12 ? `${l.name.slice(0, 11).trim()}…` : l.name)} · ${compactFmt.format(l.selected.amount)} at ${l.selected.rate}%</option>`).join('');
     sel.value = String(pick.idx);
     $('[data-refi-loan-field]', refiCard).hidden = valid.length < 2;
     refiRender();

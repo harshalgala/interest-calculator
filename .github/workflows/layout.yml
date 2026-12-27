@@ -1,0 +1,47 @@
+name: Layout audit
+
+# Opens the app in Chrome at many widths and looks for cut-off, broken or overlapping text.
+# See "Check the layout" in docs/ARCHITECTURE.md.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: layout-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  layout:
+    name: layout (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false       # show every problem, not just the first part's
+      matrix:
+        include:
+          # Each part's name must contain one of these words; tests/layout-parts.test.js checks none is missed.
+          - { name: tabs, parts: tabs invalid }
+          - { name: tour, parts: tour }
+          - { name: views and accounts, parts: views account }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Use the same fonts everywhere   # text widths depend on them
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-core fonts-dejavu-core
+          mkdir -p ~/.config/fontconfig
+          cp tests/layout/fonts.conf ~/.config/fontconfig/fonts.conf
+          fc-cache -f
+          fc-match 'system\-ui'
+          fc-match ''                         # what Chrome uses for system-ui
+          fc-match monospace
+      - name: Install Playwright              # drives the Chrome already on the runner
+        run: npm install --no-save playwright@1.66.1
+      - name: Run the audit
+        run: node tests/layout/audit.js ${{ matrix.parts }}

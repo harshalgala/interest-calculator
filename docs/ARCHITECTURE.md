@@ -153,7 +153,7 @@ node tests/layout/audit.js                # everything, about 2 minutes
 node tests/layout/audit.js tabs-big       # only parts whose name contains this
 ```
 
-It exits with 1 if it finds anything. It doesn't run in GitHub's checks, reach Supabase, or cover printing, text inside charts, or other browsers.
+It exits with 1 if it finds anything. It also runs on every pull request ([workflow](../.github/workflows/layout.yml)), in three jobs, with the fonts in `tests/layout/fonts.conf`. It doesn't reach Supabase, or cover printing, text inside charts, or other browsers.
 
 ## Turn on accounts (optional)
 
