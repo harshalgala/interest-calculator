@@ -15,6 +15,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 ## Features
 
 - **Dashboard:** your next payment, what you owe, your debt-free date and how your plans are doing, on one page. Each card opens the calculator behind it.
+- **Summary PDF:** one clean page with your loans and your payoff plan, to download, print or send. It is made on your device, so nothing is uploaded.
 - **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date, an EMI that steps up each year, and a payment break (moratorium) at the start. Its results are in sections: Overview, Schedule, Tax, Rate changes, Switch lender and Reminders. **Tax on your loans** shows the tax each loan saves, tax year by tax year, for India and the US. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
 - **Payment reminders:** put each EMI or interest payment in your phone or computer calendar, with the amount and an alert. You choose whether to be reminded, on which date and at what time, and the app tells you when the reminders are out of date.
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
@@ -101,6 +102,14 @@ Tax rules cover **India** (old and new regimes, FY 2023-24 to 2028-29) and the *
 | What to do, step by step | Every rate after tax, and three ways compared |
 |---|---|
 | ![Strategy: suggested steps with what each saves](docs/screenshots/strategy.png) | ![Rate ladder and comparison of as now, the plan and investing instead](docs/screenshots/strategy-compare.png) |
+
+## One page to share
+
+**Summary PDF** puts the loans and the plan on a single page: what is owed, the next payment, each loan, what the plan saves, the steps to follow, and the debt over time with and without the plan. The button is on the Dashboard and at the bottom of My loans and Strategy.
+
+You see the page before you save it. You can add a name, or leave the plan out. On a phone you can send it straight to another app.
+
+![Summary PDF: a preview of the page with the loans, the plan and the debt over time](docs/screenshots/summary-pdf.png)
 
 ## Guest or signed in
 

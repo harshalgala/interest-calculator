@@ -15,6 +15,7 @@
             'Your next payment, what you owe, when you’ll be debt-free, and how your plans are doing, all in one place.',
             'Each card opens the calculator behind it. Change the numbers there and the dashboard follows.',
             '<b>Example numbers</b> marks figures you haven’t replaced with your own yet.',
+            '<b>Summary PDF</b> makes one page with your loans and your plan from <b>Strategy</b>, to download, print or send. You can put a name on it or leave the plan out. The button is also at the bottom of <b>My loans</b> and <b>Strategy</b>. It’s made on your device; nothing is uploaded.',
           ],
         },
         {
@@ -131,6 +132,7 @@
             'હવેની ચુકવણી, કેટલું બાકી છે, લોન ક્યારે પૂરી થશે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ.',
             'દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે. ત્યાં આંકડા બદલો એટલે ડેશબોર્ડ પણ બદલાય છે.',
             '<b>Example numbers</b> એટલે એ આંકડા હજી ઉદાહરણના છે, તમારા નથી.',
+            '<b>Summary PDF</b> તમારી લોન અને <b>Strategy</b> નો પ્લાન એક પાના પર મૂકે છે, જેને ડાઉનલોડ, પ્રિન્ટ કે શેર કરી શકાય. તમે તેના પર નામ લખી શકો અથવા પ્લાન વગર બનાવી શકો. આ બટન <b>My loans</b> અને <b>Strategy</b> માં નીચે પણ છે. તે તમારા ડિવાઇસ પર જ બને છે; કંઈ અપલોડ થતું નથી.',
           ],
         },
         {
@@ -247,6 +249,7 @@
             'अगला भुगतान, कितना बाकी है, लोन कब ख़त्म होगा और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह।',
             'हर कार्ड अपना कैलकुलेटर खोलता है। वहाँ आँकड़े बदलें तो डैशबोर्ड भी बदल जाता है।',
             '<b>Example numbers</b> का मतलब है कि वे आँकड़े अभी उदाहरण के हैं, आपके नहीं।',
+            '<b>Summary PDF</b> आपके लोन और <b>Strategy</b> की योजना एक पन्ने पर रखता है, जिसे डाउनलोड, प्रिंट या शेयर किया जा सकता है। आप उस पर नाम लिख सकते हैं या योजना के बिना बना सकते हैं। यह बटन <b>My loans</b> और <b>Strategy</b> में नीचे भी है। यह आपके डिवाइस पर ही बनता है; कुछ भी अपलोड नहीं होता।',
           ],
         },
         {
