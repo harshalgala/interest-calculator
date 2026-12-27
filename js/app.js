@@ -165,7 +165,8 @@
             callbacks: {
               title: (it) => (tipTitle ? tipTitle(it[0].dataIndex) : `Year ${it[0].label}`),
               label: (c) => (c.parsed.y == null ? null : ` ${c.dataset.label}: ${money(c.parsed.y)}`),
-              footer: stacked ? (it) => (it.length > 1 ? `Total: ${money(it.reduce((s, c) => s + (c.parsed.y || 0), 0))}` : '') : undefined,
+              // A dataset with its own `stack` (a goal line) is not part of the total.
+              footer: stacked ? (it) => { const parts = it.filter((c) => !c.dataset.stack); return parts.length > 1 ? `Total: ${money(parts.reduce((s, c) => s + (c.parsed.y || 0), 0))}` : ''; } : undefined,
             },
           },
         },
@@ -250,6 +251,10 @@
         { ...loan, amount: inr ? '500000' : '50000', rate: '5', months: '60' },
       ],
     };
+  }
+  function gpDefaults() {
+    const inr = currency === 'INR';
+    return { target: inr ? '1000000' : '100000', date: C.isoDay(C.addMonths(todayNum(), 120)), initial: inr ? '100000' : '10000', rate: '10', inflation: '5', stepPct: '0' };
   }
   /** Series colour for a loan: 8 fixed slots in order; past 8 loans, the 8th slot onward folds into "Other". */
   const loanColorVar = (idx, count) => (count <= 8 ? `--v${idx + 1}` : idx < 7 ? `--v${idx + 1}` : '--v-other');
@@ -1721,6 +1726,62 @@
       },
     },
 
+    goal: {
+      title: 'Goal planner',
+      reset: () => setInputs($('#form-goal'), gpDefaults()),
+      run(panel, inp) {
+        const r = C.goal({ ...inp, from: todayNum() });
+        const notice = $('[data-notice]', panel);
+        const say = (kind, text) => { notice.className = `notice ${kind}`; notice.textContent = text; notice.hidden = !text; };
+        for (const el of $$('.stats, .chart-card, .table-card', panel)) el.hidden = !!r.error;
+        if (r.error) {
+          out(panel, 'heroLabel', 'Save each month');
+          out(panel, 'hero', '—');
+          out(panel, 'heroSub', '');
+          say('error', {
+            target: 'Enter the amount you want to reach.',
+            date: 'Pick a date at least a month from today.',
+            far: 'Pick a date within 100 years.',
+            rate: 'These rates are too high to work with. Try lower ones.',
+          }[r.error]);
+          destroyChart('chart-goal');
+          panel._table = null;
+          return { summary: '' };
+        }
+        const by = fmtDate(C.dayNum(inp.date)), step = r.stepPct > 0 && !r.reached;
+        out(panel, 'heroLabel', step ? 'Save each month in the first year' : 'Save each month');
+        out(panel, 'hero', money(r.monthly));
+        out(panel, 'heroSub', `for ${term(r.months / 12)}, to have ${money(r.goalAmount)} by ${by}`);
+        say('', r.reached ? `You’re already there: what you’ve saved should grow to ${money(r.alone)} by then.` : '');
+        renderStats(panel, [
+          ['Goal in today’s money', money(r.target)],
+          r.inflation > 0 && ['Goal after inflation', money(r.goalAmount), 'accent'],
+          step && ['Monthly in the last year', money(r.monthlyLast)],
+          ['Monthly savings in total', money(r.saved)],
+          ['Growth earned', money(r.interest), r.interest >= 0 ? 'pos' : 'neg'],
+          r.inflation > 0 && !r.reached && ['Monthly if prices didn’t rise', money(r.monthlyNoInflation), 'muted'],
+        ]);
+
+        const pts = r.months <= 24 ? r.plan.months : r.plan.years;
+        const labels = ['0', ...pts.map((p) => yearLabel(p.t))];
+        drawChart('chart-goal', labels, [
+          ds('Your savings', [r.initial, ...pts.map((p) => p.cumNet)], cssVar('--c2'), 'origin'),
+          ds('Growth', [0, ...pts.map((p) => p.cumInterest)], cssVar('--c1'), '-1'),
+          { ...ds(r.inflation > 0 ? 'Goal, as prices rise' : 'Goal', [r.target, ...pts.map((p) => p.goal)], cssVar('--c3')), borderDash: [6, 4], stack: 'goal' },
+        ], { stacked: true });
+
+        const rows = $('input[name="view-goal"]:checked').value === 'months' ? r.plan.months : r.plan.years;
+        renderTable(panel, [
+          { key: 'date', label: 'By', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
+          { key: 'deposits', label: 'You save', money: true, num: true },
+          { key: 'interest', label: 'Growth', money: true, num: true },
+          { key: 'balance', label: 'Balance', money: true, num: true },
+          r.inflation > 0 && { key: 'real', label: 'In today’s money', money: true, num: true },
+        ].filter(Boolean), rows, { balance: r.initial });
+        return { summary: `${money(r.monthly)} a month for ${money(r.goalAmount)} by ${by}` };
+      },
+    },
+
     simple: {
       title: 'Simple interest',
       run(panel, inp) {
@@ -1842,16 +1903,23 @@
   }
 
   /* ------------------------------ Tabs ------------------------------ */
+  let openTab = 'portfolio';
   function showTab(name) {
-    for (const b of $$('[role="tab"]')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
-    for (const p of $$('[role="tabpanel"]')) p.hidden = p.id !== `panel-${name}`;
+    openTab = name;
+    // Calculators are tabs; Saved and Guide are buttons at the top.
+    for (const b of $$('[data-tab]')) {
+      if (b.role === 'tab') b.setAttribute('aria-selected', String(b.dataset.tab === name));
+      else if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    }
+    for (const p of $$('main > .panel')) p.hidden = p.id !== `panel-${name}`;
     store.set('cic.tab', name);
     if (name === 'saved') renderSaved();
     if (name === 'strategy' && typeof run === 'function') run('strategy');
     for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
-  for (const b of $$('[role="tab"]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
+  for (const b of $$('[data-tab]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
 
   /* ------------------------------ Save / share ------------------------------ */
   /* ------------------------------ Saving: account, this tab, this device ------------------------------ */
@@ -2175,7 +2243,7 @@
     forgot: { title: 'Reset your password', intro: 'Enter your email and we’ll send you a link to choose a new password.', fields: ['email'], submit: 'Send reset link', links: ['signin'] },
     reset: { title: 'Choose a new password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
     change: { title: 'Change password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
-    account: { title: 'Your account', intro: 'Your saved calculations are in the Saved tab.', fields: ['account'], submit: null, links: [] },
+    account: { title: 'Your account', intro: 'Your saved calculations are under Saved, at the top.', fields: ['account'], submit: null, links: [] },
   };
   /** Message at the top of the sign-in dialog, with optional buttons: actions = [{ label, run, primary }]. */
   function authMsg(text, kind, actions = []) {
@@ -2382,7 +2450,7 @@
   let tourPushed = null; // user id 'done' was sent for, so a failed save isn't retried in a loop
   function tourStart(welcome) {
     if (!window.Tour || window.Tour.open) return;
-    const back = $('[role="tab"][aria-selected="true"]').dataset.tab, y = window.scrollY;
+    const back = openTab, y = window.scrollY;
     window.Tour.start({
       welcome,
       lang: store.get('cic.guideLang', 'en'),
@@ -2424,6 +2492,7 @@
   /* ------------------------------ Init ------------------------------ */
   pfSet(pfDefaults());
   stSet(stDefaults());
+  setInputs($('#form-goal'), gpDefaults());
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
   let startTab = store.get('cic.tab', 'portfolio');
