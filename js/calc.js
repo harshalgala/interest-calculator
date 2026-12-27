@@ -1155,10 +1155,120 @@
     };
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Retirement: living off savings (a systematic withdrawal plan)       */
+  /* ------------------------------------------------------------------ */
+
+  const RETIRE_MAX = 1200; // months followed: 100 years
+  const monthlyRate = (yearly) => Math.pow(1 + Math.max(-100, yearly) / 100, 1 / 12) - 1;
+
+  /**
+   * Month by month: money goes in for `investMonths`, then comes out until it is gone.
+   * p = { start, invest, investMonths, withdraw (the first one), rate, inflation, shock, months }
+   * Money moves at the start of a month and the return is added at its end. Withdrawals rise by `inflation` %
+   * each year. `shock` replaces the return in the first year of withdrawals with a fall of that %.
+   * Unlike compound(), it stops at zero. lasts: withdrawals paid in full, or null if it never ran out.
+   */
+  function drawdown(p) {
+    const i = monthlyRate(p.rate), bad = p.shock ? monthlyRate(-p.shock) : i;
+    const rows = [];
+    let bal = p.start, lasts = null, realBal = p.start;
+    for (let k = 0; k < p.months; k++) {
+      const j = k - p.investMonths; // months into retirement
+      const put = j < 0 ? p.invest : 0;
+      const want = j < 0 ? 0 : p.withdraw * Math.pow(1 + p.inflation / 100, Math.floor(j / 12));
+      const got = Math.min(bal, want);
+      if (lasts === null && got < want * (1 - 1e-7)) lasts = j;
+      const left = bal + put - got;
+      const interest = left * (j >= 0 && j < 12 ? bad : i);
+      bal = Math.max(0, left + interest);
+      if (bal < want * 1e-7) bal = 0; // rounding dust after the last withdrawal
+      const at = priceLevel(p.inflation, k / 12), b = bal / priceLevel(p.inflation, (k + 1) / 12);
+      rows.push({
+        period: k + 1, t: (k + 1) / 12, invested: put, withdrawn: got, interest, balance: bal,
+        today: { invested: put / at, withdrawn: got / at, interest: b - realBal - put / at + got / at, balance: b },
+      });
+      realBal = b;
+    }
+    return { rows, lasts };
+  }
+
+  /** What `months` of withdrawals starting at 1 a month cost up front, at a yearly return. */
+  function drawdownCost(months, rate, inflation, shock) {
+    const i = monthlyRate(rate), bad = shock ? monthlyRate(-shock) : i;
+    let cost = 0, growth = 1;
+    for (let k = 0; k < months; k++) {
+      cost += Math.pow(1 + inflation / 100, Math.floor(k / 12)) / growth;
+      growth *= 1 + (k < 12 ? bad : i);
+    }
+    return cost;
+  }
+
+  /**
+   * Retirement planning at three yearly returns.
+   * p.ask: 'last'   how long `corpus` pays `spend` a month
+   *        'income' what `corpus` can pay each month for `years`
+   *        'need'   what is needed to spend `spend` a month (today's prices) for `years`, starting in `stopIn` years,
+   *                 and what to invest each month until then, with `saved` put by already
+   * Also: low, mid, high (yearly returns, put in order), inflation, shock (% fall in the first year of withdrawals).
+   * Each case has rows (months) and value: months it lasts (null = over 100 years), the monthly amount, or the total needed.
+   * Returns { error: 'corpus' | 'spend' | 'years' | 'stop' | 'rate' } when there is nothing to work out.
+   */
+  function retire(p) {
+    const ask = ['income', 'need'].includes(p.ask) ? p.ask : 'last';
+    const corpus = num(p.corpus), spend = num(p.spend), saved = Math.max(0, num(p.saved));
+    const inflation = clamp(num(p.inflation), 0, 100), shock = clamp(num(p.shock), 0, 100);
+    const months = Math.round(num(p.years) * 12), stop = ask === 'need' ? Math.round(num(p.stopIn) * 12) : 0;
+    if (ask !== 'need' && !(corpus > 0)) return { error: 'corpus' };
+    if (ask !== 'income' && !(spend > 0)) return { error: 'spend' };
+    if (ask !== 'last' && !(months >= 1 && months <= RETIRE_MAX)) return { error: 'years' };
+    if (!(stop >= 0 && stop <= RETIRE_MAX)) return { error: 'stop' };
+    const given = [p.low, p.mid, p.high].map((v) => Math.max(-100, num(v)));
+    const rates = [...given].sort((a, b) => a - b);
+    const first = ask === 'need' ? spend * priceLevel(inflation, stop / 12) : spend; // the first withdrawal
+
+    function solve(rate, fall) {
+      if (ask === 'last') {
+        const run = drawdown({ start: corpus, invest: 0, investMonths: 0, withdraw: spend, rate, inflation, shock: fall, months: RETIRE_MAX });
+        return { rate, value: run.lasts, withdraw: spend, ...run };
+      }
+      const cost = drawdownCost(months, rate, inflation, fall);
+      if (ask === 'income') {
+        const withdraw = corpus / cost;
+        return { rate, value: withdraw, withdraw, ...drawdown({ start: corpus, invest: 0, investMonths: 0, withdraw, rate, inflation, shock: fall, months }) };
+      }
+      const value = first * cost, i = monthlyRate(rate);
+      const grown = saved * Math.pow(1 + i, stop);
+      let perUnit = 0;
+      for (let k = 1; k <= stop; k++) perUnit += Math.pow(1 + i, k);
+      const invest = stop ? Math.max(0, value - grown) / perUnit : 0;
+      return {
+        rate, value, withdraw: first, invest, reached: grown >= value, gap: Math.max(0, value - grown), valueToday: value / priceLevel(inflation, stop / 12),
+        ...drawdown({ start: stop ? saved : Math.max(saved, value), invest, investMonths: stop, withdraw: first, rate, inflation, shock: fall, months: stop + months }),
+      };
+    }
+    const cases = rates.map((r) => solve(r, shock));
+    const fine = (c) => (c.value === null || Number.isFinite(c.value)) && Number.isFinite(c.invest ?? 0) && c.rows.every((r) => Number.isFinite(r.balance));
+    if (!Number.isFinite(first) || !cases.every(fine)) return { error: 'rate' };
+    const [low, mid, high] = cases;
+    return { ask, low, mid, high, corpus, spend, saved, first, months, stop, inflation, shock, reordered: given.some((v, i) => v !== rates[i]), solve };
+  }
+
+  /** Rows of drawdown() added up by year, up to `months`. */
+  function drawdownYears(rows, months = rows.length) {
+    const out = [], add = (a, b) => { for (const k of ['invested', 'withdrawn', 'interest']) a[k] += b[k]; a.balance = b.balance; };
+    rows.slice(0, months).forEach((r, k) => {
+      if (k % 12 === 0) out.push({ period: k / 12 + 1, t: r.t, partial: true, invested: 0, withdrawn: 0, interest: 0, balance: 0, today: { invested: 0, withdrawn: 0, interest: 0, balance: 0 } });
+      const y = out.at(-1);
+      add(y, r); add(y.today, r.today); y.t = r.t; y.partial = k % 12 !== 11;
+    });
+    return out;
+  }
+
   const api = {
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays, steppedPmt,
-    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal, sip,
+    shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal, sip, retire, drawdown, drawdownYears,
     priceLevel, priceLevelOn, sideToday, interestToday, scheduleToday,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

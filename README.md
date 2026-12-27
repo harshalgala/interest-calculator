@@ -22,6 +22,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
 - **SIP returns:** what a monthly mutual fund investment could grow to, as a range. You enter a pessimistic, an expected and an optimistic yearly return, and can raise the monthly amount each year.
 - **Goal planner:** the Savings tab in reverse. Enter an amount, a date and what you have so far, and see how much to save each month, with inflation counted. The saving can rise a little each year.
+- **Retirement:** living off your savings (a systematic withdrawal plan, or FIRE). See how long the money lasts, how much you can take out each month, or how much you need to stop working, at three returns and with a bad first year.
 - **Today’s money:** one switch takes out inflation and shows what future amounts are worth now, in every calculator. What you have to pay is never changed.
 - **Simple interest:** a quick P × R × T, compared with compounding.
 - **Saved:** named calculations in your account that you can open, change and save again.
@@ -63,6 +64,14 @@ Enter the amount you want in today's money and the date you need it. The goal pl
 For example, ₹10,00,000 in 10 years at 5% inflation becomes ₹16,28,894.63. With ₹1,00,000 already saved and a 10% return, that takes **₹6,630.33 a month**.
 
 ![Goal planner: the monthly saving, and savings and growth meeting the goal](docs/screenshots/goal-planner.png)
+
+## Living off your savings
+
+The Retirement tab answers three questions: how long your money will last, how much you can take out each month, and how much you need before you stop working. Withdrawals go up each year with prices, and the answer is shown at three yearly returns.
+
+For example, you have ₹1,00,00,000 and take out ₹50,000 a month, rising 5% a year. At a 5% return it lasts 17 years, and at 10% it lasts **33 years and 7 months**. If markets fall 20% in the first year, that drops to 18 years and 9 months. Tax is not taken off, and nothing is guaranteed.
+
+![Retirement: how long the money lasts at three returns, and what is left over time](docs/screenshots/retirement.png)
 
 ## What it's worth in today's money
 

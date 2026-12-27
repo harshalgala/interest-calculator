@@ -97,7 +97,7 @@ button, input, select { font: inherit; color: inherit; }
 .dash-links button { display: grid; gap: .05rem; text-align: left; padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); cursor: pointer; font-size: .88rem; }
 .dash-links button:hover { border-color: var(--brand); }
 .dash-links span { color: var(--muted); font-size: .78rem; }
-.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
 .dash-card { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; container-type: inline-size; }
 .dash-card p { margin: 0; }
 .dash-card .btn { margin-top: auto; }
@@ -122,6 +122,7 @@ button, input, select { font: inherit; color: inherit; }
 .sip-range .cmp-big { font-size: min(1.15rem, 100cqi / (var(--n, 1) * .61)); }
 .sip-range .cmp-opt-title { flex-wrap: wrap; }
 .sip-range .card-note { margin: .6rem 0 0; }
+.retire-rule { margin: 0; }
 
 /* ------------------------------ Top bar & tabs ------------------------------ */
 .topbar {
