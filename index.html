@@ -176,18 +176,19 @@
 
       <div class="results">
         <div class="card hero">
-          <p class="hero-label">Future value</p>
+          <p class="hero-label" data-out="heroLabel">Future value</p>
           <p class="hero-value" data-out="futureValue">—</p>
           <p class="hero-sub" data-out="heroSub"></p>
         </div>
+        <div class="card real-bar" data-real></div>
         <div class="stats" data-stats></div>
         <div class="card chart-card">
-          <div class="card-head"><h3>Growth over time</h3></div>
+          <div class="card-head"><h3>Growth over time <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-compound" aria-label="Growth chart" role="img"></canvas></div>
         </div>
         <div class="card table-card">
           <div class="card-head">
-            <h3>Schedule</h3>
+            <h3>Schedule <span class="pill real-tag">in today’s money</span></h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
               <label><input type="radio" name="view-compound" value="years" checked /><span>Yearly</span></label>
               <label><input type="radio" name="view-compound" value="months" /><span>Monthly</span></label>
@@ -306,9 +307,10 @@
           <p class="hero-sub" data-out="heroSub"></p>
         </div>
         <div class="notice" data-notice hidden></div>
+        <div class="card real-bar" data-real></div>
         <div class="stats" data-stats></div>
         <div class="card chart-card">
-          <div class="card-head"><h3>Balance &amp; interest</h3></div>
+          <div class="card-head"><h3>Balance &amp; interest <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-loan" aria-label="Loan chart" role="img"></canvas></div>
         </div>
         <div class="card table-card">
@@ -369,14 +371,15 @@
           <p class="hero-sub" data-out="heroSub"></p>
         </div>
         <div class="notice" data-notice hidden></div>
+        <div class="card real-bar" data-real data-own></div>
         <div class="stats" data-stats></div>
         <div class="card chart-card">
-          <div class="card-head"><h3>On the way to your goal</h3></div>
+          <div class="card-head"><h3>On the way to your goal <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-goal" aria-label="Goal chart" role="img"></canvas></div>
         </div>
         <div class="card table-card">
           <div class="card-head">
-            <h3>Schedule</h3>
+            <h3>Schedule <span class="pill real-tag">in today’s money</span></h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
               <label><input type="radio" name="view-goal" value="years" checked /><span>Yearly</span></label>
               <label><input type="radio" name="view-goal" value="months" /><span>Monthly</span></label>
@@ -420,13 +423,14 @@
 
       <div class="results">
         <div class="card hero">
-          <p class="hero-label">Maturity amount</p>
+          <p class="hero-label" data-out="heroLabel">Maturity amount</p>
           <p class="hero-value" data-out="hero">—</p>
           <p class="hero-sub" data-out="heroSub"></p>
         </div>
+        <div class="card real-bar" data-real></div>
         <div class="stats" data-stats></div>
         <div class="card table-card">
-          <div class="card-head"><h3>Year by year</h3></div>
+          <div class="card-head"><h3>Year by year <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="table-wrap"><table data-table></table></div>
         </div>
         <div class="actions" data-actions></div>
@@ -467,6 +471,7 @@
           <button type="button" data-view="switch">Switch lender</button>
           <button type="button" data-view="remind">Reminders</button>
         </nav>
+        <div class="card real-bar" data-real data-in="overview"></div>
         <div class="stats" data-stats data-in="overview"></div>
         <button type="button" class="cross-link" data-goto="strategy" data-in="overview">
           <span><b>Have savings, FDs or a bonus coming?</b> See how to use them to pay these loans off faster, after tax.</span>
@@ -561,18 +566,18 @@
         </div>
 
         <div class="card chart-card" data-in="overview">
-          <div class="card-head"><h3>What you pay on each 1st</h3></div>
+          <div class="card-head"><h3>What you pay on each 1st <span class="pill real-tag">in today’s money</span></h3></div>
           <p class="card-note" data-out="payNote"></p>
           <div class="chart-wrap"><canvas id="chart-pf-pay" aria-label="Monthly payments chart: interest and principal paid on each due date" role="img"></canvas></div>
         </div>
 
         <div class="card chart-card" data-in="overview">
-          <div class="card-head"><h3>Principal still owed</h3></div>
+          <div class="card-head"><h3>Principal still owed <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-pf-bal" aria-label="Outstanding principal chart, one band per loan" role="img"></canvas></div>
         </div>
 
         <div class="card chart-card" data-in="overview">
-          <div class="card-head"><h3>Interest only vs principal + interest, all loans</h3></div>
+          <div class="card-head"><h3>Interest only vs principal + interest, all loans <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-pair">
             <div>
               <p class="chart-sub">Total interest paid so far</p>
@@ -720,7 +725,8 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><h3>Three ways compared</h3></div>
+          <div class="card-head"><h3>Three ways compared <span class="pill real-tag">in today’s money</span></h3></div>
+          <div class="real-bar" data-real></div>
           <div class="table-wrap"><table class="scen-table" id="st-scen"></table></div>
           <p class="card-note" data-out="scenNote"></p>
           <div class="chart-pair">

@@ -68,6 +68,13 @@ flowchart LR
 - **My loans** is split into sections. Each card has `data-in="…"`, and `showView` hides the others with the class `off`. That is separate from `hidden`, which cards use when they have nothing to show. To add a section, add a button to `.views` and cards with the same name.
 - Printing My loans prints the open section and the schedule.
 
+## Today's money
+
+- **The switch** (`[data-real]`, one in each calculator) and the inflation rate are shared by every calculator and kept in `localStorage` (`cic.real`, `cic.inflation`). They change how amounts are shown, so they are not part of a saved calculation or a shared link. The Goal planner uses its own inflation rate.
+- **The maths** is in `calc.js`: `priceLevel` is `(1 + inflation) ^ years`. Every deposit, payment and balance is divided by the price level on its own date, then added up. Amounts in the past are left as they are.
+- **For savings**, "growth after inflation" is the converted balance less the converted deposits, so it is negative when prices rise faster than the money grows.
+- **Never converted:** amounts someone has to pay, such as the next payment, the EMI, loan schedules and reminders. When adding a figure, mark it with "in today's money" if it is converted.
+
 ## Payment reminders
 
 `reminders.js` turns the My loans schedule into a calendar file (`.ics`), made in the browser. A calendar file rather than web push: push needs a server that is always running and knows everyone's payment dates and amounts, and on iPhones works only for installed apps.
