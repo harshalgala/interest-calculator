@@ -128,7 +128,7 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .row-2:has(#ci-chg) { --min: 11rem; }
 .row-2:has(#st-order) { --min: 15rem; }
 .row-3 { --min: 4.4rem; }
-input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"], select {
+input[type="number"], input[type="text"], input[type="date"], input[type="time"], input[type="email"], input[type="password"], select {
   width: 100%; padding: .6rem .75rem; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface-2);
   font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
@@ -373,6 +373,16 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .refi-verdict.pos .refi-big { color: var(--pos); }
 .refi-verdict.neg .refi-big { color: var(--neg); }
 .refi-sub { font-size: .82rem; color: var(--muted); }
+.remind-card .card-note:has(+ [hidden]) { margin-bottom: 0; }
+[data-remind-body] { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+[data-remind-body] > .btn { justify-self: start; }
+[data-remind-out] { display: grid; gap: .6rem; }
+[data-remind-out]:empty { display: none; }
+.remind-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; }
+.remind-list li { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding: .55rem .8rem; font-size: .88rem; overflow-wrap: anywhere; }
+.remind-list li + li { border-top: 1px solid var(--border); }
+.remind-at { flex: 0 0 12.5rem; max-width: 100%; color: var(--muted); font-weight: 600; }
+.remind-card .more .tips { margin: .5rem 0 0; }
 .refi-form [data-refi-loan-field] { grid-column: 1 / -1; }
 .refi-card .cmp-opts { margin-bottom: .6rem; }
 .refi-card .tips { margin: 0; }
@@ -556,7 +566,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 @media print {
   :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #555; --border: #ccc; --shadow: none; }
   body { font-size: 11pt; }
-  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog, .tour, .guide-tour { display: none !important; }
+  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog, .tour, .guide-tour, .remind-card { display: none !important; }
   .panel[data-calc] { grid-template-columns: 1fr; }
   .form { position: static; max-height: none; overflow: visible; }
   details.advanced { display: grid !important; }

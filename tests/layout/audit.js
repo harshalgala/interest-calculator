@@ -33,6 +33,7 @@ const bigLoans = {
     name, amount: BIG, rate: '10.25', months: '240', start: '2026-12-10', mode: 'emi', stepPct: '5', holdMonths: '10',
     lumps: [{ date: '2027-06-10', amount: '50000000' }], rateChanges: [{ date: '2027-12-21', rate: '11.75' }],
   })),
+  remind: { when: 'day', day: '28', time: '23:59', span: 'all', each: true, id: 'abcd1234' },
 };
 const everyKind = (amount, monthly) => ['savings', 'fd', 'rd', 'market', 'locked', 'lent', 'income', 'other'].map((kind) => ({
   kind, name: '', amount, monthly, rate: '10', start: '2026-07-01', maturity: '2027-07-01', date: '2027-06-01', repeat: 'yearly',
@@ -125,7 +126,7 @@ for (const [look, opts] of Object.entries(LOOKS)) {
       for (const tab of tabs) {
         await showTab(page, tab);
         if (look !== 'big') { // empty rows, as when someone has just added one
-          if (tab === 'portfolio') { await click(page, '[data-add-lump]'); await click(page, '[data-add-rate]'); }
+          if (tab === 'portfolio') { await click(page, '#pf-remind-on'); await click(page, '[data-add-lump]'); await click(page, '[data-add-rate]'); }
           if (tab === 'loan' || tab === 'compound') await click(page, `#panel-${tab} [data-add]`);
         }
         await sweep(part, page, tab);

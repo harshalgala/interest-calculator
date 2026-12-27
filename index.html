@@ -461,6 +461,39 @@
           <div class="cmp-grid" data-compare></div>
         </div>
 
+        <div class="card remind-card" id="pf-remind">
+          <div class="card-head">
+            <h3>Payment reminders</h3>
+            <label class="check"><input type="checkbox" id="pf-remind-on" /> <span>Remind me</span></label>
+          </div>
+          <p class="card-note">Put each EMI or interest payment in your calendar, with the amount and an alert at the time you choose.</p>
+          <div data-remind-body hidden>
+            <div class="refi-form">
+              <div class="field"><label for="pf-remind-when">Remind me</label>
+                <select id="pf-remind-when"><option value="0">On the due date</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="5">5 days before</option><option value="7">A week before</option><option value="day">On a date I pick</option></select>
+                <small>Payments are due on the 1st.</small></div>
+              <div class="field" data-remind-day><label for="pf-remind-day">Date each month <span class="unit">1 to 31</span></label><input id="pf-remind-day" type="number" min="1" max="31" step="1" inputmode="numeric" /><small data-remind-day-note></small></div>
+              <div class="field"><label for="pf-remind-time">At</label><input id="pf-remind-time" type="time" /></div>
+              <div class="field"><label for="pf-remind-span">For</label>
+                <select id="pf-remind-span"><option value="12">Next 12 payments</option><option value="24">Next 24 payments</option><option value="all">All payments</option></select></div>
+              <div class="field" data-remind-each><label for="pf-remind-each">With several loans</label>
+                <select id="pf-remind-each"><option value="">One for all loans</option><option value="1">One for each loan</option></select></div>
+            </div>
+            <div data-remind-out></div>
+            <button type="button" class="btn" id="pf-remind-add"></button>
+            <details class="more">
+              <summary>How to add, change or stop them</summary>
+              <ul class="tips">
+                <li><b>iPhone, iPad or Mac:</b> open the file, then choose <b>Add All</b>.</li>
+                <li><b>Android:</b> open the file with your calendar app. If it can’t add it, use Google Calendar on a computer.</li>
+                <li><b>Google Calendar on a computer:</b> Settings → <b>Import &amp; export</b> → choose the file. It may use its own alert time, so check the calendar’s notification setting.</li>
+                <li><b>Tip:</b> put them in a calendar of their own, such as “Loans”. Then you can remove or replace them all at once.</li>
+                <li><b>If your loans, rates or reminder time change,</b> delete the old reminders and add them again. This app can’t change or delete what is already in your calendar.</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+
         <div class="card tax-loan-card" id="pf-tax">
           <div class="card-head"><h3>Tax on your loans</h3></div>
           <p class="card-note" data-tax-src></p>
@@ -815,6 +848,7 @@
   <script src="js/calc.js" defer></script>
   <script src="js/tax.js" defer></script>
   <script src="js/strategy.js" defer></script>
+  <script src="js/reminders.js" defer></script>
   <script src="js/guide.js" defer></script>
   <script src="js/tour.js" defer></script>
   <script src="js/config.js" defer></script>
