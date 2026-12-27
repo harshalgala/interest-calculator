@@ -131,6 +131,9 @@
     let totOut = Math.max(-initial, 0);
     let totInt = 0;
     let agg = { dep: 0, wd: 0, int: 0 };
+    // The same flows in today's money, when an inflation rate is given.
+    const inflation = Math.max(0, num(p.inflation));
+    let realIn = 0, realOut = 0, realBal = initial, realNet = initial, realAgg = { dep: 0, wd: 0 };
     const months = [];
     const bal = () => (mode === 'compound' ? B : P + I);
 
@@ -160,6 +163,9 @@
         if (mode === 'compound') B += net; else P += net;
         agg.dep += flowIn; agg.wd += flowOut;
         totIn += flowIn; totOut += flowOut;
+        const lvl = priceLevel(inflation, e.t);
+        realAgg.dep += flowIn / lvl; realAgg.wd += flowOut / lvl;
+        realIn += flowIn / lvl; realOut += flowOut / lvl;
       }
 
       if (e.month) {
@@ -168,6 +174,13 @@
           deposits: agg.dep, withdrawals: agg.wd, interest: agg.int,
           balance: bal(),
         });
+        if (inflation) {
+          const b = bal() / priceLevel(inflation, e.t), net = realAgg.dep - realAgg.wd;
+          realNet += net;
+          // What is left after prices rose: the real balance less what was put in, so it can be negative.
+          months.at(-1).today = { deposits: realAgg.dep, withdrawals: realAgg.wd, interest: b - realBal - net, balance: b, cumNet: realNet, cumInterest: b - realNet };
+          realBal = b; realAgg = { dep: 0, wd: 0 };
+        }
         agg = { dep: 0, wd: 0, int: 0 };
       }
     }
@@ -185,6 +198,10 @@
         interest: sum(slice, 'interest'),
         balance: slice[slice.length - 1].balance,
       });
+      if (inflation) {
+        const r = slice.map((m) => m.today), last = r[r.length - 1];
+        years[y].today = { deposits: sum(r, 'deposits'), withdrawals: sum(r, 'withdrawals'), interest: sum(r, 'interest'), balance: last.balance, cumNet: last.cumNet, cumInterest: last.cumInterest };
+      }
     }
     addCumulative(months, initial);
     addCumulative(years, initial);
@@ -203,6 +220,56 @@
       termYears: T,
       months,
       years,
+      today: inflation ? {
+        futureValue: bal() / priceLevel(inflation, T),
+        totalDeposits: Math.max(initial, 0) + realIn, totalWithdrawals: Math.max(-initial, 0) + realOut,
+        totalInterest: bal() / priceLevel(inflation, T) - initial - realIn + realOut,
+      } : null,
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Today's money                                                      */
+  /* ------------------------------------------------------------------ */
+
+  /** What costs 1 today costs this much after `years`, with prices rising `inflation` % a year. The past counts as today. */
+  function priceLevel(inflation, years) { return Math.pow(1 + Math.max(0, num(inflation)) / 100, Math.max(0, years)); }
+  /** The same between two day numbers. */
+  function priceLevelOn(inflation, day, today) { return priceLevel(inflation, (day - today) / 365.25); }
+
+  /**
+   * One side of portfolio() ('selected', 'io' or 'emi') with every amount in today's money.
+   * Each payment is converted on its own due date; a prepayment on the due date of its month.
+   */
+  function sideToday(side, inflation, today) {
+    let cum = 0;
+    const rows = side.rows.map((r) => {
+      const k = 1 / priceLevelOn(inflation, r.due, today);
+      cum += r.interest * k;
+      return { ...r, interest: r.interest * k, added: r.added * k, principal: r.principal * k, prepaid: r.prepaid * k, payment: r.payment * k,
+        balance: r.balance * k, balances: r.balances.map((b) => b * k), cumInterest: cum };
+    });
+    return { ...side, rows, totalInterest: cum, totalAdded: sum(rows, 'added'), totalPrincipal: sum(rows, 'principal'), totalPrepaid: sum(rows, 'prepaid'), totalPaid: sum(rows, 'payment') };
+  }
+  /** The interest one loan charges from the day `from` on (default: all of it), in today's money. */
+  function interestToday(loan, inflation, today, from = -Infinity) {
+    return loan.periods.reduce((t, p) => t + (p.due >= from ? p.interest / priceLevelOn(inflation, p.due, today) : 0), 0);
+  }
+  /** Totals and yearly balances of loanSchedule(p) in today's money, for a loan starting today. */
+  function scheduleToday(sc, p, inflation) {
+    const at = (t) => priceLevel(inflation, t);
+    let fees = 0;
+    if (sc.fees > 0) {
+      fees = num(p.feeUpfront);
+      for (let m = 1; m <= Math.ceil(sc.lifeYears * 12 - 1e-9); m++) fees += num(p.feeMonthly) / at(m / 12);
+      for (let y = 0; y < Math.ceil(sc.lifeYears - 1e-9); y++) fees += num(p.feeAnnual) / at(y); // charged as each year starts
+    }
+    let cum = 0;
+    const cums = sc.rows.map((r) => (cum += r.interest / at(r.t)));
+    const totalPaid = sc.rows.reduce((t, r) => t + r.payment / at(r.t), 0);
+    return {
+      totalInterest: cum, totalPaid, fees, totalCost: totalPaid + fees,
+      years: sc.years.map((y, i) => ({ t: y.t, balance: y.balance / at(y.t), cumInterest: cums[Math.min((i + 1) * sc.perYear, cums.length) - 1] })),
     };
   }
 
@@ -413,11 +480,21 @@
       cum += it;
       years.push({ period: y, t: Math.min(y, t), partial: span < 1, interest: it, cumInterest: cum, balance: P + cum });
     }
+    const inflation = Math.max(0, num(p.inflation));
+    if (inflation) {
+      let prev = P;
+      for (const x of years) {
+        const b = x.balance / priceLevel(inflation, x.t);
+        x.today = { interest: b - prev, cumInterest: b - P, balance: b };
+        prev = b;
+      }
+    }
     const compoundMonthly = P * Math.pow(1 + r / 12, 12 * t);
     return {
       principal: P, interest, maturity: P + interest, termYears: t,
       perYear: P * r, perMonth: (P * r) / 12, perDay: (P * r) / 365,
       compoundMonthly, years,
+      today: inflation ? { maturity: (P + interest) / priceLevel(inflation, t), interest: (P + interest) / priceLevel(inflation, t) - P, compoundMonthly: compoundMonthly / priceLevel(inflation, t) } : null,
     };
   }
 
@@ -1000,7 +1077,7 @@
     const inflation = Math.max(0, num(p.inflation));
     const stepPct = Math.max(0, num(p.stepPct));
     const base = {
-      initial, rate, years: 0, months, compoundFreq: 'monthly',
+      initial, rate, inflation, years: 0, months, compoundFreq: 'monthly',
       contribFreq: 'monthly', contribChangeType: 'percent', contribChangeValue: stepPct,
     };
     const run = (contribution) => compound({ ...base, contribution });
@@ -1038,6 +1115,7 @@
     FREQ, FREQ_LABEL, LOAN_FREQ, DAY_BASIS, compound, solveLoan, loanSchedule, simple, pmt, pv, nper, num,
     dayNum, isoDay, ymd, firstOf, nextFirst, daysInMonth, dailyLoan, balanceAt, portfolio, portfolioDays, steppedPmt,
     shiftRates, rateShock, rateShockCurve, monthsBetween, refinance, addMonths, goal,
+    priceLevel, priceLevelOn, sideToday, interestToday, scheduleToday,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;

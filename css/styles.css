@@ -106,6 +106,17 @@ button, input, select { font: inherit; color: inherit; }
 .dash-sub { font-size: .85rem; margin-bottom: .5rem !important; }
 .dash-none { margin: 0; }
 
+/* ------------------------------ Today's money ------------------------------ */
+.real-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .75rem 1rem; }
+.real-bar:not(.card) { padding: 0 0 .75rem; }
+.real-bar .check { font-weight: 600; }
+.real-bar .card-note { flex: 1 1 100%; margin: 0; }
+.real-rate { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .85rem; color: var(--muted); }
+.real-bar .real-rate input[data-real-rate] { width: 5rem; padding: .35rem .5rem; }
+.real-bar.on { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); }
+.real-tag { display: none; }
+.is-real .real-tag { display: inline-block; }
+
 /* ------------------------------ Top bar & tabs ------------------------------ */
 .topbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
@@ -246,7 +257,7 @@ details.advanced[open] { display: grid; gap: .8rem; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(max(185px, var(--n, 1) * .66rem + 2.1rem), 100%), 1fr)); gap: .75rem; }
 /* Phones: two to a row, but a long amount takes a row of its own rather than widening the page. */
 @media (max-width: 420px) { .stats { display: flex; flex-wrap: wrap; gap: .5rem; } .stat { flex: 1 1 calc(50% - .25rem); } .stat-value { font-size: .9rem; } }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .8rem .95rem; display: grid; gap: .15rem; box-shadow: var(--shadow); }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .8rem .95rem; display: grid; align-content: start; gap: .15rem; box-shadow: var(--shadow); }
 .stat-label { font-size: .75rem; color: var(--muted); font-weight: 600; }
 .stat-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 700; overflow-wrap: break-word; }
 .stat.pos .stat-value { color: var(--pos); }
@@ -611,7 +622,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 @media print {
   :root { --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --muted: #555; --border: #ccc; --shadow: none; }
   body { font-size: 11pt; }
-  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog, .tour, .guide-tour, .remind-card { display: none !important; }
+  .tabs, .top-actions, .actions, .footer, .toast, .mini-bar, button, .segmented.small, .docbar, .dialog, .tour, .guide-tour, .remind-card, .real-bar:not(.on) { display: none !important; }
   .off[data-in="schedule"] { display: block !important; } /* always print the figures, whichever section is open */
   .panel[data-calc] { grid-template-columns: 1fr; }
   .form { position: static; max-height: none; overflow: visible; }

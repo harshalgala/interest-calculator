@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever you change any file so users get the update.
-const VERSION = 'v26';
+const VERSION = 'v27';
 const ASSETS = [
   './', 'index.html', 'css/styles.css', 'js/calc.js', 'js/tax.js', 'js/strategy.js', 'js/reminders.js', 'js/guide.js', 'js/tour.js', 'js/config.js', 'js/cloud.js', 'js/app.js',
   'vendor/chart.umd.js', 'vendor/supabase.js',

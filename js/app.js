@@ -229,6 +229,40 @@
     if (el.classList.contains('hero-value')) el.style.setProperty('--n', longest([val]));
   };
 
+  /* ------------------------------ Today's money ------------------------------ */
+  // One switch and one inflation rate for every calculator, kept on this device like the currency:
+  // it changes how amounts are shown, not the calculation, so it isn't in saves or shared links.
+  // Payments someone will actually make (next payment, EMI, loan schedules, reminders) are never converted.
+  const realSet = { on: store.get('cic.real', false) === true, rate: String(store.get('cic.inflation', '5') ?? '') };
+  const inflation = () => (realSet.on ? Math.min(100, Math.max(0, num(realSet.rate))) : 0);
+  const REAL_OFF = 'Prices rise, so the same money buys less later. Turn this on to see what future amounts are worth today.';
+  for (const box of $$('[data-real]')) {
+    box.innerHTML = `<label class="check"><input type="checkbox" data-real-on /> <span>Show in today’s money</span></label>
+      ${box.hasAttribute('data-own') ? '' : '<label class="real-rate"><span>Inflation</span> <input type="number" min="0" max="100" step="any" inputmode="decimal" data-real-rate /> <span>% a year</span></label>'}
+      <p class="card-note" data-real-note></p>`;
+  }
+  /** Bring a calculator's switch up to date. note: what the figures below it mean while it is on. */
+  function realSync(panel, note, infl = inflation()) {
+    const box = $('[data-real]', panel), rate = $('[data-real-rate]', box);
+    $('[data-real-on]', box).checked = realSet.on;
+    box.classList.toggle('on', infl > 0);
+    panel.classList.toggle('is-real', infl > 0);
+    if (rate) { rate.closest('label').hidden = !realSet.on; if (rate !== document.activeElement) rate.value = realSet.rate; }
+    $('[data-real-note]', box).textContent = !realSet.on ? REAL_OFF : infl > 0 ? note : 'Enter how fast you expect prices to rise.';
+  }
+  let realTimer;
+  function realChanged(wait) {
+    store.set('cic.real', realSet.on); store.set('cic.inflation', realSet.rate);
+    clearTimeout(realTimer); realTimer = setTimeout(refreshAll, wait);
+  }
+  document.addEventListener('input', (e) => {
+    if (e.target.matches('[data-real-on]')) { realSet.on = e.target.checked; realChanged(0); }
+    else if (e.target.matches('[data-real-rate]')) { realSet.rate = e.target.value; realChanged(200); }
+  });
+  const asToday = (rows) => rows.map((r) => ({ ...r, ...r.today }));
+  /** Money columns that hold converted amounts say so in the CSV too. */
+  const todayCols = (cols, on) => (on ? cols.map((c) => (c && c.money ? { ...c, csvLabel: `${c.label} (today's money)` } : c)) : cols);
+
   /* ------------------------------ Daily · multi-loan: form ------------------------------ */
   const C = window.Calc;
   const DAY = 86400000;
@@ -528,7 +562,7 @@
 
     if (!S.rows.length) {
       out(panel, 'heroLabel', 'Next payment'); out(panel, 'hero', '—'); out(panel, 'heroSub', 'Enter at least one loan');
-      renderStats(panel, []); $('[data-compare]', panel).innerHTML = ''; renderTable(panel, [], []); out(panel, 'tableNote', '');
+      $('[data-real]', panel).hidden = true; renderStats(panel, []); $('[data-compare]', panel).innerHTML = ''; renderTable(panel, [], []); out(panel, 'tableNote', '');
       for (const id of ['chart-pf-pay', 'chart-pf-bal', 'chart-pf-cmpint', 'chart-pf-cmpbal', 'chart-pf-shock']) destroyChart(id);
       shockInp = null; shockCurveKey = ''; clearTimeout(shockTimer); shockTimer = null; shockCard.hidden = true;
       refiInp = null; refiCard.hidden = true; destroyChart('chart-pf-refi');
@@ -548,15 +582,20 @@
 
     // Stats
     const hasLumps = inp.loans.some((l) => l.lumps.length);
-    const saved = hasLumps ? C.portfolio({ ...inp, loans: inp.loans.map((l) => ({ ...l, lumps: [] })) }).selected.totalInterest - S.totalInterest : 0;
+    // The overview can be in today's money; the hero above and the schedule below keep the real payments.
+    const infl = inflation(), view$ = (side) => (infl ? C.sideToday(side, infl, today) : side), int$ = (l) => (infl ? C.interestToday(l, infl, today) : l.totalInterest);
+    const V = view$(S), vIo = view$(pf.io), vEmi = view$(pf.emi), inToday = infl ? ' in today’s money' : '';
+    const last = S.rows.at(-1), lastV = V.rows.at(-1);
+    realSync(panel, `Totals and charts here are in today’s money. Your last payment, ${money(last.payment)} on ${fmtDate(last.due)}, will feel like ${money(lastV.payment)} does now. The amounts you pay don’t change: see the next payment above and the Schedule.`);
+    const saved = hasLumps ? view$(C.portfolio({ ...inp, loans: inp.loans.map((l) => ({ ...l, lumps: [] })) }).selected).totalInterest - V.totalInterest : 0;
     const todayRow = C.portfolioDays(pf, monthOf(today)).find((d) => d.day === today);
     renderStats(panel, [
       ['Total borrowed', money(pf.totalBorrowed)],
-      ['Total interest', money(S.totalInterest), 'neg'],
-      ['Total paid', money(S.totalPaid + S.totalPrepaid)],
-      S.totalPrepaid > 0 && ['Prepayments', money(S.totalPrepaid), 'pos'],
-      S.totalAdded > 0.005 && ['Interest added to the loan', money(S.totalAdded), 'neg'],
-      saved > 0.005 && ['Interest saved by prepaying', money(saved), 'pos'],
+      [`Total interest${inToday}`, money(V.totalInterest), 'neg'],
+      [`Total paid${inToday}`, money(V.totalPaid + V.totalPrepaid)],
+      S.totalPrepaid > 0 && [`Prepayments${inToday}`, money(V.totalPrepaid), 'pos'],
+      S.totalAdded > 0.005 && [`Interest added to the loan${inToday}`, money(V.totalAdded), 'neg'],
+      saved > 0.005 && [`Interest saved by prepaying${inToday}`, money(saved), 'pos'],
       todayRow && todayRow.interest > 0 && ['Interest per day today', money(todayRow.interest)],
       ['Debt-free on', fmtDate(S.endDue), 'accent'],
     ]);
@@ -568,7 +607,7 @@
       <div class="cmp-opt${chosen ? ' chosen' : ''}">
         <span class="cmp-opt-title"><span>${title}</span>${chosen ? '<span>✓ your choice</span>' : ''}</span>
         <span class="cmp-big">${big}</span><span class="cmp-small">${bigNote}</span>
-        <span class="cmp-small">Total interest <b>${total}</b></span>
+        <span class="cmp-small">Total interest${inToday} <b>${total}</b></span>
         ${extra ? `<span class="cmp-small">${extra}</span>` : ''}
       </div>`;
     const cards = valid.map((l) => {
@@ -576,7 +615,8 @@
       const first = sel.periods[0];
       const ioMonth = sel.dailyInterest * 31;
       const balloon = io.periods.at(-1)?.principal ?? 0;
-      tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += io.totalInterest; tot.emiPay += em.firstEmi; tot.emi += em.totalInterest;
+      const ioInt = int$(io), emInt = int$(em);
+      tot.daily += sel.dailyInterest; tot.ioMonth += ioMonth; tot.io += ioInt; tot.emiPay += em.firstEmi; tot.emi += emInt;
       const chg = em.emiChanges[0];
       const stepPct = num(l.input.stepPct);
       const emiNote = stepPct > 0
@@ -585,7 +625,7 @@
           ? `a month, ${money(chg.emi)} from ${fmtDate(chg.due)}${em.emiChanges.length > 1 ? ` (+${em.emiChanges.length - 1} more changes)` : ''}`
           : `a month for ${em.months} months`;
       const rateTxt = [`${sel.rate}%`, ...sel.rateChanges.map((c) => `${c.rate}% from ${fmtDate(c.d)}`)].join(' → ');
-      const saves = io.totalInterest - em.totalInterest;
+      const saves = ioInt - emInt;
       return `
         <div class="cmp-card">
           <div class="cmp-head">
@@ -593,8 +633,8 @@
             <span class="cmp-meta">${money(sel.amount)} · ${rateTxt} · from ${fmtDate(sel.start)}</span>
           </div>
           <div class="cmp-opts">
-            ${opt('Interest only', sel.mode === 'io', money(ioMonth), `a month (31 days at ${sel.rate}%)`, money(io.totalInterest), `+ ${money(balloon)} principal at the end`)}
-            ${opt('Principal + interest (EMI)', sel.mode === 'emi', money(em.firstEmi), emiNote, money(em.totalInterest), `Paid off ${fmtDate(em.endDue)}`)}
+            ${opt('Interest only', sel.mode === 'io', money(ioMonth), `a month (31 days at ${sel.rate}%)`, money(ioInt), `+ ${money(balloon)} principal at the end`)}
+            ${opt('Principal + interest (EMI)', sel.mode === 'emi', money(em.firstEmi), emiNote, money(emInt), `Paid off ${fmtDate(em.endDue)}`)}
           </div>
           <div class="cmp-foot">
             <span>Interest per day <b>${money(sel.dailyInterest)}</b></span>
@@ -622,19 +662,19 @@
     const dueTitle = (rows) => (i) => (rows[i] ? `Due ${fmtDate(rows[i].due)} · for ${fmtMonth(rows[i].month)}` : '');
     const bar = (label, data, cssName) => ({ label, data, backgroundColor: cssVar(cssName), borderWidth: 0, categoryPercentage: 0.92, barPercentage: 1, stack: 'pay' });
     // Interest added to the loan (in a break) is charged but not paid on the 1st, so it is left out here.
-    const paySets = [bar('Interest', S.rows.map((r) => r.interest - r.added), '--v-int'), bar('Principal', S.rows.map((r) => r.principal), '--v-prin')];
-    if (S.totalPrepaid > 0) paySets.push(bar('Prepayment', S.rows.map((r) => r.prepaid), '--v-pre'));
+    const paySets = [bar('Interest', V.rows.map((r) => r.interest - r.added), '--v-int'), bar('Principal', V.rows.map((r) => r.principal), '--v-prin')];
+    if (S.totalPrepaid > 0) paySets.push(bar('Prepayment', V.rows.map((r) => r.prepaid), '--v-pre'));
     // A balloon (interest-only principal at the end) or a big prepayment would flatten every
     // ordinary month, so cap the scale near the regular payments and list what goes past it.
-    const totals = S.rows.map((r) => r.payment + r.prepaid);
+    const totals = V.rows.map((r) => r.payment + r.prepaid);
     const sorted = [...totals].sort((a, b) => a - b);
     const typical = sorted[Math.floor((sorted.length - 1) * 0.95)] || 0;
     const cap = typical > 0 && sorted.at(-1) > typical * 2.5 ? typical * 1.25 : undefined;
-    const over = cap ? S.rows.filter((r, i) => totals[i] > cap) : [];
+    const over = cap ? V.rows.filter((r, i) => totals[i] > cap) : [];
     out(panel, 'payNote', over.length
       ? `Off the scale: ${over.slice(0, 4).map((r) => `${fmtDate(r.due)} ${money(r.payment + r.prepaid)}${r.prepaid > 0 ? ' (incl. prepayment)' : r.principal > typical ? ' (principal repaid at the end)' : ''}`).join(' · ')}${over.length > 4 ? ` and ${over.length - 4} more` : ''}. Hover a bar for its full amount.`
       : S.totalAdded > 0.005
-        ? `Interest and principal due on each 1st. In a payment break, ${money(S.totalAdded)} of interest in all is added to the loan instead of being paid.`
+        ? `Interest and principal due on each 1st. In a payment break, ${money(V.totalAdded)} of interest in all is added to the loan instead of being paid.`
         : 'Interest and principal due on each 1st, for the loans as you set them up.');
     drawChart('chart-pf-pay', labels, paySets, { type: 'bar', stacked: true, xTitle: 'Payment date', tipTitle: dueTitle(S.rows), maxTicks: 12, yMax: cap });
 
@@ -645,7 +685,7 @@
       : [...valid.filter((l) => l.idx < 7).map((l) => ({ label: l.name, idxs: [l.idx], color: color(l) })),
         { label: 'Other loans', idxs: valid.filter((l) => l.idx >= 7).map((l) => l.idx), color: cssVar('--v-other') }];
     drawChart('chart-pf-bal', labels, series.map((sr, i) => ({
-      label: sr.label, data: S.rows.map((r) => sr.idxs.reduce((s, x) => s + r.balances[x], 0)),
+      label: sr.label, data: V.rows.map((r) => sr.idxs.reduce((s, x) => s + r.balances[x], 0)),
       borderColor: sr.color, backgroundColor: sr.color + 'aa', fill: i === 0 ? 'origin' : '-1', borderWidth: 1.5,
       pointHoverBorderColor: surface, pointHoverBorderWidth: 2, pointHoverBackgroundColor: sr.color,
     })), { stacked: true, xTitle: 'Payment date', tipTitle: dueTitle(S.rows), maxTicks: 12 });
@@ -662,12 +702,12 @@
     const ioC = cssVar('--v7'), emiC = cssVar('--v3');
     const line = (label, data, c, dashed) => ({ label, data, borderColor: c, backgroundColor: c, borderDash: dashed ? [6, 4] : [], pointHoverBorderColor: surface, pointHoverBorderWidth: 2 });
     drawChart('chart-pf-cmpint', cLabels, [
-      line('Interest only', carry(pf.io.rows, 'cumInterest', pf.io.totalInterest), ioC, true),
-      line('Principal + interest', carry(pf.emi.rows, 'cumInterest', pf.emi.totalInterest), emiC, false),
+      line('Interest only', carry(vIo.rows, 'cumInterest', vIo.totalInterest), ioC, true),
+      line('Principal + interest', carry(vEmi.rows, 'cumInterest', vEmi.totalInterest), emiC, false),
     ], { xTitle: '', tipTitle: cTitle, maxTicks: 6 });
     drawChart('chart-pf-cmpbal', cLabels, [
-      line('Interest only', carry(pf.io.rows, 'balance', 0), ioC, true),
-      line('Principal + interest', carry(pf.emi.rows, 'balance', 0), emiC, false),
+      line('Interest only', carry(vIo.rows, 'balance', 0), ioC, true),
+      line('Principal + interest', carry(vEmi.rows, 'balance', 0), emiC, false),
     ], { xTitle: '', tipTitle: cTitle, maxTicks: 6 });
 
     // Schedule
@@ -1502,7 +1542,16 @@
     }
 
     // Three ways compared
-    const scen = [['now', 'As now', now], ['plan', 'Suggested plan', P], ['invest', 'Invest instead', I]];
+    const infl = inflation(), worth = (v, d) => v / C.priceLevelOn(infl, d, today);
+    realSync(panel, 'This comparison is in today’s money. The steps and savings above stay in the amounts of their day.');
+    // Tax saved is credited when each tax year ends, so it is converted then.
+    const inNow = (s) => (!infl ? { ...s, net: s.rows.map((x) => x.net), debt: s.rows.map((x) => x.debt) } : {
+      ...s, netEnd: worth(s.netEnd, r.H), interestFrom: s.res.reduce((t, l) => t + C.interestToday(l, infl, today, r.m0), 0),
+      taxBenefit: s.benefitByRow.reduce((t, b, i) => t + worth(b - (i ? s.benefitByRow[i - 1] : 0), s.rows[i].d), 0),
+      net: s.rows.map((x) => worth(x.net, x.d)), debt: s.rows.map((x) => worth(x.debt, x.d)),
+    });
+    const [vNow, vPlan, vInv] = [now, P, I].map(inNow);
+    const scen = [['now', 'As now', vNow], ['plan', 'Suggested plan', vPlan], ['invest', 'Invest instead', vInv]];
     const row = (label, f) => `<tr><th scope="row">${label}</th>${scen.map(([k, , s]) => `<td class="num${k === 'plan' ? ' hl' : ''}">${f(s)}</td>`).join('')}</tr>`;
     $('#st-scen').innerHTML = `<thead><tr><th></th>${scen.map(([k, l]) => `<th class="num${k === 'plan' ? ' hl' : ''}">${l}</th>`).join('')}</tr></thead><tbody>
       ${row('Interest from today', (s) => money(s.interestFrom))}
@@ -1516,8 +1565,8 @@
     const line = (label, data, c, dashed) => ({ label, data, borderColor: c, backgroundColor: c, borderDash: dashed ? [6, 4] : [], pointHoverBorderColor: surface, pointHoverBorderWidth: 2 });
     const tip = (i) => (r.months[i] ? fmtDate(r.months[i]) : '');
     const cNow = cssVar('--v7'), cPlan = cssVar('--v3'), cInv = cssVar('--v1');
-    drawChart('chart-st-net', labels, [line('As now', now.rows.map((x) => x.net), cNow, true), line('Suggested plan', P.rows.map((x) => x.net), cPlan), line('Invest instead', I.rows.map((x) => x.net), cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
-    drawChart('chart-st-debt', labels, [line('As now', now.rows.map((x) => x.debt), cNow, true), line('Suggested plan', P.rows.map((x) => x.debt), cPlan), line('Invest instead', I.rows.map((x) => x.debt), cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
+    drawChart('chart-st-net', labels, [line('As now', vNow.net, cNow, true), line('Suggested plan', vPlan.net, cPlan), line('Invest instead', vInv.net, cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
+    drawChart('chart-st-debt', labels, [line('As now', vNow.debt, cNow, true), line('Suggested plan', vPlan.debt, cPlan), line('Invest instead', vInv.debt, cInv)], { xTitle: '', tipTitle: tip, maxTicks: 6 });
 
     // Tax picture
     const tc = $('#st-taxcard');
@@ -1677,36 +1726,42 @@
     compound: {
       title: 'Savings',
       run(panel, inp) {
-        const r = window.Calc.compound(inp);
-        out(panel, 'futureValue', money(r.futureValue));
-        out(panel, 'heroSub', r.termYears > 0 ? `after ${term(r.termYears)}` : 'Enter a term to see growth');
+        const infl = inflation();
+        const r = window.Calc.compound({ ...inp, inflation: infl });
+        const v = { ...r, ...r.today };
+        const growth = infl ? 'Growth after inflation' : 'Interest';
+        realSync(panel, `Everything below is in today’s money, with each deposit counted at what it’s worth when you make it. ${v.totalInterest < -0.005 ? 'Prices rise faster than this grows, so it buys less over time.' : 'Growth is what’s left after prices rise.'}`);
+        out(panel, 'heroLabel', infl ? 'Future value in today’s money' : 'Future value');
+        out(panel, 'futureValue', money(v.futureValue));
+        out(panel, 'heroSub', r.termYears > 0 ? `after ${term(r.termYears)}${infl ? ` · the balance will say ${money(r.futureValue)}` : ''}` : 'Enter a term to see growth');
         renderStats(panel, [
           ['Initial amount', money(r.initial)],
-          ['Deposits added', money(r.totalDeposits - Math.max(r.initial, 0)), 'pos'],
-          r.totalWithdrawals > 0 && ['Total withdrawals', money(r.totalWithdrawals), 'neg'],
-          ['Total interest', money(r.totalInterest), r.totalInterest >= 0 ? 'accent' : 'neg'],
+          ['Deposits added', money(v.totalDeposits - Math.max(r.initial, 0)), 'pos'],
+          r.totalWithdrawals > 0 && ['Total withdrawals', money(v.totalWithdrawals), 'neg'],
+          [infl ? growth : 'Total interest', money(v.totalInterest), v.totalInterest >= 0 ? 'accent' : 'neg'],
           r.effectiveAnnualRate != null && ['Effective annual rate', pct(r.effectiveAnnualRate, 3)],
-          ['Net invested', money(r.futureValue - r.totalInterest)],
+          infl > 0 && r.effectiveAnnualRate != null && ['Rate after inflation', pct((1 + r.effectiveAnnualRate) / (1 + infl / 100) - 1, 3)],
+          ['Net invested', money(v.futureValue - v.totalInterest)],
         ]);
 
         const useMonths = r.termYears <= 2;
-        const pts = useMonths ? r.months : r.years;
+        const pts = asToday(useMonths ? r.months : r.years);
         const labels = ['0', ...pts.map((p) => yearLabel(p.t))];
         drawChart('chart-compound', labels, [
           ds('Contributions', [r.initial, ...pts.map((p) => p.cumNet)], cssVar('--c2'), 'origin'),
-          ds('Interest', [0, ...pts.map((p) => p.cumInterest)], cssVar('--c1'), '-1'),
+          ds(growth, [0, ...pts.map((p) => p.cumInterest)], cssVar('--c1'), '-1'),
         ], { stacked: true });
 
         const view = $(`input[name="view-compound"]:checked`).value;
-        const rows = view === 'months' ? r.months : r.years;
+        const rows = asToday(view === 'months' ? r.months : r.years);
         const cols = [
           { key: 'period', label: view === 'months' ? 'Month' : 'Year', fmt: (v, row) => (row.partial ? `${v}*` : v) },
           { key: 'deposits', label: 'Deposits', money: true, num: true },
           r.totalWithdrawals > 0 && { key: 'withdrawals', label: 'Withdrawals', money: true, num: true },
-          { key: 'interest', label: 'Interest', money: true, num: true },
+          { key: 'interest', label: growth, money: true, num: true },
           { key: 'balance', label: 'Balance', money: true, num: true },
         ].filter(Boolean);
-        renderTable(panel, cols, rows, { balance: r.initial });
+        renderTable(panel, todayCols(cols, infl), rows, { balance: r.initial });
         return { summary: `${money(r.futureValue)} after ${term(r.termYears)}`, facts: r };
       },
     },
@@ -1725,7 +1780,7 @@
         if (s.error) {
           notice.hidden = false; notice.className = 'notice error'; notice.textContent = s.error;
           out(panel, 'hero', '—'); out(panel, 'heroSub', '');
-          renderStats(panel, []); renderTable(panel, [], []);
+          $('[data-real]', panel).hidden = true; renderStats(panel, []); renderTable(panel, [], []);
           if (charts['chart-loan']) { charts['chart-loan'].destroy(); delete charts['chart-loan']; }
           return { summary: 'Invalid inputs' };
         }
@@ -1756,19 +1811,23 @@
         if (sc.warning) msgs.push(sc.warning);
         notice.hidden = !msgs.length; notice.className = 'notice'; notice.textContent = msgs.join(' ');
 
-        const savedInt = plain.totalInterest - sc.totalInterest;
+        const infl = inflation(), inToday = infl ? ' in today’s money' : '';
+        const v = infl ? { ...sc, ...C.scheduleToday(sc, s, infl) } : sc, vPlain = infl ? { ...plain, ...C.scheduleToday(plain, s, infl) } : plain;
+        const last = sc.rows.at(-1);
+        realSync(panel, `Totals and the chart are in today’s money${last ? `, for a loan that starts now. Your last repayment, ${money(last.payment)} after ${term(last.t)}, will feel like ${money(last.payment / C.priceLevel(infl, last.t))} does now` : ''}. The repayment and the schedule show what you’ll actually pay.`);
+        const savedInt = vPlain.totalInterest - v.totalInterest;
         const savedTime = (plain.periods - sc.periods) / sc.perYear;
         renderStats(panel, [
           s.solved !== 'repayment' && ['Repayment', `${money(sc.repayment)} / ${fw}`],
           sc.ioPayment != null && ['Interest-only repayment', `${money(sc.ioPayment)} / ${fw}`],
           num(s.extra) > 0 && ['Repayment incl. extra', `${money(sc.repayment + num(s.extra))} / ${fw}`],
-          ['Total interest', money(sc.totalInterest), 'neg'],
-          ['Total repayments', money(sc.totalPaid)],
+          [`Total interest${inToday}`, money(v.totalInterest), 'neg'],
+          [`Total repayments${inToday}`, money(v.totalPaid)],
           ['Paid off in', term(sc.lifeYears)],
-          hasExtras && ['Interest saved', money(savedInt), 'pos'],
+          hasExtras && [`Interest saved${inToday}`, money(savedInt), 'pos'],
           hasExtras && ['Time saved', term(Math.max(0, savedTime)), 'pos'],
-          sc.fees > 0 && ['Fees & costs', money(sc.fees)],
-          sc.fees > 0 && ['Total cost of loan', money(sc.totalCost), 'accent'],
+          sc.fees > 0 && [`Fees & costs${inToday}`, money(v.fees)],
+          sc.fees > 0 && [`Total cost of loan${inToday}`, money(v.totalCost), 'accent'],
         ]);
 
         const span = Math.max(sc.years.length, hasExtras ? plain.years.length : 0);
@@ -1776,11 +1835,11 @@
         const labels = ['0', ...src.map((y) => yearLabel(y.t))];
         const pad = (arr) => arr.concat(Array(Math.max(0, labels.length - arr.length)).fill(null));
         const sets = [
-          ds('Balance', pad([num(s.amount), ...sc.years.map((y) => y.balance)]), cssVar('--c2'), 'origin'),
-          ds('Interest paid', pad([0, ...sc.years.map((y) => y.cumInterest)]), cssVar('--c3')),
+          ds('Balance', pad([num(s.amount), ...v.years.map((y) => y.balance)]), cssVar('--c2'), 'origin'),
+          ds('Interest paid', pad([0, ...v.years.map((y) => y.cumInterest)]), cssVar('--c3')),
         ];
         if (hasExtras) {
-          sets.push({ ...ds('Without extras', pad([num(s.amount), ...plain.years.map((y) => y.balance)]), cssVar('--muted')), borderDash: [5, 4], borderWidth: 1.5 });
+          sets.push({ ...ds('Without extras', pad([num(s.amount), ...vPlain.years.map((y) => y.balance)]), cssVar('--muted')), borderDash: [5, 4], borderWidth: 1.5 });
         }
         drawChart('chart-loan', labels, sets);
 
@@ -1810,6 +1869,9 @@
         const notice = $('[data-notice]', panel);
         const say = (kind, text) => { notice.className = `notice ${kind}`; notice.textContent = text; notice.hidden = !text; };
         for (const el of $$('.stats, .chart-card, .table-card', panel)) el.hidden = !!r.error;
+        const infl = realSet.on && !r.error ? r.inflation : 0; // the goal has its own inflation rate
+        realSync(panel, `Savings, growth and balances below are in today’s money, at the ${pct(infl / 100, 2)} inflation you entered. The monthly saving is the amount to put aside.`, infl);
+        $('[data-real]', panel).hidden = !!r.error || !(r.inflation > 0);
         if (r.error) {
           out(panel, 'heroLabel', 'Save each month');
           out(panel, 'hero', '—');
@@ -1831,29 +1893,30 @@
         say('', r.reached ? `You’re already there: what you’ve saved should grow to ${money(r.alone)} by then.` : '');
         renderStats(panel, [
           ['Goal in today’s money', money(r.target)],
-          r.inflation > 0 && ['Goal after inflation', money(r.goalAmount), 'accent'],
+          r.inflation > 0 && [infl ? 'Goal in the money of that day' : 'Goal after inflation', money(r.goalAmount), 'accent'],
           step && ['Monthly in the last year', money(r.monthlyLast)],
-          ['Monthly savings in total', money(r.saved)],
-          ['Growth earned', money(r.interest), r.interest >= 0 ? 'pos' : 'neg'],
+          ['Monthly savings in total', money(infl ? r.plan.today.totalDeposits - r.initial : r.saved)],
+          [infl ? 'Growth after inflation' : 'Growth earned', money(infl ? r.plan.today.totalInterest : r.interest), (infl ? r.plan.today.totalInterest : r.interest) >= 0 ? 'pos' : 'neg'],
           r.inflation > 0 && !r.reached && ['Monthly if prices didn’t rise', money(r.monthlyNoInflation), 'muted'],
         ]);
 
-        const pts = r.months <= 24 ? r.plan.months : r.plan.years;
+        const seen = (rows) => (infl ? asToday(rows) : rows);
+        const pts = seen(r.months <= 24 ? r.plan.months : r.plan.years);
         const labels = ['0', ...pts.map((p) => yearLabel(p.t))];
         drawChart('chart-goal', labels, [
           ds('Your savings', [r.initial, ...pts.map((p) => p.cumNet)], cssVar('--c2'), 'origin'),
-          ds('Growth', [0, ...pts.map((p) => p.cumInterest)], cssVar('--c1'), '-1'),
-          { ...ds(r.inflation > 0 ? 'Goal, as prices rise' : 'Goal', [r.target, ...pts.map((p) => p.goal)], cssVar('--c3')), borderDash: [6, 4], stack: 'goal' },
+          ds(infl ? 'Growth after inflation' : 'Growth', [0, ...pts.map((p) => p.cumInterest)], cssVar('--c1'), '-1'),
+          { ...ds(r.inflation > 0 && !infl ? 'Goal, as prices rise' : 'Goal', [r.target, ...pts.map((p) => (infl ? r.target : p.goal))], cssVar('--c3')), borderDash: [6, 4], stack: 'goal' },
         ], { stacked: true });
 
-        const rows = $('input[name="view-goal"]:checked').value === 'months' ? r.plan.months : r.plan.years;
-        renderTable(panel, [
+        const rows = seen($('input[name="view-goal"]:checked').value === 'months' ? r.plan.months : r.plan.years);
+        renderTable(panel, todayCols([
           { key: 'date', label: 'By', fmt: (v) => fmtDate(v), csv: (v) => C.isoDay(v) },
           { key: 'deposits', label: 'You save', money: true, num: true },
-          { key: 'interest', label: 'Growth', money: true, num: true },
+          { key: 'interest', label: infl ? 'Growth after inflation' : 'Growth', money: true, num: true },
           { key: 'balance', label: 'Balance', money: true, num: true },
-          r.inflation > 0 && { key: 'real', label: 'In today’s money', money: true, num: true },
-        ].filter(Boolean), rows, { balance: r.initial });
+          r.inflation > 0 && !infl && { key: 'real', label: 'In today’s money', money: true, num: true },
+        ].filter(Boolean), infl), rows, { balance: r.initial });
         return { summary: `${money(r.monthly)} a month for ${money(r.goalAmount)} by ${by}`, facts: { ...r, by } };
       },
     },
@@ -1861,23 +1924,27 @@
     simple: {
       title: 'Simple interest',
       run(panel, inp) {
-        const r = window.Calc.simple(inp);
-        out(panel, 'hero', money(r.maturity));
-        out(panel, 'heroSub', `after ${term(r.termYears)}${num(inp.days) ? ` ${num(inp.days)} days` : ''}`.replace(/ 0 mths (\d+ days)/, ' $1'));
+        const infl = inflation();
+        const r = window.Calc.simple({ ...inp, inflation: infl });
+        const v = { ...r, ...r.today };
+        realSync(panel, `The amounts below are in today’s money. ${v.interest < -0.005 ? 'Prices rise faster than this grows, so it buys less over time.' : 'Growth is what’s left after prices rise.'}`);
+        out(panel, 'heroLabel', infl ? 'Maturity amount in today’s money' : 'Maturity amount');
+        out(panel, 'hero', money(v.maturity));
+        out(panel, 'heroSub', `after ${term(r.termYears)}${num(inp.days) ? ` ${num(inp.days)} days` : ''}`.replace(/ 0 mths (\d+ days)/, ' $1') + (infl ? ` · the balance will say ${money(r.maturity)}` : ''));
         renderStats(panel, [
-          ['Interest earned', money(r.interest), 'accent'],
+          [infl ? 'Growth after inflation' : 'Interest earned', money(v.interest), v.interest >= 0 ? 'accent' : 'neg'],
           ['Principal', money(r.principal)],
-          ['Interest per year', money(r.perYear)],
-          ['Interest per month', money(r.perMonth)],
-          ['Interest per day', money(r.perDay)],
-          ['If compounded monthly', money(r.compoundMonthly), 'muted'],
+          !infl && ['Interest per year', money(r.perYear)],
+          !infl && ['Interest per month', money(r.perMonth)],
+          !infl && ['Interest per day', money(r.perDay)],
+          ['If compounded monthly', money(v.compoundMonthly), 'muted'],
         ]);
-        renderTable(panel, [
+        renderTable(panel, todayCols([
           { key: 'period', label: 'Year', fmt: (v, row) => (row.partial ? `${v}*` : v) },
-          { key: 'interest', label: 'Interest', money: true, num: true },
-          { key: 'cumInterest', label: 'Total interest', money: true, num: true },
+          { key: 'interest', label: infl ? 'Growth after inflation' : 'Interest', money: true, num: true },
+          { key: 'cumInterest', label: infl ? 'Total growth' : 'Total interest', money: true, num: true },
           { key: 'balance', label: 'Balance', money: true, num: true },
-        ], r.years, { balance: r.principal });
+        ], infl), asToday(r.years), { balance: r.principal });
         return { summary: `${money(r.maturity)} (interest ${money(r.interest)})` };
       },
     },
@@ -1907,6 +1974,8 @@
   function run(type) {
     const panel = document.getElementById(`panel-${type}`);
     const inp = getInputs(type);
+    const real = $('[data-real]', panel);
+    if (real) { real.hidden = false; realSync(panel, ''); } // the calculator adds its own note, or hides it on an error
     try {
       const res = calcs[type].run(panel, inp);
       lastSummary[type] = res.summary;
@@ -2295,7 +2364,7 @@
       card('goal', 'Goal planner', 'What to save each month to reach an amount by a date.',
         gp && (gp.reached ? 'On track' : money(gp.monthly)), gp && `${gp.reached ? '' : 'a month, '}for ${money(gp.goalAmount)} by ${gp.by}${gp.goalAmount - num(getInputs('goal').target) > 0.5 ? ', with inflation' : ''}`),
       card('compound', 'Savings', 'How your money grows with interest and regular deposits.',
-        ci && ci.termYears > 0 && money(ci.futureValue), ci && `after ${term(ci.termYears)}`),
+        ci && ci.termYears > 0 && money((ci.today || ci).futureValue), ci && `after ${term(ci.termYears)}${ci.today ? ', in today’s money' : ''}`),
     ];
     const tools = [
       card('loan', 'EMI calculator', 'A quick sum for a loan you’re thinking about: the EMI, amount, rate or term.'),

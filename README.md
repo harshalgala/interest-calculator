@@ -21,6 +21,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 - **EMI calculator:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
 - **Goal planner:** the Savings tab in reverse. Enter an amount, a date and what you have so far, and see how much to save each month, with inflation counted. The saving can rise a little each year.
+- **Today’s money:** one switch takes out inflation and shows what future amounts are worth now, in every calculator. What you have to pay is never changed.
 - **Simple interest:** a quick P × R × T, compared with compounding.
 - **Saved:** named calculations in your account that you can open, change and save again.
 - **Tour:** new users are shown around every feature, one step at a time. It can be skipped, and the **?** button starts it again at any time.
@@ -53,6 +54,14 @@ Enter the amount you want in today's money and the date you need it. The goal pl
 For example, ₹10,00,000 in 10 years at 5% inflation becomes ₹16,28,894.63. With ₹1,00,000 already saved and a 10% return, that takes **₹6,630.33 a month**.
 
 ![Goal planner: the monthly saving, and savings and growth meeting the goal](docs/screenshots/goal-planner.png)
+
+## What it's worth in today's money
+
+Prices rise, so an amount ten years from now buys less than it does today. Turn on **Show in today's money** and set the inflation you expect. Totals, balances and charts are converted, each amount on its own date.
+
+For example, ₹10,000 with ₹100 added each month at 5% grows to ₹31,998.32 in 10 years. With prices also rising 5% a year, that buys what **₹19,644.19** buys now. Your next payment, EMI, loan schedules and reminders always show the amount you'll really pay.
+
+![Savings in today's money: the future value, growth after inflation and the balance over time](docs/screenshots/todays-money.png)
 
 ## Reminders for each payment
 
