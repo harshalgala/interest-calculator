@@ -29,13 +29,13 @@ Every tab has charts, schedules, CSV export, print to PDF and share-by-link. You
 
 Interest is charged **every day** on what you owe, **counting the start date**. It is paid on the **1st** for the month before. A rate change applies **from its date**, so that month is split between the old and new rates.
 
-Here is an example. A ₹8,00,000 home loan at 8.45% starts on 14 Nov, and its rate rises to 8.95% on 20 Dec. A ₹14,00,000 top-up at 8.55% starts on 11 Dec. Both are on EMIs for 149 months.
+Here is an example. A ₹10,00,000 home loan at 10% starts on 21 Nov, and its rate rises to 15% on 21 Dec. A ₹5,00,000 top-up at 5% starts on 11 Dec. They are on EMIs for 120 and 60 months.
 
 | Due | Home loan | Top-up loan | **Total** |
 |---|---|---|---|
-| 1 Dec | 17 days of interest | not started | **₹3,148.49** |
-| 1 Jan | 19 days at 8.45% and 12 days at 8.95%, plus principal | 21 days of interest | **₹15,798.89** |
-| 1 Feb | EMI | first EMI | **₹24,192.32** |
+| 1 Dec | 10 days of interest | not started | **₹2,739.73** |
+| 1 Jan | 20 days at 10% and 11 days at 15%, plus principal | 21 days of interest | **₹17,571.86** |
+| 1 Feb | EMI | first EMI | **₹25,569.12** |
 
 | Interest only or EMI, side by side | What you pay each month |
 |---|---|
@@ -45,7 +45,7 @@ Here is an example. A ₹8,00,000 home loan at 8.45% starts on 14 Nov, and its r
 
 List what you own and what's coming in: savings, fixed deposits or CDs, recurring deposits, mutual funds and stocks, PPF and bonds, money you lent, a bonus. The Strategy tab then works out what to do with it:
 - It keeps an emergency fund aside.
-- It compares every rate after tax. An FD at 7% earns about 4.8% after 30% tax, less than an 8.95% loan costs.
+- It compares every rate after tax. An FD at 5% earns about 3.5% after 30% tax, less than a 10% loan costs.
 - It sends spare money to the costliest loan first, and shows how that compares with paying the smallest loan first: the interest each way, and when each loan is closed.
 - It works out whether closing an FD early is worth the penalty.
 - It compares three paths: carrying on as now, the plan, and investing the money instead.
