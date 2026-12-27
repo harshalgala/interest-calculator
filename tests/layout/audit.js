@@ -43,6 +43,7 @@ const BIG_INPUTS = {
   'cic.last.loan': { solveFor: 'repayment', amount: BIG, rate: '10.25', years: '25', months: '6', freq: 'fortnightly', extra: '10000', offset: '1000000', ioYears: '2', feeUpfront: '100000', feeMonthly: '1000', feeAnnual: '10000', rateChanges: [{ year: '2.5', rate: '11.75' }], rateChangeMode: 'keepTerm' },
   'cic.last.compound': { initial: BIG, rate: '10.25', years: '25', months: '6', contribution: '1000000', compoundFreq: 'monthly', contribFreq: 'monthly', contribTiming: 'end', contribChangeType: 'amount', contribChangeValue: '100000', lumps: [{ year: '2.5', amount: '50000000' }] },
   'cic.last.sip': { monthly: '10000000', initial: BIG, years: '30', stepPct: '7.5', low: '-5.25', mid: '10.25', high: '15.75' },
+  'cic.last.retire': { ask: 'need', corpus: BIG, spend: '1000000', stopIn: '25', years: '40', saved: '10000000', inflation: '6.75', low: '5.25', mid: '10.25', high: '15.75', shock: '20' },
   'cic.last.goal': { target: BIG, date: '2065-12-31', initial: BIG, rate: '10.25', inflation: '6.75', stepPct: '7.5' },
   'cic.last.simple': { principal: BIG, rate: '10.25', years: '25', months: '6', days: '15' },
   'cic.last.strategy': { items: everyKind(BIG, '10000000'), surplus: '10000000', reserveMonths: '5', every: '3', order: 'rate', altRate: '5', marketRate: '10', taxCountry: 'IN', income: BIG, regime: 'old', age: 'superSenior', salaried: true, other80C: '150000', otherDed: '50000', loanKinds: ['home', 'education'] },
@@ -117,7 +118,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'simple', 'saved'] };
+const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },
@@ -165,7 +166,7 @@ PARTS['views-today'] = async (part) => {
   await click(page, '#panel-compound [data-real-on]');
   await page.waitForTimeout(500);
   if (!await labels()) part.problems.set("today's money labels are missing while the switch is on", new Set(['-']));
-  for (const tab of ['compound', 'portfolio', 'strategy', 'loan', 'sip', 'goal', 'simple', 'dashboard']) {
+  for (const tab of ['compound', 'portfolio', 'strategy', 'loan', 'sip', 'goal', 'retire', 'simple', 'dashboard']) {
     await showTab(page, tab);
     await sweep(part, page, `${tab} (today's money)`, NARROW);
   }
@@ -176,6 +177,13 @@ PARTS['views-choices'] = async (part) => {
   await page.evaluate(() => document.querySelectorAll('#pf-loans input[value="io"]').forEach((e) => e.click()));
   await page.waitForTimeout(500);
   await sweep(part, page, 'portfolio (interest only)', NARROW);
+  await showTab(page, 'retire');
+  await click(page, '[name="view-retire"][value="months"]');
+  for (const ask of ['last', 'income']) {
+    await page.selectOption('#rt-ask', ask);
+    await page.waitForTimeout(400);
+    await sweep(part, page, `retire (${ask})`, NARROW);
+  }
   await showTab(page, 'loan');
   await click(page, '[name="view-loan"][value="rows"]');
   for (const solve of ['amount', 'rate', 'term']) {
@@ -196,6 +204,10 @@ PARTS['invalid-inputs'] = async (part) => {
   await page.fill('#sip-low', '20');
   await page.waitForTimeout(400);
   await sweep(part, page, 'sip (returns out of order)');
+  await showTab(page, 'retire');
+  await page.fill('#rt-corpus', '');
+  await page.waitForTimeout(400);
+  await sweep(part, page, 'retire (invalid)');
   await showTab(page, 'loan');
   await page.selectOption('#ln-solve', 'term');
   await page.fill('#ln-repay', '1');
