@@ -41,6 +41,7 @@ const BIG_INPUTS = {
   'cic.last.portfolio': bigLoans,
   'cic.last.loan': { solveFor: 'repayment', amount: BIG, rate: '10.25', years: '25', months: '6', freq: 'fortnightly', extra: '10000', offset: '1000000', ioYears: '2', feeUpfront: '100000', feeMonthly: '1000', feeAnnual: '10000', rateChanges: [{ year: '2.5', rate: '11.75' }], rateChangeMode: 'keepTerm' },
   'cic.last.compound': { initial: BIG, rate: '10.25', years: '25', months: '6', contribution: '1000000', compoundFreq: 'monthly', contribFreq: 'monthly', contribTiming: 'end', contribChangeType: 'amount', contribChangeValue: '100000', lumps: [{ year: '2.5', amount: '50000000' }] },
+  'cic.last.goal': { target: BIG, date: '2065-12-31', initial: BIG, rate: '10.25', inflation: '6.75', stepPct: '7.5' },
   'cic.last.simple': { principal: BIG, rate: '10.25', years: '25', months: '6', days: '15' },
   'cic.last.strategy': { items: everyKind(BIG, '10000000'), surplus: '10000000', reserveMonths: '5', every: '3', order: 'rate', altRate: '5', marketRate: '10', taxCountry: 'IN', income: BIG, regime: 'old', age: 'superSenior', salaried: true, other80C: '150000', otherDed: '50000', loanKinds: ['home', 'education'] },
 };
@@ -110,7 +111,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'simple', 'saved'] };
+const TABS = { a: ['portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'goal', 'simple', 'saved'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },
@@ -143,6 +144,9 @@ PARTS['views-schedules'] = async (part) => {
   await showTab(page, 'compound');
   await click(page, '[name="view-compound"][value="months"]');
   await sweep(part, page, 'compound (months)', NARROW);
+  await showTab(page, 'goal');
+  await click(page, '[name="view-goal"][value="months"]');
+  await sweep(part, page, 'goal (months)', NARROW);
 };
 PARTS['views-choices'] = async (part) => {
   const page = await openApp(part, { data: BIG_INPUTS });
@@ -162,6 +166,10 @@ PARTS['invalid-inputs'] = async (part) => {
   const blank = { name: '', amount: '', rate: '10', months: '120', start: '2026-12-01', mode: 'emi' };
   const page = await openApp(part, { data: { 'cic.last.portfolio': { loans: [blank, { ...blank, amount: '100000', start: '' }] } } });
   for (const tab of ['portfolio', 'strategy']) { await showTab(page, tab); await sweep(part, page, `${tab} (invalid)`); }
+  await showTab(page, 'goal');
+  await page.fill('#gp-date', '2020-01-01');
+  await page.waitForTimeout(400);
+  await sweep(part, page, 'goal (invalid)');
   await showTab(page, 'loan');
   await page.selectOption('#ln-solve', 'term');
   await page.fill('#ln-repay', '1');
