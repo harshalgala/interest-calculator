@@ -20,6 +20,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
 - **Simple interest:** a quick P × R × T, compared with compounding.
 - **Saved:** named calculations in your account that you can open, change and save again.
+- **Tour:** new users are shown around every feature, one step at a time. It can be skipped, and the **?** button starts it again at any time.
 - **Guide:** short help in **English, ગુજરાતી and हिन्दी**.
 
 Every tab has charts, schedules, CSV export, print to PDF and share-by-link. You can choose from 14 currencies (₹ uses lakh and crore). It has light and dark themes, works on phones and can be installed as an app.

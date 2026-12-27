@@ -30,6 +30,7 @@
         <span class="sr-only">Currency</span>
         <select id="currency" aria-label="Currency"></select>
       </label>
+      <button id="tourBtn" class="icon-btn" type="button" aria-label="Take the tour" title="Take the tour">?</button>
       <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Theme"></button>
     </div>
   </header>
@@ -66,7 +67,7 @@
 
         <div class="field">
           <label for="ci-rate">Annual interest rate <span class="unit">%</span></label>
-          <input id="ci-rate" name="rate" type="number" step="any" inputmode="decimal" value="7" />
+          <input id="ci-rate" name="rate" type="number" step="any" inputmode="decimal" value="5" />
           <small>Use a negative rate to model a loss.</small>
         </div>
 
@@ -98,7 +99,7 @@
           <legend>Regular deposits / withdrawals</legend>
           <div class="field">
             <label for="ci-contrib">Amount each period</label>
-            <input id="ci-contrib" name="contribution" type="number" step="any" inputmode="decimal" value="200" />
+            <input id="ci-contrib" name="contribution" type="number" step="any" inputmode="decimal" value="100" />
             <small>Positive = deposit, negative = withdrawal.</small>
           </div>
           <div class="row-2">
@@ -195,16 +196,16 @@
 
         <div class="field" data-solve="amount">
           <label for="ln-amount">Loan amount</label>
-          <input id="ln-amount" name="amount" type="number" min="0" step="any" inputmode="decimal" value="400000" data-echo />
+          <input id="ln-amount" name="amount" type="number" min="0" step="any" inputmode="decimal" value="100000" data-echo />
         </div>
         <div class="field" data-solve="rate">
           <label for="ln-rate">Interest rate <span class="unit">% p.a.</span></label>
-          <input id="ln-rate" name="rate" type="number" min="0" step="any" inputmode="decimal" value="6.25" />
+          <input id="ln-rate" name="rate" type="number" min="0" step="any" inputmode="decimal" value="10" />
         </div>
         <div class="row-2" data-solve="term">
           <div class="field">
             <label for="ln-years">Years</label>
-            <input id="ln-years" name="years" type="number" min="0" max="100" step="1" inputmode="numeric" value="30" />
+            <input id="ln-years" name="years" type="number" min="0" max="100" step="1" inputmode="numeric" value="10" />
           </div>
           <div class="field">
             <label for="ln-months">Months</label>
@@ -221,7 +222,7 @@
         </div>
         <div class="field" data-solve="repayment">
           <label for="ln-repay">Repayment (principal &amp; interest)</label>
-          <input id="ln-repay" name="repayment" type="number" min="0" step="any" inputmode="decimal" value="2462.87" />
+          <input id="ln-repay" name="repayment" type="number" min="0" step="any" inputmode="decimal" value="1000" />
         </div>
 
         <details class="advanced">
@@ -319,7 +320,7 @@
         <div class="row-3">
           <div class="field">
             <label for="si-y">Years</label>
-            <input id="si-y" name="years" type="number" min="0" step="1" inputmode="numeric" value="3" />
+            <input id="si-y" name="years" type="number" min="0" step="1" inputmode="numeric" value="5" />
           </div>
           <div class="field">
             <label for="si-m">Months</label>
@@ -423,7 +424,7 @@
             <div class="field" data-refi-loan-field><label for="pf-refi-loan">Loan</label><select id="pf-refi-loan"></select></div>
             <div class="field"><label for="pf-refi-rate">New rate <span class="unit">% p.a.</span></label><input id="pf-refi-rate" type="number" min="0" step="any" inputmode="decimal" /><small data-refi-rate-note></small></div>
             <div class="field"><label for="pf-refi-date">Switch on</label><input id="pf-refi-date" type="date" /><small>Moves on a payment date (the 1st).</small></div>
-            <div class="field"><label for="pf-refi-fee">Processing fee <span class="unit">% incl. tax</span></label><input id="pf-refi-fee" type="number" min="0" step="any" inputmode="decimal" value="0.5" /><small>Charged by the new lender.</small></div>
+            <div class="field"><label for="pf-refi-fee">Processing fee <span class="unit">% incl. tax</span></label><input id="pf-refi-fee" type="number" min="0" step="any" inputmode="decimal" value="1" /><small>Charged by the new lender.</small></div>
             <div class="field"><label for="pf-refi-fc">Foreclosure charge <span class="unit">%</span></label><input id="pf-refi-fc" type="number" min="0" step="any" inputmode="decimal" value="0" /><small>Charged by your lender now, if any.</small></div>
             <div class="field"><label for="pf-refi-other">Other costs</label><input id="pf-refi-other" type="number" min="0" step="any" inputmode="decimal" value="0" /><small>Legal, valuation, stamp duty…</small></div>
             <div class="field"><label for="pf-refi-months">New term <span class="unit">months</span></label><input id="pf-refi-months" type="number" min="1" step="1" inputmode="numeric" /><small data-refi-term-note>Blank: same end date.</small></div>
@@ -656,6 +657,7 @@
             <label><input type="radio" name="guide-lang" value="hi" /><span lang="hi">हिन्दी</span></label>
           </div>
         </div>
+        <button type="button" class="btn guide-tour" id="guideTour">▶ Take the tour</button>
         <div id="guideBody"></div>
       </article>
     </section>
@@ -740,6 +742,7 @@
   <script src="js/tax.js" defer></script>
   <script src="js/strategy.js" defer></script>
   <script src="js/guide.js" defer></script>
+  <script src="js/tour.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="vendor/supabase.js" defer></script>
   <script src="js/cloud.js" defer></script>

@@ -113,6 +113,15 @@ flowchart TD
 - **Guest** (accounts turned on but not signed in): saves go to `sessionStorage` and are lost when the tab closes. A guest bar, the save dialog, a "temporary" editing bar and a leave-page prompt all say so. Signing in moves them into the account.
 - **Accounts turned off** (`js/config.js` blank): saves go to `localStorage` as before. Older browser saves still appear under *On this device* and can be moved into an account.
 
+## The tour
+
+`js/tour.js` holds the steps (tab, element to highlight), their text in three languages, and the code that shows them. `app.js` decides when to offer it.
+
+- **Who sees it:** someone opening the app for the first time. It waits when they arrive by a shared link or an email link, and is offered on their next visit.
+- **Finished or skipped:** kept as `cic.tour` in `localStorage`. Signed in, it is also kept in the Supabase user's metadata, so it isn't offered again on another device. No table is needed.
+- **Again:** the **?** button at the top and **Take the tour** in the Guide always start it.
+- When you add a feature, add a step to `STEPS` and its text to each language; `tests/tour.test.js` checks they match.
+
 ## The maths
 
 | | |
@@ -156,6 +165,7 @@ js/calc.js            Maths engine: savings, loans, simple, daily multi-loan, ra
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
 js/tax.js             India and US income tax estimates by year, and tax saved on loans
 js/app.js             UI: inputs, charts, tables, saving, accounts
+js/tour.js            Step-by-step tour of every feature, in the same languages
 js/guide.js           Guide text in English, Gujarati and Hindi
 js/cloud.js           Accounts and saved calculations (Supabase)
 js/config.js          Supabase URL + publishable key (blank = no accounts)
