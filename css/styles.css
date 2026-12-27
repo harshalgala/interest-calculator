@@ -63,14 +63,22 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ------------------------------ Top bar & tabs ------------------------------ */
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
   max-width: 1240px; margin: 0 auto; padding: 1rem 1.25rem .5rem;
 }
 .brand { display: flex; align-items: center; gap: .75rem; }
 .brand h1 { font-size: 1.1rem; letter-spacing: -.01em; }
 .tagline { margin: 0; font-size: .8rem; color: var(--muted); }
-.top-actions { display: flex; gap: .5rem; align-items: center; }
-.currency select { width: auto; field-sizing: content; }
+.top-actions { display: flex; gap: .5rem; align-items: center; margin-left: auto; }
+.currency {
+  display: flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+}
+.currency-label { padding-left: .65rem; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.currency select { width: auto; field-sizing: content; border: 0; background: transparent; padding: .5rem .35rem; }
+.top-links { display: flex; gap: inherit; flex-shrink: 0; }
+.top-actions .btn.ghost { min-height: 2.4rem; background: var(--surface); }
+.top-actions .btn.ghost:hover { background: var(--surface-2); }
+.top-actions .btn.ghost[aria-current] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 
 .tabs {
   position: sticky; top: 0; z-index: 10;
@@ -246,7 +254,8 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 
 /* ------------------------------ Account & saving ------------------------------ */
 .account-btn:not(.signed-in) { flex-shrink: 0; }
-.top-actions, .top-actions .currency { min-width: 0; }
+.top-actions { min-width: 0; }
+.top-actions .currency { flex-shrink: 0; }
 .top-actions .icon-btn { flex-shrink: 0; }
 .account-btn { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-btn.signed-in::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--pos); margin-right: .45rem; vertical-align: middle; }
@@ -446,6 +455,9 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+@media (max-width: 1100px) { .tagline { display: none; } }
+@media (max-width: 960px) { .account-btn { max-width: 9rem; } } /* room for the top buttons */
+
 /* ------------------------------ Mobile result bar ------------------------------ */
 .mini-bar { display: none; }
 @media (max-width: 860px) {
@@ -459,12 +471,10 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
   .mini-value { grid-area: value; font-family: var(--font-num); font-weight: 700; font-size: clamp(.8rem, 4.4vw, 1.2rem); line-height: 1.25; }
   .mini-go { grid-area: go; font-size: .8rem; font-weight: 600; opacity: .9; }
   main { padding-bottom: 5.5rem; }
-  .tagline { display: none; }
   .brand h1 { font-size: .95rem; }
   .brand h1 .long { display: none; }
   .brand img { width: 28px; height: 28px; }
   .top-actions { gap: .35rem; }
-  .currency select { padding-left: .5rem; }
   .account-btn { max-width: 7.5rem; }
   .tabs { flex-wrap: wrap; position: static; }
   .tabs [role="tab"] { padding: .4rem .75rem; font-size: .88rem; }
@@ -475,8 +485,16 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 
 /* ------------------------------ Tour ------------------------------ */
 #tourBtn { font-weight: 700; }
-/* Phones: the buttons get their own row, so "Sign in" is never cut short. */
-@media (max-width: 480px) { .topbar { flex-wrap: wrap; gap: .5rem; } .top-actions { width: 100%; } .top-actions .currency { margin-left: auto; } }
+/* Small screens: ? and theme sit beside the name, the other buttons get their own row. */
+@media (max-width: 720px) {
+  .topbar { justify-content: flex-start; gap: .4rem; }
+  .topbar::after { content: ""; flex-basis: 100%; order: 2; }
+  .top-actions { display: contents; }
+  .top-links { gap: .4rem; }
+  .brand { flex: 1 1 0; min-width: 0; }
+  .top-actions .icon-btn { order: 1; }
+  .top-actions > :not(.icon-btn) { order: 3; }
+}
 .guide-tour { margin: .25rem 0 1rem; }
 .tour {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
