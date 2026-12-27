@@ -64,6 +64,15 @@
           ],
         },
         {
+          ico: '📈', title: 'SIP returns',
+          items: [
+            'What a monthly investment (SIP) in a mutual fund could grow to. You can also add an amount invested once, today.',
+            'Markets don’t pay a fixed rate, so enter three yearly returns: <b>Pessimistic</b>, <b>Expected</b> and <b>Optimistic</b>. The shaded part of the chart is the range between them.',
+            'The returns are your own guesses, after the fund’s costs and before tax. Real returns go up and down and can fall outside the range.',
+          ],
+          example: '5,000 a month for 10 years is 6,00,000 invested. At 5%, 10% and 15% a year it becomes about 7,75,000, 10,07,300 or 13,15,100.',
+        },
+        {
           ico: '🏁', title: 'Goal planner',
           items: [
             'Savings the other way round. Enter the amount you want in today’s money, the date, and what you have saved for it. It shows how much to save each month.',
@@ -161,6 +170,15 @@
           ],
         },
         {
+          ico: '📈', title: 'SIP returns (SIP નું વળતર)',
+          items: [
+            'મ્યુચ્યુઅલ ફંડમાં દર મહિનાનું રોકાણ (SIP) કેટલું વધી શકે તે બતાવે છે. આજે એક વાર રોકવાની રકમ પણ ઉમેરી શકાય.',
+            'બજાર નક્કી વ્યાજ આપતું નથી, એટલે ત્રણ વાર્ષિક વળતર લખો: <b>Pessimistic</b> (ઓછું), <b>Expected</b> (અપેક્ષિત) અને <b>Optimistic</b> (વધુ). ચાર્ટનો રંગીન ભાગ તેમની વચ્ચેનો ગાળો છે.',
+            'વળતર તમારો પોતાનો અંદાજ છે, ફંડના ખર્ચ પછીનું અને ટેક્સ પહેલાંનું. ખરું વળતર વધે-ઘટે છે અને આ ગાળાની બહાર પણ જઈ શકે.',
+          ],
+          example: 'દર મહિને 5,000, 10 વર્ષ સુધી: કુલ રોકાણ 6,00,000. વર્ષે 5%, 10% અને 15% વળતરે લગભગ 7,75,000, 10,07,300 અથવા 13,15,100 થાય.',
+        },
+        {
           ico: '🏁', title: 'Goal planner (લક્ષ્ય આયોજન)',
           items: [
             'Savings થી ઊલટી ગણતરી. આજના ભાવે કેટલી રકમ જોઈએ, કઈ તારીખ સુધીમાં અને તેના માટે અત્યાર સુધી કેટલું બચાવ્યું છે તે લખો. દર મહિને કેટલું બચાવવું તે દેખાશે.',
@@ -256,6 +274,15 @@
             'ब्याज कितनी बार जुड़े, चुनें: रोज़ से सालाना तक।',
             'किसी भी समय एकमुश्त रकम जोड़ें।',
           ],
+        },
+        {
+          ico: '📈', title: 'SIP returns (SIP का रिटर्न)',
+          items: [
+            'म्यूचुअल फंड में हर महीने का निवेश (SIP) कितना बढ़ सकता है, यह दिखाता है। आज एक बार लगाई जाने वाली रकम भी जोड़ सकते हैं।',
+            'बाज़ार तय ब्याज नहीं देता, इसलिए तीन सालाना रिटर्न लिखें: <b>Pessimistic</b> (कम), <b>Expected</b> (अपेक्षित) और <b>Optimistic</b> (ज़्यादा)। चार्ट का रंगीन हिस्सा इनके बीच का दायरा है।',
+            'रिटर्न आपका अपना अनुमान है, फंड के खर्च के बाद और टैक्स से पहले का। असली रिटर्न घटता-बढ़ता है और इस दायरे से बाहर भी जा सकता है।',
+          ],
+          example: 'हर महीने 5,000, 10 साल तक: कुल निवेश 6,00,000। सालाना 5%, 10% और 15% पर लगभग 7,75,000, 10,07,300 या 13,15,100 बनता है।',
         },
         {
           ico: '🏁', title: 'Goal planner (लक्ष्य योजना)',

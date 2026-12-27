@@ -114,8 +114,14 @@ button, input, select { font: inherit; color: inherit; }
 .real-rate { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .85rem; color: var(--muted); }
 .real-bar .real-rate input[data-real-rate] { width: 5rem; padding: .35rem .5rem; }
 .real-bar.on { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); }
-.real-tag { display: none; }
-.is-real .real-tag { display: inline-block; }
+.panel:not(.is-real) .real-tag { display: none; }
+
+/* ------------------------------ SIP returns ------------------------------ */
+.sip-range .cmp-opts { grid-template-columns: repeat(auto-fit, minmax(min(max(11rem, var(--n, 1) * .72rem + 1.6rem), 100%), 1fr)); }
+.sip-range .cmp-opt { container-type: inline-size; }
+.sip-range .cmp-big { font-size: min(1.15rem, 100cqi / (var(--n, 1) * .61)); }
+.sip-range .cmp-opt-title { flex-wrap: wrap; }
+.sip-range .card-note { margin: .6rem 0 0; }
 
 /* ------------------------------ Top bar & tabs ------------------------------ */
 .topbar {
