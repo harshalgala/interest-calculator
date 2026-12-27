@@ -48,9 +48,10 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Calculators">
+    <button role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
     <button role="tab" data-tab="portfolio" aria-selected="false">My loans</button>
     <button role="tab" data-tab="strategy" aria-selected="false">Strategy</button>
-    <button role="tab" data-tab="loan" aria-selected="false">Loan / EMI</button>
+    <button role="tab" data-tab="loan" aria-selected="false">EMI calculator</button>
     <button role="tab" data-tab="compound" aria-selected="true">Savings</button>
     <button role="tab" data-tab="goal" aria-selected="false">Goal planner</button>
     <button role="tab" data-tab="simple" aria-selected="false">Simple interest</button>
@@ -65,6 +66,15 @@
   </div>
 
   <main>
+    <!-- ================= DASHBOARD ================= -->
+    <section class="panel" id="panel-dashboard" role="tabpanel" hidden>
+      <div class="dash-head">
+        <h2>Dashboard</h2>
+        <p class="form-intro">Where your loans, plans and savings stand today. Open any of them to change the numbers.</p>
+      </div>
+      <div data-dash></div>
+    </section>
+
     <!-- ================= COMPOUND ================= -->
     <section class="panel" id="panel-compound" role="tabpanel" data-calc="compound">
       <form class="card form" id="form-compound" autocomplete="off" novalidate>
@@ -192,7 +202,7 @@
     <!-- ================= LOAN ================= -->
     <section class="panel" id="panel-loan" role="tabpanel" data-calc="loan" hidden>
       <form class="card form" id="form-loan" autocomplete="off" novalidate>
-        <h2>Loan / EMI</h2>
+        <h2>EMI calculator</h2>
         <p class="form-intro">Work out the EMI, how much you can borrow, the rate or the term, from the other three.</p>
 
         <div class="field">
@@ -449,19 +459,27 @@
           <p class="hero-sub" data-out="heroSub"></p>
         </div>
         <div class="notice" data-notice hidden></div>
-        <div class="stats" data-stats></div>
-        <button type="button" class="cross-link" data-goto="strategy">
+        <nav class="views" aria-label="Sections of My loans">
+          <button type="button" data-view="overview">Overview</button>
+          <button type="button" data-view="schedule">Schedule</button>
+          <button type="button" data-view="tax">Tax</button>
+          <button type="button" data-view="rates">Rate changes</button>
+          <button type="button" data-view="switch">Switch lender</button>
+          <button type="button" data-view="remind">Reminders</button>
+        </nav>
+        <div class="stats" data-stats data-in="overview"></div>
+        <button type="button" class="cross-link" data-goto="strategy" data-in="overview">
           <span><b>Have savings, FDs or a bonus coming?</b> See how to use them to pay these loans off faster, after tax.</span>
           <span class="cross-arrow" aria-hidden="true">→</span>
         </button>
 
-        <div class="card table-card">
+        <div class="card table-card" data-in="overview">
           <div class="card-head"><h3>Interest only or EMI?</h3></div>
           <p class="card-note">Both ways of paying, for each loan. The highlighted one is what you picked; the schedule and charts use it.</p>
           <div class="cmp-grid" data-compare></div>
         </div>
 
-        <div class="card remind-card" id="pf-remind">
+        <div class="card remind-card" id="pf-remind" data-in="remind">
           <div class="card-head">
             <h3>Payment reminders</h3>
             <label class="check"><input type="checkbox" id="pf-remind-on" /> <span>Remind me</span></label>
@@ -494,14 +512,14 @@
           </div>
         </div>
 
-        <div class="card tax-loan-card" id="pf-tax">
+        <div class="card tax-loan-card" id="pf-tax" data-in="tax">
           <div class="card-head"><h3>Tax on your loans</h3></div>
           <p class="card-note" data-tax-src></p>
           <div class="tax-kinds" data-tax-kinds></div>
           <div data-tax-out></div>
         </div>
 
-        <div class="card shock-card" id="pf-shock">
+        <div class="card shock-card" id="pf-shock" data-in="rates">
           <div class="card-head"><h3>What if rates change?</h3></div>
           <p class="card-note">For floating-rate loans. Move the slider to see what a rise or cut would do to your EMI, or to how long you pay.</p>
           <div class="shock-controls">
@@ -524,7 +542,7 @@
           <p class="fine" data-shock-chartnote></p>
         </div>
 
-        <div class="card refi-card" id="pf-refi">
+        <div class="card refi-card" id="pf-refi" data-in="switch">
           <div class="card-head"><h3>Switch lender?</h3></div>
           <p class="card-note">Moving a loan to a lender with a lower rate (a balance transfer). See if the saving beats the fees, and when it pays them back.</p>
           <div class="refi-form">
@@ -542,18 +560,18 @@
           <p class="fine">The new loan takes over what you owe on the switch date, with the same way of paying and your prepayments from then on. Costs are paid up front. Estimates only: check the offer letter for the exact fees.</p>
         </div>
 
-        <div class="card chart-card">
+        <div class="card chart-card" data-in="overview">
           <div class="card-head"><h3>What you pay on each 1st</h3></div>
           <p class="card-note" data-out="payNote"></p>
           <div class="chart-wrap"><canvas id="chart-pf-pay" aria-label="Monthly payments chart: interest and principal paid on each due date" role="img"></canvas></div>
         </div>
 
-        <div class="card chart-card">
+        <div class="card chart-card" data-in="overview">
           <div class="card-head"><h3>Principal still owed</h3></div>
           <div class="chart-wrap"><canvas id="chart-pf-bal" aria-label="Outstanding principal chart, one band per loan" role="img"></canvas></div>
         </div>
 
-        <div class="card chart-card">
+        <div class="card chart-card" data-in="overview">
           <div class="card-head"><h3>Interest only vs principal + interest, all loans</h3></div>
           <div class="chart-pair">
             <div>
@@ -567,7 +585,7 @@
           </div>
         </div>
 
-        <div class="card table-card">
+        <div class="card table-card" data-in="schedule">
           <div class="card-head">
             <h3>Schedule</h3>
             <div class="head-controls">

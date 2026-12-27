@@ -244,8 +244,7 @@
   const pfLoans = $('#pf-loans');
   $('#pf-basis').innerHTML = Object.entries(C.DAY_BASIS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   // Example numbers are kept round on purpose (5s, 10s, 100s, 1000s), here and in stDefaults.
-  function pfDefaults() {
-    const inr = currency === 'INR';
+  function pfDefaults(inr = currency === 'INR') {
     const { y, m } = C.ymd(todayNum());
     const loan = { name: '', start: C.isoDay(Math.round(Date.UTC(y, m - 1, 1) / DAY)), mode: 'emi', prepayMode: 'tenure', lumps: [] };
     return {
@@ -256,8 +255,7 @@
       ],
     };
   }
-  function gpDefaults() {
-    const inr = currency === 'INR';
+  function gpDefaults(inr = currency === 'INR') {
     return { target: inr ? '1000000' : '100000', date: C.isoDay(C.addMonths(todayNum(), 120)), initial: inr ? '100000' : '10000', rate: '10', inflation: '5', stepPct: '0' };
   }
   /** Series colour for a loan: 8 fixed slots in order; past 8 loans, the 8th slot onward folds into "Other". */
@@ -771,7 +769,7 @@
     refiSync(inp, pf);
     taxPf = pf; taxCard.hidden = false; pfTaxRender();
 
-    return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}` };
+    return { summary: `${valid.length} loan${valid.length === 1 ? '' : 's'} · ${money(pf.totalBorrowed)} · interest ${money(S.totalInterest)}`, facts: pf };
   }
 
   /* ------------------------------ Daily · multi-loan: what if rates change ------------------------------ */
@@ -1200,9 +1198,8 @@
   let stSnapshot = null;   // loans a saved strategy was made with, while they differ from My loans
   let stLast = null;       // last plan, for "Add these prepayments to My loans"
   const addM = (n, months) => { const { y, m, d } = C.ymd(n); return Math.round(Date.UTC(y, m - 1 + months, Math.min(d, 28)) / DAY); };
-  function stDefaults() {
+  function stDefaults(inr = currency === 'INR') {
     const t = todayNum();
-    const inr = currency === 'INR';
     return {
       surplus: inr ? '10000' : '1000', reserveMonths: '5', every: '3', order: 'rate', altRate: '5', marketRate: '10',
       taxCountry: inr ? 'IN' : currency === 'USD' ? 'US' : 'none', taxYear: '', income: inr ? '2000000' : '100000',
@@ -1570,7 +1567,7 @@
     ], ev);
 
     pfTaxRender();
-    return { summary: r.saved > 0.5 ? `Saves ${money(r.saved)} · debt-free ${fmtDate(P.debtFree)}` : 'No change suggested' };
+    return { summary: r.saved > 0.5 ? `Saves ${money(r.saved)} · debt-free ${fmtDate(P.debtFree)}` : 'No change suggested', facts: { ...r, sooner } };
   }
   /* ------------------------------ Strategy: costliest first or smallest first ------------------------------ */
   const ORDER_LABEL = { rate: 'Costliest first', balance: 'Smallest first' };
@@ -1669,6 +1666,7 @@
     });
     pfSet(data);
     run('portfolio');
+    showView('overview');
     showTab('portfolio');
     window.scrollTo({ top: 0 });
     toast(`Added ${n} prepayment${n === 1 ? '' : 's'} to My loans`, 3000);
@@ -1709,12 +1707,12 @@
           { key: 'balance', label: 'Balance', money: true, num: true },
         ].filter(Boolean);
         renderTable(panel, cols, rows, { balance: r.initial });
-        return { summary: `${money(r.futureValue)} after ${term(r.termYears)}` };
+        return { summary: `${money(r.futureValue)} after ${term(r.termYears)}`, facts: r };
       },
     },
 
     loan: {
-      title: 'Loan / EMI',
+      title: 'EMI calculator',
       run(panel, inp) {
         const notice = $('[data-notice]', panel);
         // Mark which field is being solved
@@ -1856,7 +1854,7 @@
           { key: 'balance', label: 'Balance', money: true, num: true },
           r.inflation > 0 && { key: 'real', label: 'In today’s money', money: true, num: true },
         ].filter(Boolean), rows, { balance: r.initial });
-        return { summary: `${money(r.monthly)} a month for ${money(r.goalAmount)} by ${by}` };
+        return { summary: `${money(r.monthly)} a month for ${money(r.goalAmount)} by ${by}`, facts: { ...r, by } };
       },
     },
 
@@ -1905,18 +1903,22 @@
 
   /* ------------------------------ Wiring ------------------------------ */
   const lastSummary = {};
+  const lastFacts = {}; // each calculator's last result, for the dashboard
   function run(type) {
     const panel = document.getElementById(`panel-${type}`);
     const inp = getInputs(type);
     try {
       const res = calcs[type].run(panel, inp);
       lastSummary[type] = res.summary;
+      lastFacts[type] = res.facts;
+      if (type === 'portfolio') $('.views', pfPanel).hidden = !res.facts; // nothing to show in them without a loan
     } catch (e) {
       console.error(e);
     }
     store.set(`cic.last.${type}`, inp);
     if (typeof updateDocbar === 'function') updateDocbar(type);
     updateMiniBar();
+    dashSoon();
   }
 
   /* ------------------------------ Mobile result bar ------------------------------ */
@@ -1995,10 +1997,23 @@
     // Per browser tab, so one open elsewhere doesn't change it; the shared copy is for the next visit.
     if (keep) { tabStore.set('cic.tab', name); store.set('cic.tab', name); }
     if (name === 'saved') renderSaved();
-    if (name === 'strategy' && typeof run === 'function') run('strategy');
+    if (name === 'strategy' || name === 'dashboard') run('strategy'); // it uses the loans, which may have changed
+    if (name === 'dashboard') { if (signedIn() && cloudItems === null) loadCloud(); dashSoon(); }
     for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
+  // My loans is split into sections; its loans and next payment stay in view beside them.
+  const pfPanel = $('#panel-portfolio');
+  let openView = 'overview';
+  function showView(name, keep = true) {
+    const names = $$('[data-view]', pfPanel).map((b) => b.dataset.view);
+    openView = names.includes(name) ? name : 'overview';
+    for (const b of $$('[data-view]', pfPanel)) { if (b.dataset.view === openView) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+    for (const el of $$('[data-in]', pfPanel)) el.classList.toggle('off', el.dataset.in !== openView);
+    if (keep) tabStore.set('cic.view', openView);
+    for (const c of Object.values(charts)) if (c.canvas.closest('#panel-portfolio')) c.resize();
+  }
+  $('.views', pfPanel).addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view); });
   for (const b of $$('[data-tab]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
 
   /* ------------------------------ Save / share ------------------------------ */
@@ -2203,6 +2218,118 @@
     if (savedTabOpen()) renderSaved();
   }
 
+  function openSaved(s, where) {
+    applyInputs(s.type, s.inputs);
+    run(s.type);
+    setEditing(s.type, { where, id: s.id, name: s.name, uid: where === 'cloud' ? Cloud.user?.id : undefined, saved: inputsJson(s.type) });
+    showTab(s.type);
+    window.scrollTo({ top: 0 });
+    toast(`Opened “${s.name}”`);
+  }
+
+  /* ------------------------------ Dashboard ------------------------------ */
+  // Everything on it comes from the calculators' last results, so it holds no numbers of its own.
+  const dashBox = $('[data-dash]');
+  let dashTimer = null;
+  function dashSoon() { if (openTab === 'dashboard' && !dashTimer) dashTimer = setTimeout(() => { dashTimer = null; if (openTab === 'dashboard') dashRender(); }, 0); }
+
+  // The example numbers a new user starts with, whatever today's date is.
+  const exampleKey = (type) => {
+    const { remind, loanKinds, taxYear, ...o } = getInputs(type);
+    if (type === 'strategy') delete o.loans; // judged on their own
+    return JSON.stringify(o).replace(/"\d{4}-\d\d-\d\d"/g, '""');
+  };
+  const examples = {};
+  const rememberExamples = () => { for (const t of ['portfolio', 'strategy', 'goal', 'compound']) (examples[t] ||= new Set()).add(exampleKey(t)); };
+  const isExample = (type) => examples[type].has(exampleKey(type));
+
+  function dashRender() {
+    const pill = (type) => (isExample(type) ? ' <span class="pill alt">example numbers</span>' : '');
+    const go = (to, label, cls = 'btn ghost small', what = '') => `<button type="button" class="${cls}" data-go="${to}"${what ? ` aria-label="${label} ${what}"` : ''}>${label}</button>`;
+    const pf = lastFacts.portfolio, today = todayNum(), n1 = (t) => Math.max(1, ...String(t).split(/\s+/).map((w) => w.length));
+
+    let loans;
+    if (!pf) {
+      loans = `<div class="card dash-loans"><h3>My loans</h3><p class="muted">Add a loan to see what you pay next, what you owe and when you’ll be done.</p><p>${go('portfolio', 'Add my loans', 'btn')}</p></div>`;
+    } else {
+      const S = pf.selected, coming = S.rows.filter((r) => r.due >= today && r.payment > 0.005), next = coming[0];
+      const now = C.portfolioDays(pf, monthOf(today)).find((d) => d.day === today);
+      const owed = now ? now.per.reduce((t, p) => t + (p?.balance ?? 0), 0) : 0;
+      const started = pf.loans.filter((l) => !l.selected.error && l.selected.start <= today).reduce((t, l) => t + l.selected.amount, 0);
+      const paid = started > 0 ? Math.min(100, Math.max(0, Math.floor((1 - owed / started) * 100))) : 0;
+      const stat = (label, value, cls = '') => `<div class="stat ${cls}"><span class="stat-label">${label}</span><span class="stat-value">${value}</span></div>`;
+      const stats = [['Owed today', money(owed)], ['Interest today', money(now?.interest ?? 0)], ['Debt-free on', fmtDate(S.endDue), 'accent'], ['Interest still to pay', money(S.rows.filter((r) => r.due >= today).reduce((t, r) => t + r.interest - r.added, 0)), 'neg']];
+      const remind = getInputs('portfolio').remind;
+      loans = `
+        <div class="card dash-loans">
+          <div class="card-head"><h3>My loans${pill('portfolio')}</h3>${go('portfolio', 'Open', undefined, 'My loans')}</div>
+          <div class="dash-next">
+            <div class="hero">
+              <p class="hero-label">${next ? `Next payment · ${fmtDate(next.due)}` : 'Next payment'}</p>
+              <p class="hero-value" style="--n:${n1(next ? money(next.payment) : '')}">${next ? money(next.payment) : 'All paid'}</p>
+              <p class="hero-sub">${next ? (next.due === today ? 'due today' : `in ${next.due - today} day${next.due - today === 1 ? '' : 's'}`) : 'No payments left'}</p>
+            </div>
+            ${next ? `<ul class="dash-list" aria-label="Next payment for each loan">${pf.loans.filter((l) => next.per[l.idx]).map((l) => `<li><span><span class="swatch" style="background:var(${loanColorVar(l.idx, pf.loans.length)})"></span> ${escapeHtml(l.name)}</span><b>${money(next.per[l.idx].payment)}</b></li>`).join('')}
+              ${coming.slice(1, 3).map((r) => `<li class="muted"><span>Then ${fmtDate(r.due)}</span><b>${money(r.payment)}</b></li>`).join('')}</ul>` : ''}
+          </div>
+          <div class="stats" style="--n:${Math.max(...stats.map(([, v]) => n1(v)))}">${stats.map((s) => stat(...s)).join('')}</div>
+          ${started > 0 ? `<div class="dash-paid"><div class="dash-bar" role="img" aria-label="${paid}% of the amount borrowed is paid off"><span style="width:${paid}%"></span></div><small>${paid}% of ${money(started)} paid off</small></div>` : ''}
+          <div class="dash-links">
+            ${[['schedule', 'Schedule', 'every payment'], ['tax', 'Tax', 'what your loans save'], ['rates', 'Rate changes', 'if rates move'], ['switch', 'Switch lender', 'is it worth it?'], ['remind', 'Reminders', remind ? `on, at ${fmtClock(remind.time ? remind.time.split(':').reduce((h, m) => h * 60 + +m, 0) : 540)}` : 'off']]
+    .map(([v, t, d]) => `<button type="button" data-go="portfolio:${v}"><b>${t}</b><span>${d}</span></button>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    const card = (type, title, what, big, sub) => `
+      <div class="card dash-card">
+        <h3>${title}${examples[type] ? pill(type) : ''}</h3>
+        <p class="dash-what">${what}</p>
+        ${big ? `<p class="dash-big" style="--n:${n1(big)}">${big}</p><p class="dash-sub">${sub}</p>` : ''}
+        ${go(type, 'Open', undefined, title)}
+      </div>`;
+    const st = pf && lastFacts.strategy, gp = lastFacts.goal, ci = lastFacts.compound;
+    const plans = [
+      card('strategy', 'Strategy', 'Use your savings and spare money to clear your loans sooner.',
+        st && (st.saved > 0.5 ? `Save ${money(st.saved)}` : 'Keep as is'), st && (st.saved > 0.5 ? `in interest${st.sooner > 0 ? `, and finish ${st.sooner >= 12 ? term(st.sooner / 12) : `${st.sooner} month${st.sooner === 1 ? '' : 's'}`} sooner` : ''}` : 'Prepaying doesn’t beat what your money earns')),
+      card('goal', 'Goal planner', 'What to save each month to reach an amount by a date.',
+        gp && (gp.reached ? 'On track' : money(gp.monthly)), gp && `${gp.reached ? '' : 'a month, '}for ${money(gp.goalAmount)} by ${gp.by}${gp.goalAmount - num(getInputs('goal').target) > 0.5 ? ', with inflation' : ''}`),
+      card('compound', 'Savings', 'How your money grows with interest and regular deposits.',
+        ci && ci.termYears > 0 && money(ci.futureValue), ci && `after ${term(ci.termYears)}`),
+    ];
+    const tools = [
+      card('loan', 'EMI calculator', 'A quick sum for a loan you’re thinking about: the EMI, amount, rate or term.'),
+      card('simple', 'Simple interest', 'Principal × rate × time, for a quick check.'),
+    ];
+
+    const where = signedIn() ? 'cloud' : localBucket();
+    const saved = signedIn() ? cloudItems : listOf(where);
+    const items = (saved || []).filter((s) => calcs[s.type]).slice(0, 3);
+    dashBox.innerHTML = `
+      ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span>${go('portfolio', 'Add my loans', 'btn small')}</div>` : ''}
+      ${loans}
+      <h3 class="dash-title">Plan ahead</h3><div class="dash-grid">${plans.join('')}</div>
+      <h3 class="dash-title">Quick calculators</h3><div class="dash-grid two">${tools.join('')}</div>
+      <div class="card">
+        <div class="card-head"><h3>Saved calculations</h3>${go('saved', 'See all')}</div>
+        ${items.length ? `<ul class="dash-list">${items.map((s) => `<li><span>${escapeHtml(s.name)} <span class="pill">${escapeHtml(calcs[s.type].title)}</span></span><button type="button" class="btn ghost small" data-dash-open="${escapeHtml(s.id)}" data-where="${where}">Open</button></li>`).join('')}</ul>`
+    : `<p class="muted dash-none">${signedIn() && !saved ? 'Loading…' : cloudError && signedIn() ? escapeHtml(cloudError) : 'Nothing saved yet. Use <b>Save</b> at the bottom of any calculator.'}</p>`}
+      </div>`;
+  }
+  dashBox.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]'), o = e.target.closest('[data-dash-open]');
+    if (g) {
+      const [tab, view] = g.dataset.go.split(':');
+      if (tab === 'portfolio') showView(view);
+      showTab(tab);
+      // A section sits below the loans on a phone, so go to it.
+      if (view) $('.views', pfPanel).scrollIntoView({ block: 'start', behavior: 'instant' }); else window.scrollTo({ top: 0 });
+    } else if (o) {
+      const s = (o.dataset.where === 'cloud' ? cloudItems || [] : listOf(o.dataset.where)).find((x) => x.id === o.dataset.dashOpen);
+      if (s) openSaved(s, o.dataset.where);
+    }
+  });
+
   function renderSaved() { renderCloud(); renderLocal(); }
   function savedItemHtml(s, where) {
     const open = Object.values(editing).some((d) => d.where === where && d.id === s.id);
@@ -2259,7 +2386,7 @@
     cloudLoading = true;
     try { cloudItems = await Cloud.list(); cloudError = ''; }
     catch (e) { cloudItems = []; cloudError = e.message || 'Could not load your calculations.'; }
-    finally { cloudLoading = false; if (savedTabOpen()) renderSaved(); }
+    finally { cloudLoading = false; if (savedTabOpen()) renderSaved(); dashSoon(); }
   }
   $('#cloudRefresh').addEventListener('click', () => { cloudItems = null; renderCloud(); });
 
@@ -2275,12 +2402,7 @@
     const btns = $$('button', itemEl);
 
     if (e.target.closest('[data-open]')) {
-      applyInputs(s.type, s.inputs);
-      run(s.type);
-      setEditing(s.type, { where, id: s.id, name: s.name, uid: where === 'cloud' ? Cloud.user?.id : undefined, saved: inputsJson(s.type) });
-      showTab(s.type);
-      window.scrollTo({ top: 0 });
-      toast(`Opened “${s.name}”`);
+      openSaved(s, where);
     } else if (e.target.closest('[data-rename]')) {
       renameSaved(where, id, s.name, btns);
     } else if (e.target.closest('[data-move]')) {
@@ -2487,6 +2609,7 @@
     if (event === 'PASSWORD_RECOVERY') openAuth('reset');
     else if (event === 'SIGNED_IN' && user && Cloud.fromLink.type === 'signup' && !welcomed) { welcomed = true; toast('Email confirmed. You’re signed in.', 3500); }
     if (savedTabOpen()) renderSaved();
+    if (openTab === 'dashboard') { if (user && cloudItems === null) loadCloud(); dashSoon(); }
   });
   updateAccountBtn();
   if (Cloud.fromLink.error) openAuth('signin', `That link didn’t work (${Cloud.fromLink.error}). Links expire after a while; request a new one below.`, 'error');
@@ -2529,14 +2652,15 @@
   let tourPushed = null; // user id 'done' was sent for, so a failed save isn't retried in a loop
   function tourStart(welcome) {
     if (!window.Tour || window.Tour.open) return;
-    const back = openTab, y = window.scrollY;
+    const back = openTab, backView = openView, y = window.scrollY;
     window.Tour.start({
       welcome,
       lang: store.get('cic.guideLang', 'en'),
-      showTab: (name) => showTab(name, false),
+      showTab: (name, view) => { if (view) showView(view, false); showTab(name, false); },
       onLang: renderGuideLang,
       onSignIn: welcome && isGuest() ? () => openAuth('signin') : null,
       onEnd(how) {
+        showView(backView);
         showTab(back);
         window.scrollTo({ top: y, behavior: 'instant' });
         if (how === 'later') return;
@@ -2569,12 +2693,11 @@
   for (const id of ['#tourBtn', '#guideTour']) $(id).addEventListener('click', () => tourStart(false));
 
   /* ------------------------------ Init ------------------------------ */
-  pfSet(pfDefaults());
-  stSet(stDefaults());
-  setInputs($('#form-goal'), gpDefaults());
+  const setExamples = (inr) => { pfSet(pfDefaults(inr)); stSet(stDefaults(inr)); setInputs($('#form-goal'), gpDefaults(inr)); };
+  for (const inr of [currency !== 'INR', currency === 'INR']) { setExamples(inr); rememberExamples(); } // ends on the right one
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
-  let startTab = tabStore.get('cic.tab', store.get('cic.tab', 'portfolio'));
+  let startTab = tabStore.get('cic.tab', store.get('cic.tab', 'dashboard'));
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     const c = h.get('c');
@@ -2586,6 +2709,7 @@
     }
   } catch { /* ignore malformed link */ }
   showTheme();
+  showView(tabStore.get('cic.view', 'overview'));
   showTab(startTab);
   refreshAll();
   refreshEchoes();
