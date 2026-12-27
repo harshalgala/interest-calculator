@@ -40,29 +40,31 @@
   const freqWord = { weekly: 'week', fortnightly: 'fortnight', monthly: 'month' };
 
   /* ------------------------------ Theme ------------------------------ */
+  // Follows the device until the button is used; then the chosen theme is kept.
   const themeBtn = $('#themeToggle');
-  const THEMES = ['auto', 'light', 'dark'];
   const ICONS = {
-    auto: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
     light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg>',
   };
-  function setThemeIcon(t) {
-    themeBtn.innerHTML = ICONS[t] || ICONS.auto;
-    themeBtn.title = `Theme: ${t} (click to change)`;
-    themeBtn.setAttribute('aria-label', `Theme: ${t}. Click to change`);
-  }
-  function applyTheme(t) {
-    if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-    setThemeIcon(t);
-    try { localStorage.setItem('cic.theme', t); } catch { /* blocked */ }
-    refreshAll();
+  const deviceDark = matchMedia('(prefers-color-scheme: dark)');
+  const themeNow = () => document.documentElement.dataset.theme || (deviceDark.matches ? 'dark' : 'light');
+  function showTheme() {
+    const t = themeNow(), other = t === 'dark' ? 'light' : 'dark';
+    themeBtn.innerHTML = ICONS[t];
+    themeBtn.title = `Switch to ${other} theme`;
+    themeBtn.setAttribute('aria-label', themeBtn.title);
+    // The browser's own bar and controls match the page.
+    $('meta[name="color-scheme"]').content = t === 'light' ? 'only light' : 'dark';
+    for (const m of $$('meta[name="theme-color"]')) m.content = cssVar('--bg');
   }
   themeBtn.addEventListener('click', () => {
-    let cur = 'auto'; try { cur = localStorage.getItem('cic.theme') || 'auto'; } catch { /* blocked */ }
-    applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+    const t = themeNow() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('cic.theme', t); } catch { /* blocked */ }
+    showTheme();
+    refreshAll();
   });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => refreshAll());
+  deviceDark.addEventListener?.('change', () => { showTheme(); refreshAll(); });
 
   /* ------------------------------ Currency ------------------------------ */
   const curSel = $('#currency');
@@ -2507,8 +2509,7 @@
       startTab = c; tourHold = true; tabStore.set('cic.linked', true);
     }
   } catch { /* ignore malformed link */ }
-  let t0 = null; try { t0 = localStorage.getItem('cic.theme'); } catch { /* blocked */ }
-  setThemeIcon(t0 || 'auto');
+  showTheme();
   showTab(startTab);
   refreshAll();
   refreshEchoes();

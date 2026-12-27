@@ -22,7 +22,7 @@
   --shadow: 0 1px 2px rgba(23, 32, 29, .05), 0 4px 16px rgba(23, 32, 29, .05);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-num: "SF Mono", ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, monospace;
-  color-scheme: light;
+  color-scheme: only light; /* only: phone browsers must not darken it themselves */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
