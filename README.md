@@ -15,6 +15,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 ## Features
 
 - **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date, an EMI that steps up each year, and a payment break (moratorium) at the start. **Tax on your loans** shows the tax each loan saves, tax year by tax year, for India and the US. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
+- **Payment reminders:** put each EMI or interest payment in your phone or computer calendar, with the amount and an alert. You choose whether to be reminded, on which date and at what time, and the app tells you when the reminders are out of date.
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
 - **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
@@ -49,6 +50,12 @@ Enter the amount you want in today's money and the date you need it. The goal pl
 For example, ₹10,00,000 in 10 years at 5% inflation becomes ₹16,28,894.63. With ₹1,00,000 already saved and a 10% return, that takes **₹6,630.33 a month**.
 
 ![Goal planner: the monthly saving, and savings and growth meeting the goal](docs/screenshots/goal-planner.png)
+
+## Reminders for each payment
+
+Turn on **Remind me** in My loans and choose when: a few days before, or a date you pick, at any time of day. The app makes a calendar file (`.ics`) with one reminder for each payment, for all your loans together or each on its own. It works with the calendar on your phone or computer, and your loan details are not sent to a server to do it.
+
+![Payment reminders: the date, time and number of payments, with the first three listed](docs/screenshots/reminders.png)
 
 ## A plan for paying off faster
 

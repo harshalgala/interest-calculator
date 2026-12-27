@@ -13,6 +13,7 @@ flowchart LR
     UI --> ST["strategy.js<br/>pay-off plan (pure, tested)"]
     UI --> TX["tax.js<br/>India + US tax (pure, tested)"]
     ST --> ENG
+    UI --> RM["reminders.js<br/>calendar file (pure, tested)"]
     UI --> G["guide.js<br/>English · ગુજરાતી · हिन्दी"]
     UI --> C["cloud.js"]
     C -- "email + password" --> AUTH[("Supabase Auth")]
@@ -59,6 +60,17 @@ flowchart LR
 - **Break-even:** the payment after which the running saving stays at or above zero.
 - **Break-even rate:** the highest new rate that still saves anything. The saving falls almost in a straight line as the rate rises, so false position (Illinois) finds it in a few runs.
 - Like the rate card, the offer details are a what-if: not saved or put in links.
+
+## Payment reminders
+
+`reminders.js` turns the My loans schedule into a calendar file (`.ics`), made in the browser. A calendar file rather than web push: push needs a server that is always running and knows everyone's payment dates and amounts, and on iPhones works only for installed apps.
+
+- **Each reminder** is a 15-minute entry on the chosen day and time, with an alert at its start. Times carry no time zone, so 9:00 stays 9:00 wherever the user is. Google Calendar may use its own alert time.
+- **The day** is a number of days before the payment, or a day of the month: the last one up to the payment, or the month's last day when it is shorter.
+- **Left out:** months with nothing to pay (a payment break), and a payment whose reminder time has already passed, which the card points out.
+- **Changes:** the app can't edit a calendar. Each payment keeps the same `UID`, with a rising `SEQUENCE`, but calendars differ in whether they replace the old entry. So what was exported is kept in `cic.remind` on the device, and the card says when it no longer matches.
+- The settings are saved with the calculation (`remind`) only when reminders are on.
+- Web apps installed on an iPhone can't download files, so there the file goes to the share sheet.
 
 ## Goal planner
 
@@ -192,6 +204,7 @@ index.html            App shell: top buttons, tabs, forms, save and sign-in dial
 css/styles.css        Styling (light/dark, phone, print)
 js/calc.js            Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
+js/reminders.js       Payment reminders as a calendar file
 js/tax.js             India and US income tax estimates by year, and tax saved on loans
 js/app.js             UI: inputs, charts, tables, saving, accounts
 js/tour.js            Step-by-step tour of every feature, in the same languages
