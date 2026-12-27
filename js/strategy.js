@@ -18,13 +18,13 @@
   const { dailyLoan, dayNum, isoDay, ymd, firstOf, nextFirst, balanceAt, num } = Calc;
 
   const KINDS = {
-    savings: { label: 'Savings account / liquid fund', short: 'Savings', tax: 'slab', use: true, fields: ['amount', 'rate'] },
+    savings: { label: 'Savings or liquid fund', short: 'Savings', tax: 'slab', use: true, fields: ['amount', 'rate'] },
     fd: { label: 'Fixed deposit / CD', short: 'FD / CD', tax: 'slab', use: true, fields: ['amount', 'rate', 'start', 'maturity', 'penalty'] },
     rd: { label: 'Recurring deposit', short: 'RD', tax: 'slab', use: true, fields: ['amount', 'monthly', 'rate', 'maturity'] },
     market: { label: 'Mutual funds / stocks / ETFs', short: 'Market', tax: 'gains', use: false, fields: ['amount', 'rate', 'monthly'] },
     locked: { label: 'Bonds / PPF / NSC / EPF', short: 'Locked', tax: 'slab', use: true, fields: ['amount', 'rate', 'maturity'] },
     lent: { label: 'Money lent to someone', short: 'Lent', tax: 'slab', use: true, fields: ['amount', 'rate', 'maturity', 'sure'] },
-    income: { label: 'Money coming in (bonus, refund…)', short: 'Coming in', tax: 'free', use: true, fields: ['amount', 'date', 'repeat'] },
+    income: { label: 'Money coming in (bonus…)', short: 'Coming in', tax: 'free', use: true, fields: ['amount', 'date', 'repeat'] },
     other: { label: 'Other (gold, property…)', short: 'Other', tax: 'gains', use: false, fields: ['amount', 'rate'] },
   };
   const LOAN_KINDS = { home: 'Home', education: 'Education', car: 'Car', personal: 'Personal', other: 'Other' };
