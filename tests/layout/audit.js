@@ -153,6 +153,16 @@ PARTS['views-schedules'] = async (part) => {
   await click(page, '[name="view-goal"][value="months"]');
   await sweep(part, page, 'goal (months)', NARROW);
 };
+PARTS['views-today'] = async (part) => {
+  const page = await openApp(part, { data: BIG_INPUTS });
+  await showTab(page, 'compound');
+  await click(page, '#panel-compound [data-real-on]');
+  await page.waitForTimeout(500);
+  for (const tab of ['compound', 'portfolio', 'strategy', 'loan', 'goal', 'simple', 'dashboard']) {
+    await showTab(page, tab);
+    await sweep(part, page, `${tab} (today's money)`, NARROW);
+  }
+};
 PARTS['views-choices'] = async (part) => {
   const page = await openApp(part, { data: BIG_INPUTS });
   await showTab(page, 'portfolio');
