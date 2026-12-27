@@ -292,6 +292,9 @@
   function sipDefaults(inr = currency === 'INR') {
     return { monthly: inr ? '5000' : '500', initial: '0', years: '10', stepPct: '0', low: '5', mid: '10', high: '15' };
   }
+  function retireDefaults(inr = currency === 'INR') {
+    return { ask: 'last', corpus: inr ? '10000000' : '1000000', spend: inr ? '50000' : '5000', stopIn: '20', years: '30', saved: inr ? '1000000' : '100000', inflation: '5', low: '5', mid: '10', high: '15', shock: '0' };
+  }
   function gpDefaults(inr = currency === 'INR') {
     return { target: inr ? '1000000' : '100000', date: C.isoDay(C.addMonths(todayNum(), 120)), initial: inr ? '100000' : '10000', rate: '10', inflation: '5', stepPct: '0' };
   }
@@ -1989,6 +1992,117 @@
       },
     },
 
+    retire: {
+      title: 'Retirement',
+      reset: () => setInputs($('#form-retire'), retireDefaults()),
+      run(panel, inp) {
+        for (const el of $$('[data-ask]', panel)) el.hidden = !el.dataset.ask.split(' ').includes(inp.ask);
+        const need = inp.ask === 'need', income = inp.ask === 'income';
+        out(panel, 'spendLabel', need ? 'Spend each month after that' : 'Take out each month');
+        const r = C.retire(inp);
+        const notice = $('[data-notice]', panel);
+        for (const el of $$('.sip-range, .stats, .retire-rule, .chart-card, .table-card, [data-real]', panel)) el.hidden = !!r.error;
+        const say = (kind, text) => { notice.className = `notice ${kind}`; notice.textContent = text; notice.hidden = !text; };
+        if (r.error) {
+          out(panel, 'heroLabel', need ? 'You need' : income ? 'Take out each month' : 'Expected to last'); out(panel, 'hero', '—'); out(panel, 'heroSub', '');
+          say('error', {
+            corpus: 'Enter how much you have now.',
+            spend: 'Enter how much you’ll spend each month.',
+            years: 'Enter how long it should last, from a month up to 100 years.',
+            stop: 'Enter when you’ll stop working, within 100 years. Use 0 for now.',
+            rate: 'These rates can’t be worked with. Try ones closer to zero.',
+          }[r.error]);
+          destroyChart('chart-retire');
+          panel._table = null;
+          return { summary: '' };
+        }
+        say('', r.reordered ? 'Your three returns weren’t in order, so the lowest is shown as pessimistic and the highest as optimistic.' : '');
+        const infl = realSet.on ? r.inflation : 0; // this calculator has its own inflation rate
+        realSync(panel, `Totals, the chart and the table are in today’s money, at the ${pct(infl / 100, 2)} you entered.${need ? '' : ' The first withdrawal is today, so it’s the same either way.'}`, infl);
+        $('[data-real]', panel).hidden = !(r.inflation > 0);
+
+        const { low, mid, high } = r, today = todayNum();
+        const long = (m) => (m === null ? 'Over 100 yrs' : m < 1 ? 'Under a month' : term(m / 12));
+        const until = (m) => (m === null ? 'Not used up after 100 years' : m < 1 ? 'Not enough for one month' : `Runs out ${fmtDate(C.addMonths(today, m))}`);
+        const target = (c) => (infl ? c.valueToday : c.value);
+        const takenOut = (c) => c.rows.reduce((t, x) => t + (infl ? x.today : x).withdrawn, 0);
+        const stopDay = fmtDate(C.addMonths(today, r.stop)), inToday = infl ? ' in today’s money' : '';
+        const rises = r.inflation > 0 ? `, rising ${pct(r.inflation / 100, 2)} a year` : '';
+
+        // The headline, and the same thing for each of the three returns.
+        const big = need ? (c) => money(target(c)) : income ? (c) => money(c.value) : (c) => long(c.value);
+        const share = (c) => (12 * c.withdraw) / (need ? c.value : r.corpus);
+        const small = need
+          ? (c) => [r.stop ? (c.reached ? 'What you’ve saved should be enough' : `Invest <b>${money(c.invest)}</b> a month until then`) : c.gap > 0 ? `<b>${money(c.gap)}</b> more than you have` : 'You have enough now', `${(1 / share(c)).toLocaleString(locale, { maximumFractionDigits: 1 })} times a year’s spending`]
+          : income ? (c) => [`${pct(share(c), 1)} of what you have, in the first year`, `<b>${money(takenOut(c))}</b> in all${inToday}`]
+            : (c) => [until(c.value), c.value === null ? '' : `<b>${money(takenOut(c))}</b> taken out${inToday}`];
+        if (need) {
+          out(panel, 'heroLabel', `${r.stop ? `You’ll need by ${stopDay}` : 'You need now'}${infl && r.stop ? ', in today’s money' : ''}`);
+          out(panel, 'heroSub', `to spend ${money(r.spend)} a month${r.inflation > 0 ? ' in today’s money' : ''} for ${term(r.months / 12)}${r.stop && !mid.reached ? ` · invest ${money(mid.invest)} a month until then` : ''}`);
+        } else if (income) {
+          out(panel, 'heroLabel', 'Take out each month');
+          out(panel, 'heroSub', `at first${rises}, for ${term(r.months / 12)} · from ${money(low.value)} to ${money(high.value)}`);
+        } else {
+          out(panel, 'heroLabel', 'Expected to last');
+          out(panel, 'heroSub', `taking out ${money(r.spend)} a month${rises} · from ${long(low.value).toLowerCase()} to ${long(high.value).toLowerCase()}`);
+        }
+        out(panel, 'hero', big(mid));
+        out(panel, 'rangeTitle', need ? `What you could need${inToday}` : income ? 'What you could take out each month' : 'How long it could last');
+        const range = $('[data-range]', panel);
+        range.style.setProperty('--n', longest([low, mid, high].map(big)));
+        const box = (title, c, cls = '') => `
+          <div class="cmp-opt ${cls}">
+            <span class="cmp-opt-title"><span>${title}</span><span>${pct(c.rate / 100, 2)} a year</span></span>
+            <span class="cmp-big">${big(c)}</span>
+            ${small(c).filter(Boolean).map((t) => `<span class="cmp-small">${t}</span>`).join('')}
+          </div>`;
+        range.innerHTML = box('Pessimistic', low) + box('Expected', mid, 'chosen') + box('Optimistic', high);
+
+        // The same plan with the other kind of first year.
+        const other = r.solve(mid.rate, r.shock ? 0 : 20);
+        renderStats(panel, [
+          need && r.stop > 0 && r.inflation > 0 && ['Monthly spending when you stop', money(r.first)],
+          income && r.inflation > 0 && r.months > 12 && ['Monthly in the last year', money(mid.value * C.priceLevel(r.inflation, Math.ceil(r.months / 12) - 1))],
+          ['First year’s withdrawals', money(12 * (need && infl ? r.spend : mid.withdraw))],
+          ['As a share of the money', pct(share(mid), 1)],
+          Number.isFinite(other.value ?? 0) && [r.shock ? 'With a usual first year' : 'If markets fall 20% in the first year', big(other), r.shock ? 'pos' : 'neg'],
+        ]);
+        out(panel, 'rule', 'A well-known US rule of thumb is to take out 4% in the first year and raise it with prices, to last 30 years. It comes from US history, so use it to compare, not as a promise.');
+
+        // How far to follow it: the whole plan, or a little past the point where the expected case runs out.
+        const ends = [low, mid, high].map((c) => c.value).filter((v) => v !== null);
+        const span = need || income ? mid.rows.length : Math.min(1200, Math.max(12, ...(ends.length === 3 ? [Math.max(...ends)] : [360, ...ends.map((v) => v + 60)])));
+        const whole = Math.min(mid.rows.length, Math.ceil(span / 12) * 12);
+        const seen = (c, monthly) => { const rows = monthly ? c.rows.slice(0, whole) : C.drawdownYears(c.rows, whole); return infl ? asToday(rows) : rows; };
+        const start = need ? (r.stop ? r.saved : null) : r.corpus;
+        const line = (label, c, colour) => ds(label, [start ?? Math.max(r.saved, c.value), ...seen(c, whole <= 24).map((x) => x.balance)], cssVar(colour));
+        // Only "how long" is one plan at three returns, so only there is the space between the lines a range.
+        const best = line('Optimistic', high, '--c2');
+        const sets = [line('Pessimistic', low, '--c3'), line('Expected', mid, '--c1'), need || income ? best : { ...best, fill: 0, backgroundColor: `${cssVar('--c2')}22` }];
+        const round = (v) => { const unit = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / unit) * unit; };
+        // Money that is never used up would flatten the other two lines.
+        const top = Math.max(...sets[1].data), cap = Math.max(...sets[2].data) > top * 3 ? round(top * 2) : undefined;
+        out(panel, 'chartNote', cap ? 'The optimistic line goes off the top of the chart. Point at it to see the amount.' : need && r.stop ? `Each line is the plan for that return. It grows until you stop working on ${stopDay}, then pays for your spending. Lower returns need more saved, so that line is higher.` : need ? 'Each line is the plan for that return. Lower returns need more to start with.' : income ? 'Each line takes out the monthly amount for that return, so all three are used up at the end.' : 'The same withdrawals at three returns. The shaded part is the range between them.');
+        drawChart('chart-retire', ['0', ...seen(mid, whole <= 24).map((x) => yearLabel(x.t))], sets, { yMax: cap });
+
+        const monthly = $('input[name="view-retire"]:checked').value === 'months';
+        const [lo, hi] = [seen(low, monthly), seen(high, monthly)];
+        renderTable(panel, todayCols([
+          { key: 'period', label: monthly ? 'Month' : 'Year', fmt: (v, row) => (row.partial ? `${v}*` : v) },
+          need && r.stop > 0 && { key: 'invested', label: 'You invest', money: true, num: true },
+          { key: 'withdrawn', label: 'Taken out', money: true, num: true },
+          { key: 'interest', label: infl ? 'Growth after inflation' : 'Growth', money: true, num: true },
+          { key: 'balance', label: 'Left', money: true, num: true },
+          { key: 'low', label: 'Left, pessimistic', money: true, num: true },
+          { key: 'high', label: 'Left, optimistic', money: true, num: true },
+        ].filter(Boolean), infl), seen(mid, monthly).map((x, k) => ({ ...x, low: lo[k].balance, high: hi[k].balance })), start === null ? { balance: Math.max(r.saved, mid.value), low: Math.max(r.saved, low.value), high: Math.max(r.saved, high.value) } : { balance: start, low: start, high: start });
+
+        const summary = need ? `Need ${money(mid.value)}${r.stop ? ` by ${stopDay}` : ''}` : income ? `${money(mid.value)} a month for ${term(r.months / 12)}` : `${money(r.corpus)} lasts ${long(mid.value).toLowerCase()} at ${money(r.spend)} a month`;
+        const dash = need ? `needed${r.stop ? ` by ${stopDay}` : ' now'}, to spend ${money(r.spend)} a month${infl ? ', in today’s money' : ''}` : income ? `a month for ${term(r.months / 12)}${rises}` : `expected, taking out ${money(r.spend)} a month from ${money(r.corpus)}`;
+        return { summary, facts: { big: big(mid), dash } };
+      },
+    },
+
     simple: {
       title: 'Simple interest',
       run(panel, inp) {
@@ -2377,7 +2491,7 @@
     return JSON.stringify(o).replace(/"\d{4}-\d\d-\d\d"/g, '""');
   };
   const examples = {};
-  const rememberExamples = () => { for (const t of ['portfolio', 'strategy', 'goal', 'compound', 'sip']) (examples[t] ||= new Set()).add(exampleKey(t)); };
+  const rememberExamples = () => { for (const t of ['portfolio', 'strategy', 'goal', 'compound', 'sip', 'retire']) (examples[t] ||= new Set()).add(exampleKey(t)); };
   const isExample = (type) => examples[type].has(exampleKey(type));
 
   function dashRender() {
@@ -2425,7 +2539,7 @@
         ${big ? `<p class="dash-big" style="--n:${n1(big)}">${big}</p><p class="dash-sub">${sub}</p>` : ''}
         ${go(type, 'Open', undefined, title)}
       </div>`;
-    const st = pf && lastFacts.strategy, gp = lastFacts.goal, ci = lastFacts.compound, sip = lastFacts.sip;
+    const st = pf && lastFacts.strategy, gp = lastFacts.goal, ci = lastFacts.compound, sip = lastFacts.sip, rt = lastFacts.retire;
     const plans = [
       card('strategy', 'Strategy', 'Use your savings and spare money to clear your loans sooner.',
         st && (st.saved > 0.5 ? `Save ${money(st.saved)}` : 'Keep as is'), st && (st.saved > 0.5 ? `in interest${st.sooner > 0 ? `, and finish ${st.sooner >= 12 ? term(st.sooner / 12) : `${st.sooner} month${st.sooner === 1 ? '' : 's'}`} sooner` : ''}` : 'Prepaying doesn’t beat what your money earns')),
@@ -2433,6 +2547,7 @@
         gp && (gp.reached ? 'On track' : money(gp.monthly)), gp && `${gp.reached ? '' : 'a month, '}for ${money(gp.goalAmount)} by ${gp.by}${gp.goalAmount - num(getInputs('goal').target) > 0.5 ? ', with inflation' : ''}`),
       card('sip', 'SIP returns', 'What a monthly investment could grow to, as a range.',
         sip && money(sip.mid.value), sip && `expected after ${term(sip.years)}, from ${money(sip.low.value)} to ${money(sip.high.value)}${sip.real ? ', in today’s money' : ''}`),
+      card('retire', 'Retirement', 'How long your money lasts, or how much you need to stop working.', rt && rt.big, rt && rt.dash),
       card('compound', 'Savings', 'How your money grows with interest and regular deposits.',
         ci && ci.termYears > 0 && money((ci.today || ci).futureValue), ci && `after ${term(ci.termYears)}${ci.today ? ', in today’s money' : ''}`),
     ];
@@ -2832,7 +2947,7 @@
   for (const id of ['#tourBtn', '#guideTour']) $(id).addEventListener('click', () => tourStart(false));
 
   /* ------------------------------ Init ------------------------------ */
-  const setExamples = (inr) => { pfSet(pfDefaults(inr)); stSet(stDefaults(inr)); setInputs($('#form-goal'), gpDefaults(inr)); setInputs($('#form-sip'), sipDefaults(inr)); };
+  const setExamples = (inr) => { pfSet(pfDefaults(inr)); stSet(stDefaults(inr)); setInputs($('#form-goal'), gpDefaults(inr)); setInputs($('#form-sip'), sipDefaults(inr)); setInputs($('#form-retire'), retireDefaults(inr)); };
   for (const inr of [currency !== 'INR', currency === 'INR']) { setExamples(inr); rememberExamples(); } // ends on the right one
   for (const type of Object.keys(calcs)) applyInputs(type, store.get(`cic.last.${type}`, null));
   $('#pf-month').addEventListener('change', () => run('portfolio'));
