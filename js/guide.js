@@ -82,6 +82,16 @@
           example: 'You want 10,00,000 in 10 years and prices rise 5% a year. You will need about 16,28,900 by then. From nothing, at a 10% return, that is about 7,950 a month.',
         },
         {
+          ico: '🏖️', title: 'Retirement',
+          items: [
+            'Living off your savings, also called a systematic withdrawal plan (SWP). Choose a question: <b>How long will it last?</b>, <b>How much can I take out?</b> or <b>How much do I need?</b> (to stop working, or FIRE).',
+            'Withdrawals go up each year with prices, so they keep buying the same. Enter your spending in today’s money.',
+            'You see the answer at three yearly returns. Under <b>First year of taking money out</b>, choose <b>Markets fall 20%</b> to see what a bad start does.',
+            'Tax and fund exit charges are not taken off, and nothing is guaranteed.',
+          ],
+          example: 'You have 1,00,00,000 and take out 50,000 a month, rising 5% a year. At a 5% return it lasts 17 years, and at 10% about 33 and a half years.',
+        },
+        {
           ico: '➗', title: 'Simple interest',
           items: ['Interest = Principal × Rate × Time, shown per year, month and day.'],
         },
@@ -188,6 +198,16 @@
           example: '10 વર્ષમાં 10,00,000 જોઈએ અને ભાવ વર્ષે 5% વધે, તો ત્યારે લગભગ 16,28,900 જોઈશે. શૂન્યથી શરૂ કરીને 10% વળતર મળે તો દર મહિને લગભગ 7,950.',
         },
         {
+          ico: '🏖️', title: 'Retirement (નિવૃત્તિ)',
+          items: [
+            'બચતમાંથી દર મહિને પૈસા ઉપાડીને જીવવાનું આયોજન, જેને SWP પણ કહે છે. એક સવાલ પસંદ કરો: <b>How long will it last?</b> (કેટલો સમય ચાલશે), <b>How much can I take out?</b> (કેટલા ઉપાડી શકાય) અથવા <b>How much do I need?</b> (કામ છોડવા કેટલી રકમ જોઈએ).',
+            'ભાવ વધે તેમ ઉપાડ પણ દર વર્ષે વધે છે, એટલે એટલી જ વસ્તુ ખરીદી શકાય. તમારો ખર્ચ આજના ભાવે લખો.',
+            'જવાબ ત્રણ વાર્ષિક વળતર પ્રમાણે દેખાય છે. <b>First year of taking money out</b> માં <b>Markets fall 20%</b> પસંદ કરો અને જુઓ કે શરૂઆત ખરાબ થાય તો શું થાય.',
+            'ટેક્સ અને ફંડમાંથી નીકળવાનો ચાર્જ બાદ કર્યો નથી, અને કંઈ ગેરંટી નથી.',
+          ],
+          example: 'તમારી પાસે 1,00,00,000 છે અને દર મહિને 50,000 ઉપાડો છો, જે દર વર્ષે 5% વધે છે. 5% વળતરે 17 વર્ષ ચાલે, અને 10% વળતરે લગભગ સાડા તેત્રીસ વર્ષ.',
+        },
+        {
           ico: '➗', title: 'Simple interest (સાદું વ્યાજ)',
           items: ['વ્યાજ = મુદ્દલ × દર × સમય. વર્ષ, મહિના અને દિવસ દીઠ વ્યાજ બતાવે છે.'],
         },
@@ -292,6 +312,16 @@
             'कम रकम से शुरू करने के लिए, मासिक बचत हर साल कुछ % बढ़ने दें।',
           ],
           example: '10 साल में 10,00,000 चाहिए और दाम साल में 5% बढ़ते हैं, तो तब लगभग 16,28,900 चाहिए होंगे। शून्य से शुरू करके 10% रिटर्न मिले तो हर महीने लगभग 7,950।',
+        },
+        {
+          ico: '🏖️', title: 'Retirement (रिटायरमेंट)',
+          items: [
+            'बचत से हर महीने पैसे निकालकर जीने की योजना, जिसे SWP भी कहते हैं। एक सवाल चुनें: <b>How long will it last?</b> (कितने समय चलेगा), <b>How much can I take out?</b> (कितना निकाल सकते हैं) या <b>How much do I need?</b> (काम छोड़ने के लिए कितनी रकम चाहिए)।',
+            'दाम बढ़ने के साथ निकासी भी हर साल बढ़ती है, ताकि उतनी ही चीज़ें आ सकें। अपना खर्च आज के दाम पर लिखें।',
+            'जवाब तीन सालाना रिटर्न पर दिखता है। <b>First year of taking money out</b> में <b>Markets fall 20%</b> चुनें और देखें कि शुरुआत ख़राब हो तो क्या होता है।',
+            'टैक्स और फंड से निकलने का शुल्क नहीं घटाया गया है, और कुछ भी गारंटी नहीं है।',
+          ],
+          example: 'आपके पास 1,00,00,000 हैं और हर महीने 50,000 निकालते हैं, जो हर साल 5% बढ़ता है। 5% रिटर्न पर 17 साल चलता है, और 10% पर लगभग साढ़े तैंतीस साल।',
         },
         {
           ico: '➗', title: 'Simple interest (साधारण ब्याज)',

@@ -93,6 +93,14 @@ flowchart LR
 - The first investment is made today, then one a month. Fund costs are assumed to be in the return already, and tax is not taken off.
 - The three lines are smooth. They compare average returns and do not model good and bad years.
 
+## Retirement
+
+- `retire` in `calc.js` answers one of three questions (`ask`) at three yearly returns. `drawdown` walks month by month and stops at zero, unlike `compound`, which lets a balance go negative.
+- **How long it lasts** counts the withdrawals that can be paid in full, up to 100 years. **How much to take out** and **how much is needed** come from `drawdownCost`, the cost today of a stream of rising withdrawals, so they are exact rather than searched for.
+- Withdrawals are made at the start of each month and rise once a year. The same three returns are used before and after stopping work.
+- **A bad first year** (`shock`) replaces the return in the first 12 months of withdrawals. The page always shows the other kind of first year beside the answer.
+- Monthly figures use the true yearly return, as in SIP returns. The tests check the results against `compound` and `sip`.
+
 ## Goal planner
 
 `Calc.goal` finds the monthly saving that reaches an amount by a date. It runs the Savings engine (`Calc.compound`), so entering its answer in the Savings tab gives the goal back.
@@ -216,7 +224,7 @@ The app runs without accounts until `js/config.js` is filled in.
 5. In **Authentication → Emails → SMTP Settings**, connect your own email provider (a Gmail app password, Resend, Brevo, SES…). The built-in mailer only reaches your project team.
 6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../js/config.js). Never use the `service_role` / secret key.
 
-**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, `2026-12-27_goal_type.sql` the Goal planner, and `2026-12-27_sip_type.sql` SIP returns (it covers the Goal planner too).
+**Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, `2026-12-27_goal_type.sql` the Goal planner, `2026-12-27_sip_type.sql` SIP returns, and `2026-12-27_type_retire.sql` Retirement. Each one allows everything before it, so the last is enough. Name new files so they sort last: running an older one afterwards would block the newer types.
 
 ## Project structure
 
