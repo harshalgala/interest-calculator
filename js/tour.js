@@ -7,19 +7,21 @@
 (function (root) {
   'use strict';
 
-  // In order. target: what to highlight. open: a <details> to unfold while the step shows.
+  // In order. target: what to highlight. view: a section of My loans. open: a <details> to unfold while the step shows.
   const STEPS = [
-    { id: 'tabs', tab: 'portfolio', target: '.tabs' },
+    { id: 'tabs', tab: 'dashboard', target: '.tabs' },
+    { id: 'dash', tab: 'dashboard', target: '.dash-loans' },
     { id: 'loans', tab: 'portfolio', target: '#pf-loans [data-loan]' },
     { id: 'prepay', tab: 'portfolio', target: '#pf-loans [data-more]', open: true },
     { id: 'stepup', tab: 'portfolio', target: '#pf-loans [data-more-plan]', open: true },
-    { id: 'next', tab: 'portfolio', target: '#panel-portfolio .hero' },
-    { id: 'compare', tab: 'portfolio', target: '#panel-portfolio [data-compare]' },
-    { id: 'remind', tab: 'portfolio', target: '#pf-remind' },
-    { id: 'loantax', tab: 'portfolio', target: '#pf-tax' },
-    { id: 'shock', tab: 'portfolio', target: '#pf-shock' },
-    { id: 'refi', tab: 'portfolio', target: '#pf-refi' },
-    { id: 'schedule', tab: 'portfolio', target: '#panel-portfolio .results > .table-card:has([data-table])' },
+    { id: 'next', tab: 'portfolio', view: 'overview', target: '#panel-portfolio .hero' },
+    { id: 'views', tab: 'portfolio', view: 'overview', target: '#panel-portfolio .views' },
+    { id: 'compare', tab: 'portfolio', view: 'overview', target: '#panel-portfolio [data-compare]' },
+    { id: 'remind', tab: 'portfolio', view: 'remind', target: '#pf-remind' },
+    { id: 'loantax', tab: 'portfolio', view: 'tax', target: '#pf-tax' },
+    { id: 'shock', tab: 'portfolio', view: 'rates', target: '#pf-shock' },
+    { id: 'refi', tab: 'portfolio', view: 'switch', target: '#pf-refi' },
+    { id: 'schedule', tab: 'portfolio', view: 'schedule', target: '#panel-portfolio .results > .table-card:has([data-table])' },
     { id: 'assets', tab: 'strategy', target: '#st-items' },
     { id: 'tax', tab: 'strategy', target: '#form-strategy .field:has([name="taxCountry"])' },
     { id: 'plan', tab: 'strategy', target: '#panel-strategy .card:has(> #st-actions)' },
@@ -41,11 +43,13 @@
       start: 'Show me around', skip: 'Skip', skipTour: 'Skip tour', next: 'Next', back: 'Back', done: 'Finish',
       signin: 'Already have an account? Sign in', of: (n, t) => `Step ${n} of ${t}`,
       steps: {
-        tabs: ['Everything is in these tabs', 'Each tab is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
+        tabs: ['Everything is in these tabs', 'The <b>Dashboard</b> sums everything up, and each other tab is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
+        dash: ['Your dashboard', 'What you pay next, what you owe and how your plans are doing, all in one place. Each card opens the calculator behind it.'],
         loans: ['Add your loans', 'Enter the amount, yearly rate, months and start date. Choose <b>Interest only</b> or <b>Principal + interest</b> (EMI). Use <b>+ Add another loan</b> for more.'],
         prepay: ['Prepayments and rate changes', 'Paying something extra, or did the bank change your rate? Add it here with its date.'],
         stepup: ['Step-up EMI and payment break', 'Let the EMI rise a little each year, or start with a break of a few months, as on many education loans.'],
         next: ['Your next payment', 'What you pay on the next 1st, for all your loans together. Interest is charged every day and paid on the 1st for the month before.'],
+        views: ['More about your loans', 'These buttons open the other parts of <b>My loans</b>: the schedule, tax, rate changes, switching lender and reminders.'],
         compare: ['Interest only or EMI?', 'Both ways of paying, side by side for each loan, so you can see what each one costs in total.'],
         remind: ['Payment reminders', 'Turn on <b>Remind me</b> to put each payment in your phone or computer calendar. You choose the date, the time and how many.'],
         loantax: ['Tax on your loans', 'The tax each loan can save you, year by year, for India or the US. It uses the tax details you enter in <b>Strategy</b>.'],
@@ -56,7 +60,7 @@
         tax: ['Add your tax details', 'Pick India or the United States to compare every loan and investment after tax, or <b>Skip</b> to leave tax out.'],
         plan: ['What to do, step by step', 'Your plan in date order, with what each step saves. One button adds the prepayments to <b>My loans</b>.'],
         ways: ['Three ways compared', 'Carry on as now, follow the plan, or invest the money instead: see the interest and what you’re worth each way.'],
-        emi: ['Loan / EMI', 'A quick calculator for one loan. Under <b>Calculate</b>, choose what to find: the repayment, the amount, the rate or the term.'],
+        emi: ['EMI calculator', 'A quick calculator for one loan. Under <b>Calculate</b>, choose what to find: the repayment, the amount, the rate or the term.'],
         savings: ['Savings', 'See how money grows with compound interest, regular deposits or withdrawals, and one-off lump sums.'],
         goal: ['Goal planner', 'Savings the other way round: enter the amount you want, the date and what you have, and see how much to save each month, with inflation counted.'],
         simple: ['Simple interest', 'Principal × rate × time, for a quick check. It also shows what compounding would give.'],
@@ -72,11 +76,13 @@
       start: 'બતાવો', skip: 'છોડી દો', skipTour: 'ટૂર છોડો', next: 'આગળ', back: 'પાછળ', done: 'પૂરું',
       signin: 'એકાઉન્ટ છે? Sign in કરો', of: (n, t) => `પગલું ${n} / ${t}`,
       steps: {
-        tabs: ['બધું આ ટેબમાં છે', 'દરેક ટેબ એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
+        tabs: ['બધું આ ટેબમાં છે', '<b>Dashboard</b> બધાનો સાર બતાવે છે, અને બીજા દરેક ટેબ એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
+        dash: ['તમારું ડેશબોર્ડ', 'હવે કેટલું ભરવાનું છે, કેટલું બાકી છે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ. દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે.'],
         loans: ['તમારી લોન ઉમેરો', 'રકમ, વાર્ષિક વ્યાજદર, મહિના અને શરૂઆતની તારીખ લખો. <b>Interest only</b> અથવા <b>Principal + interest</b> (EMI) પસંદ કરો. વધુ લોન માટે <b>+ Add another loan</b>.'],
         prepay: ['પ્રીપેમેન્ટ અને વ્યાજદરમાં ફેરફાર', 'વધારાની રકમ ભરો છો, અથવા બેંકે વ્યાજદર બદલ્યો? તારીખ સાથે અહીં ઉમેરો.'],
         stepup: ['વધતો EMI અને ચુકવણીમાં વિરામ', 'EMI દર વર્ષે થોડો વધે એમ રાખો, અથવા શરૂઆતમાં થોડા મહિનાનો વિરામ લો, જેમ ઘણી એજ્યુકેશન લોનમાં હોય છે.'],
         next: ['તમારી આગલી ચુકવણી', 'આવતી 1 તારીખે બધી લોનના કુલ કેટલા ભરવાના છે. વ્યાજ દરરોજ લાગે છે અને પાછલા મહિનાનું 1 તારીખે ચૂકવાય છે.'],
+        views: ['તમારી લોન વિશે વધુ', 'આ બટનથી <b>My loans</b> ના બીજા ભાગ ખૂલે છે: શેડ્યૂલ, ટેક્સ, વ્યાજદરમાં ફેરફાર, બેંક બદલવી અને રિમાઇન્ડર.'],
         compare: ['Interest only કે EMI?', 'દરેક લોન માટે બંને રીત બાજુબાજુમાં, જેથી કુલ ખર્ચ કેટલો થાય તે દેખાય.'],
         remind: ['ચુકવણીની યાદ', '<b>Remind me</b> ચાલુ કરો એટલે દરેક ચુકવણી તમારા ફોન કે કમ્પ્યુટરના કૅલેન્ડરમાં ઉમેરી શકાય. તારીખ, સમય અને કેટલા રિમાઇન્ડર, તે તમે પસંદ કરો છો.'],
         loantax: ['તમારી લોન પર ટેક્સ', 'ભારત અથવા US માટે, દરેક લોનથી વર્ષવાર કેટલો ટેક્સ બચી શકે. તે <b>Strategy</b> માં લખેલી ટેક્સની વિગતો વાપરે છે.'],
@@ -87,7 +93,7 @@
         tax: ['ટેક્સની વિગતો ઉમેરો', 'દરેક લોન અને રોકાણની ટેક્સ પછી સરખામણી માટે India અથવા United States પસંદ કરો, અથવા ટેક્સ ન ગણવા <b>Skip</b>.'],
         plan: ['શું કરવું, એક પછી એક', 'તારીખ પ્રમાણે તમારો પ્લાન, અને દરેક પગલાથી કેટલું બચે. એક બટનથી પ્રીપેમેન્ટ <b>My loans</b> માં ઉમેરાય છે.'],
         ways: ['ત્રણ રીતની સરખામણી', 'હમણાં જેમ છે તેમ, પ્લાન પ્રમાણે, અથવા પૈસાનું રોકાણ: દરેકમાં વ્યાજ અને તમારી કુલ સંપત્તિ જુઓ.'],
-        emi: ['Loan / EMI', 'એક લોન માટે ઝડપી કેલ્ક્યુલેટર. <b>Calculate</b> માં પસંદ કરો કે શું શોધવું છે: હપ્તો, રકમ, વ્યાજદર કે સમય.'],
+        emi: ['EMI calculator', 'એક લોન માટે ઝડપી કેલ્ક્યુલેટર. <b>Calculate</b> માં પસંદ કરો કે શું શોધવું છે: હપ્તો, રકમ, વ્યાજદર કે સમય.'],
         savings: ['Savings (બચત)', 'ચક્રવૃદ્ધિ વ્યાજ, નિયમિત જમા કે ઉપાડ અને એક વારની રકમથી પૈસા કેવી રીતે વધે છે તે જુઓ.'],
         goal: ['Goal planner (લક્ષ્ય આયોજન)', 'Savings થી ઊલટું: કેટલી રકમ જોઈએ, ક્યાં સુધીમાં અને અત્યારે કેટલી બચત છે તે લખો, એટલે મોંઘવારી ગણીને દર મહિને કેટલું બચાવવું તે દેખાશે.'],
         simple: ['Simple interest (સાદું વ્યાજ)', 'ઝડપી હિસાબ માટે: મુદ્દલ × દર × સમય. ચક્રવૃદ્ધિ વ્યાજ હોય તો કેટલું મળે તે પણ બતાવે છે.'],
@@ -103,11 +109,13 @@
       start: 'दिखाइए', skip: 'छोड़ें', skipTour: 'टूर छोड़ें', next: 'आगे', back: 'पीछे', done: 'पूरा हुआ',
       signin: 'पहले से अकाउंट है? Sign in करें', of: (n, t) => `चरण ${n} / ${t}`,
       steps: {
-        tabs: ['सब कुछ इन टैब में है', 'हर टैब एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
+        tabs: ['सब कुछ इन टैब में है', '<b>Dashboard</b> सबका सार दिखाता है, और बाकी हर टैब एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
+        dash: ['आपका डैशबोर्ड', 'अगला भुगतान कितना है, कितना बाकी है और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह। हर कार्ड अपना कैलकुलेटर खोलता है।'],
         loans: ['अपने लोन जोड़ें', 'रकम, सालाना ब्याज दर, महीने और शुरू होने की तारीख लिखें। <b>Interest only</b> या <b>Principal + interest</b> (EMI) चुनें। और लोन के लिए <b>+ Add another loan</b>।'],
         prepay: ['प्रीपेमेंट और दर में बदलाव', 'कुछ अतिरिक्त चुका रहे हैं, या बैंक ने दर बदली है? तारीख के साथ यहाँ जोड़ें।'],
         stepup: ['बढ़ती EMI और भुगतान में विराम', 'EMI को हर साल थोड़ा बढ़ने दें, या शुरू में कुछ महीनों का विराम लें, जैसा कई एजुकेशन लोन में होता है।'],
         next: ['आपका अगला भुगतान', 'अगली 1 तारीख को सभी लोन का कुल भुगतान। ब्याज रोज़ लगता है और पिछले महीने का ब्याज 1 तारीख को चुकाया जाता है।'],
+        views: ['आपके लोन के बारे में और', 'इन बटनों से <b>My loans</b> के बाकी हिस्से खुलते हैं: शेड्यूल, टैक्स, दर में बदलाव, बैंक बदलना और रिमाइंडर।'],
         compare: ['Interest only या EMI?', 'हर लोन के लिए दोनों तरीके साथ-साथ, ताकि दिखे कि कुल कितना खर्च होगा।'],
         remind: ['भुगतान की याद', '<b>Remind me</b> चालू करें तो हर भुगतान को अपने फ़ोन या कंप्यूटर के कैलेंडर में जोड़ सकते हैं। तारीख, समय और कितने रिमाइंडर, यह आप चुनते हैं।'],
         loantax: ['आपके लोन पर टैक्स', 'भारत या US के लिए, हर लोन से साल-दर-साल कितना टैक्स बच सकता है। यह <b>Strategy</b> में भरी टैक्स की जानकारी लेता है।'],
@@ -118,7 +126,7 @@
         tax: ['टैक्स की जानकारी जोड़ें', 'हर लोन और निवेश की टैक्स के बाद तुलना के लिए India या United States चुनें, या टैक्स न गिनने के लिए <b>Skip</b>।'],
         plan: ['क्या करें, एक-एक कदम', 'तारीख के क्रम में आपका प्लान, और हर कदम से कितनी बचत। एक बटन से प्रीपेमेंट <b>My loans</b> में जुड़ जाते हैं।'],
         ways: ['तीन तरीकों की तुलना', 'जैसा अभी है, प्लान के अनुसार, या पैसे का निवेश: हर तरीके में ब्याज और आपकी कुल संपत्ति देखें।'],
-        emi: ['Loan / EMI', 'एक लोन के लिए झटपट कैलकुलेटर। <b>Calculate</b> में चुनें कि क्या निकालना है: किस्त, रकम, दर या अवधि।'],
+        emi: ['EMI calculator', 'एक लोन के लिए झटपट कैलकुलेटर। <b>Calculate</b> में चुनें कि क्या निकालना है: किस्त, रकम, दर या अवधि।'],
         savings: ['Savings (बचत)', 'देखें कि चक्रवृद्धि ब्याज, नियमित जमा या निकासी और एकमुश्त रकम से पैसा कैसे बढ़ता है।'],
         goal: ['Goal planner (लक्ष्य योजना)', 'Savings का उल्टा: कितनी रकम चाहिए, कब तक और अभी कितनी बचत है, यह लिखें; महँगाई गिनकर हर महीने कितना बचाना है, यह दिखेगा।'],
         simple: ['Simple interest (साधारण ब्याज)', 'झटपट हिसाब के लिए: मूलधन × दर × समय। चक्रवृद्धि ब्याज में कितना मिलता, यह भी दिखाता है।'],
@@ -134,7 +142,7 @@
   let current = null; // the open tour, if any
 
   /**
-   * opts: { lang, welcome, showTab(name), onLang(lang), onSignIn?, onEnd('done' | 'skipped' | 'later') }
+   * opts: { lang, welcome, showTab(name, view), onLang(lang), onSignIn?, onEnd('done' | 'skipped' | 'later') }
    * welcome: begin with the "Shall we show you around?" card.
    */
   function start(opts) {
@@ -159,7 +167,7 @@
     function enter(n) {
       fold();
       const s = STEPS[n];
-      opts.showTab(s.tab);
+      opts.showTab(s.tab, s.view);
       target = [...document.querySelectorAll(s.target)].find(visible) || null;
       if (!target) return false;
       if (s.open && !target.open) { target.open = true; opened = target; }

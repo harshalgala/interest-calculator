@@ -61,6 +61,13 @@ flowchart LR
 - **Break-even rate:** the highest new rate that still saves anything. The saving falls almost in a straight line as the rate rises, so false position (Illinois) finds it in a few runs.
 - Like the rate card, the offer details are a what-if: not saved or put in links.
 
+## Dashboard and sections
+
+- **The dashboard** has no inputs or saved data. Each calculator's `run` returns its result as `facts`, and `dashRender` in `app.js` lays them out. Strategy is run again first, because it uses the loans.
+- **"Example numbers"** compares a calculator's inputs, ignoring dates, with the ones it starts with (`examples`).
+- **My loans** is split into sections. Each card has `data-in="…"`, and `showView` hides the others with the class `off`. That is separate from `hidden`, which cards use when they have nothing to show. To add a section, add a button to `.views` and cards with the same name.
+- Printing My loans prints the open section and the schedule.
+
 ## Payment reminders
 
 `reminders.js` turns the My loans schedule into a calendar file (`.ics`), made in the browser. A calendar file rather than web push: push needs a server that is always running and knows everyone's payment dates and amounts, and on iPhones works only for installed apps.

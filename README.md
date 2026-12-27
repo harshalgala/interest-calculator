@@ -10,14 +10,15 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 
 ### ▶ [Open the calculator](https://harshalgala.github.io/interest-calculator/)
 
-![My loans: two loans added up, with the payment due on 1 Jan](docs/screenshots/my-loans.png)
+![Dashboard: the next payment, what is owed, the debt-free date and how the plans are doing](docs/screenshots/dashboard.png)
 
 ## Features
 
-- **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date, an EMI that steps up each year, and a payment break (moratorium) at the start. **Tax on your loans** shows the tax each loan saves, tax year by tax year, for India and the US. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
+- **Dashboard:** your next payment, what you owe, your debt-free date and how your plans are doing, on one page. Each card opens the calculator behind it.
+- **My loans:** one or many loans, with interest charged daily on exact calendar days and paid on the 1st. Each loan can be interest only or EMI, with prepayments and rate changes from any date, an EMI that steps up each year, and a payment break (moratorium) at the start. Its results are in sections: Overview, Schedule, Tax, Rate changes, Switch lender and Reminders. **Tax on your loans** shows the tax each loan saves, tax year by tax year, for India and the US. A **What if rates change?** slider shows what a rise or cut in floating rates would do: a new EMI, or a later end date if the EMI stays the same. **Switch lender?** compares moving a loan to a lower rate with staying, after fees, and shows when switching pays for itself.
 - **Payment reminders:** put each EMI or interest payment in your phone or computer calendar, with the amount and an alert. You choose whether to be reminded, on which date and at what time, and the app tells you when the reminders are out of date.
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
-- **Loan / EMI:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
+- **EMI calculator:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
 - **Goal planner:** the Savings tab in reverse. Enter an amount, a date and what you have so far, and see how much to save each month, with inflation counted. The saving can rise a little each year.
 - **Simple interest:** a quick P × R × T, compared with compounding.
@@ -39,6 +40,8 @@ Here is an example. A ₹10,00,000 home loan at 10% starts on 21 Nov, and its ra
 | 1 Jan | 20 days at 10% and 11 days at 15%, plus principal | 21 days of interest | **₹17,571.86** |
 | 1 Feb | EMI | first EMI | **₹25,569.12** |
 
+![My loans: two loans added up, with the payment due on 1 Jan](docs/screenshots/my-loans.png)
+
 | Interest only or EMI, side by side | What you pay each month |
 |---|---|
 | ![Comparison of interest only and EMI](docs/screenshots/compare.png) | ![Interest and principal in each payment](docs/screenshots/charts.png) |
@@ -53,7 +56,7 @@ For example, ₹10,00,000 in 10 years at 5% inflation becomes ₹16,28,894.63. W
 
 ## Reminders for each payment
 
-Turn on **Remind me** in My loans and choose when: a few days before, or a date you pick, at any time of day. The app makes a calendar file (`.ics`) with one reminder for each payment, for all your loans together or each on its own. It works with the calendar on your phone or computer, and your loan details are not sent to a server to do it.
+Open **Reminders** in My loans, turn on **Remind me** and choose when: a few days before, or a date you pick, at any time of day. The app makes a calendar file (`.ics`) with one reminder for each payment, for all your loans together or each on its own. It works with the calendar on your phone or computer, and your loan details are not sent to a server to do it.
 
 ![Payment reminders: the date, time and number of payments, with the first three listed](docs/screenshots/reminders.png)
 
@@ -82,7 +85,7 @@ Everything works without an account. A guest's saves are **temporary**: they dis
 
 | Guide in Gujarati | Day-by-day view | On a phone |
 |---|---|---|
-| ![Guide in Gujarati](docs/screenshots/guide-gujarati.png) | ![Daily interest with the rate change](docs/screenshots/daily-view.png) | ![My loans on a phone](docs/screenshots/mobile.png) |
+| ![Guide in Gujarati](docs/screenshots/guide-gujarati.png) | ![Daily interest with the rate change](docs/screenshots/daily-view.png) | ![The dashboard on a phone](docs/screenshots/mobile.png) |
 
 ## For developers
 
