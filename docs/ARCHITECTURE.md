@@ -143,6 +143,18 @@ python3 -m http.server 8000      # then open http://localhost:8000
 node --test tests/*.test.js      # engine tests (Node 20+)
 ```
 
+### Check the layout
+
+After changing styles, forms or wording, run the layout audit. It opens the app in Chrome at 17 widths (280 to 1280px), with huge amounts, long names, invalid inputs, large text, guest and signed in, and through every tour step. It reports sideways scroll, broken numbers, cut-off text, dates and dropdowns, and overlaps.
+
+```bash
+npm install --no-save playwright          # once; uses the Chrome you have installed
+node tests/layout/audit.js                # everything, about 2 minutes
+node tests/layout/audit.js tabs-big       # only parts whose name contains this
+```
+
+It exits with 1 if it finds anything. It doesn't run in GitHub's checks, reach Supabase, or cover printing, text inside charts, or other browsers.
+
 ## Turn on accounts (optional)
 
 The app runs without accounts until `js/config.js` is filled in.
@@ -174,6 +186,7 @@ supabase/migrations/  One-off upgrades for existing projects
 sw.js                 Service worker (offline); bump VERSION on each release
 vendor/               Chart.js, supabase-js (bundled, MIT)
 tests/                Engine tests (node --test)
+tests/layout/         Layout audit in Chrome (see Check the layout)
 docs/                 This page and the README screenshots
 ```
 
