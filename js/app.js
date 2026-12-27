@@ -213,6 +213,14 @@
   }
 
   /* ------------------------------ Stats ------------------------------ */
+  const canShare = (file) => !!navigator.canShare?.({ files: [file] });
+  // Installed on an iPhone or iPad, a web app can't download files, so they go to the share sheet.
+  const mustShare = (file) => !!navigator.standalone && canShare(file);
+  /** False if the person closed the share sheet, or it failed. */
+  async function shareFile(file) {
+    try { await navigator.share({ files: [file] }); return true; }
+    catch (e) { if (e.name !== 'AbortError') toast(navigator.standalone ? 'Couldn’t share the file. Open this page in Safari and try there.' : 'Couldn’t share the file.', 4500); return false; }
+  }
   function renderStats(panel, items) {
     const box = $('[data-stats]', panel);
     box.style.setProperty('--n', longest(items.filter(Boolean).map(([, value]) => value)));
@@ -360,9 +368,8 @@
     if (!remindItems.length) return;
     const text = window.Reminders.ics(remindItems, { title: remindTitle, details: remindDetails, url: `${location.origin}${location.pathname}` });
     const file = new File([text], 'loan-payment-reminders.ics', { type: 'text/calendar' });
-    // Installed on an iPhone or iPad, a web app can't download files, so hand it to the share sheet.
-    if (navigator.standalone && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('Couldn’t share the file. Open this page in Safari and try there.', 4500); return; }
+    if (mustShare(file)) {
+      if (!await shareFile(file)) return;
     } else {
       saveFile(file, file.name);
       toast('Calendar file downloaded. Open it to add the reminders.', 4500);
@@ -2219,6 +2226,7 @@
       <button type="button" class="btn ghost" data-act="link">Copy link</button>
       ${$('[data-table]', panel) ? '<button type="button" class="btn ghost" data-act="csv">Export CSV</button>' : ''}
       <button type="button" class="btn ghost" data-act="print">Print / PDF</button>
+      ${type === 'portfolio' || type === 'strategy' ? '<button type="button" class="btn ghost" data-act="report">Summary PDF</button>' : ''}
       <button type="button" class="btn ghost" data-act="reset">Reset</button>`;
     $('[data-actions]', panel).addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
@@ -2228,6 +2236,7 @@
       if (act === 'link') copyLink(type);
       if (act === 'csv') csvFor(panel, `${type}-schedule`);
       if (act === 'print') window.print();
+      if (act === 'report') reportOpen();
       if (act === 'reset' && calcs[type].reset) { form.reset(); calcs[type].reset(); run(type); toast('Reset to defaults'); return; }
       if (act === 'reset') { form.reset(); for (const l of $$('[data-list]', form)) l.innerHTML = ''; for (const s of $$('select[data-freq]', form)) s.value = 'monthly'; run(type); toast('Reset to defaults'); }
     });
@@ -2559,6 +2568,7 @@
     const where = signedIn() ? 'cloud' : localBucket();
     const saved = signedIn() ? cloudItems : listOf(where);
     const items = (saved || []).filter((s) => calcs[s.type]).slice(0, 3);
+    $('#dashReport').hidden = !pf;
     dashBox.innerHTML = `
       ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span>${go('portfolio', 'Add my loans', 'btn small')}</div>` : ''}
       ${loans}
@@ -2583,6 +2593,126 @@
       if (s) openSaved(s, o.dataset.where);
     }
   });
+
+  /* ------------------------------ Summary PDF ------------------------------ */
+  // One page made from the last results of My loans and Strategy. report.js draws it; this gives it the words.
+  const reportDlg = $('#reportDialog'), reportCanvas = $('#reportPage');
+  let reportFile = null; // a promise of the PDF for what the preview shows
+  function reportData() {
+    const pf = lastFacts.portfolio, st = $('#report-plan').checked ? lastFacts.strategy : null, today = todayNum();
+    const valid = pf.loans.filter((l) => !l.selected.error), coming = pf.selected.rows.filter((r) => r.due >= today);
+    const next = coming.find((r) => r.payment > 0.005);
+    const now = C.portfolioDays(pf, monthOf(today)).find((d) => d.day === today);
+    const owes = (l) => now?.per[l.idx]?.balance ?? 0;
+    const owed = valid.reduce((t, l) => t + owes(l), 0), amounts = (list) => list.reduce((t, l) => t + l.selected.amount, 0), borrowed = amounts(valid);
+    const inputs = getInputs('portfolio').loans;
+    const loans = valid.map((l) => {
+      const S = l.selected, later = S.start > today, ended = S.endDue < today;
+      const rate = S.rateChanges.filter((c) => c.d <= today).at(-1)?.rate ?? S.rate, change = S.rateChanges.find((c) => c.d > today);
+      const mine = next?.per[l.idx], first = coming.find((r) => r.per[l.idx]?.payment > 0.005);
+      return {
+        name: l.name, color: window.Report.SERIES[loanColorVar(l.idx, pf.loans.length)],
+        how: `${S.mode === 'io' ? 'Interest only' : 'Principal + interest'}${change && !ended ? ` · ${change.rate}% from ${fmtDate(change.d)}` : ''}`,
+        cells: [money(S.amount), `${rate}%`, later ? `from ${fmtDate(S.start)}` : ended ? 'Paid off' : money(owes(l)),
+          mine?.payment > 0.005 ? money(mine.payment) : first ? `from ${fmtDate(first.due)}` : '—', fmtDate(S.endDue)],
+      };
+    });
+    const end = pf.selected.endDue, left = Math.max(0, Math.round((end - today) / 30.4375));
+    const data = {
+      title: st ? 'Loans and payoff plan' : 'Loan summary', app: 'Interest & Loan Calculator', url: `${location.origin}${location.pathname}`,
+      name: $('#report-name').value.trim(), date: fmtDate(today), example: isExample('portfolio'),
+      facts: [
+        { label: 'Owed today', value: money(owed), sub: `of ${money(amounts(valid.filter((l) => l.selected.start <= today)))} borrowed` },
+        { label: 'Next payment', value: next ? money(next.payment) : 'All paid', sub: next ? `on ${fmtDate(next.due)}` : 'No payments left' },
+        { label: 'Debt-free on', value: fmtDate(end), sub: left ? `in ${term(left / 12)}` : '' },
+        { label: 'Interest from today', value: money(coming.reduce((t, r) => t + r.interest, 0)), sub: 'until the last payment' },
+      ],
+      loans, total: valid.length > 1 ? [money(borrowed), '', money(owed), next ? money(next.payment) : '—', fmtDate(end)] : null,
+      loansNote: inputs.some((l) => (l.lumps || []).some((x) => x.plan)) ? 'These figures already include the plan’s prepayments, added to My loans.' : '',
+      disclaimer: 'Estimates for guidance only, not financial or tax advice. Your lender’s figures may differ.',
+    };
+    const money0 = (v) => compactFmt.format(v), debt = (rows) => rows.map((r) => r.debt);
+    if (st) {
+      const { now: N, plan: P } = st.scen, helps = st.saved > 0.5;
+      // The same steps as on the screen, in the same words. What the plan leaves alone is only worth saying if that's all there is.
+      const steps = $$('#st-actions .act').map((el) => {
+        const body = $('.act-body', el).cloneNode(true), save = $('.act-save', body);
+        save?.remove();
+        return {
+          keep: !el.classList.contains('do'), skip: el.classList.contains('skip'), when: $('.act-when', el)?.textContent || '', save: save?.textContent || '',
+          runs: [...body.childNodes].map((n) => [n.textContent.replace(/ Tick “.*$/, ''), n.nodeName === 'B']).filter(([t]) => t),
+        };
+      });
+      data.plan = {
+        example: isExample('strategy'),
+        headline: helps ? `Save ${money(st.saved)}` : 'Keep as is',
+        sub: helps ? `in interest${st.sooner > 0 ? `, and finish ${term(st.sooner / 12)} sooner` : ''}` : 'Prepaying doesn’t beat what your spare money earns safely',
+        compare: [
+          ['Interest from today', money(N.interestFrom), money(P.interestFrom)],
+          Math.max(N.taxBenefit, P.taxBenefit) > 0.5 && ['Tax saved on it', money(N.taxBenefit), money(P.taxBenefit)],
+          ['Debt-free on', fmtDate(N.debtFree), fmtDate(P.debtFree)],
+        ].filter(Boolean),
+        steps: steps.some((s) => !s.skip) ? steps.filter((s) => !s.skip) : steps,
+      };
+      data.chart = { days: st.months, series: [{ name: 'Without the plan', color: '--v7', dash: true, values: debt(N.rows) }, { name: 'With the plan', color: '--v3', values: debt(P.rows) }] };
+    } else if (coming.length) {
+      data.chart = { days: [today, ...coming.map((r) => r.due)], series: [{ name: 'Owed', color: '--v3', values: [owed, ...coming.map((r) => r.balance)] }] };
+    }
+    if (data.chart) Object.assign(data.chart, { money: money0, month: fmtShort });
+    return data;
+  }
+  function reportRender() {
+    const R = window.Report, d = reportData();
+    const size = R.PAPER[/-(US|CA)$/i.test(locale) ? 'letter' : 'a4'], scale = 10 / 3; // 240 dots an inch
+    const px = size.map((v) => Math.round(v * scale));
+    [reportCanvas.width, reportCanvas.height] = px;
+    const ctx = reportCanvas.getContext('2d');
+    ctx.scale(px[0] / size[0], px[1] / size[1]);
+    const page = R.draw(ctx, d, size);
+    reportCanvas.setAttribute('aria-label', `Preview of the page. ${d.facts.map((f) => `${f.label}: ${f.value}`).join('. ')}.${d.plan ? ` The plan: ${d.plan.headline} ${d.plan.sub}.` : ''}`);
+    const example = d.example ? 'These are example numbers. Add your own loans in My loans first.'
+      : d.plan?.example ? 'The plan still uses example savings. Enter yours in Strategy, or leave the plan out.' : '';
+    const bad = lastFacts.portfolio.loans.filter((l) => l.selected.error).length;
+    const notes = [example, bad && `${bad} loan${bad === 1 ? ' with missing details is' : 's with missing details are'} left out.`, realSet.on && 'The page shows the actual amounts, not today’s money.'].filter(Boolean);
+    $('[data-report-note]', reportDlg).hidden = !notes.length;
+    $('[data-report-note]', reportDlg).textContent = notes.join(' ');
+    // Made now, not on the click: sharing has to follow the click straight away.
+    reportFile = new Promise((resolve, reject) => { reportCanvas.toBlob((b) => (b ? resolve(b.arrayBuffer()) : reject(new Error('No picture'))), 'image/jpeg', 0.92); })
+      .then((jpeg) => new File([R.pdf({ jpeg: new Uint8Array(jpeg), px, size, text: page.text, link: page.link, title: d.title })], `loan-summary-${C.isoDay(todayNum())}.pdf`, { type: 'application/pdf' }));
+    reportFile.catch(() => {}); // reported on the click
+  }
+  function reportOpen() {
+    run('portfolio'); run('strategy'); // whatever was typed last
+    if (!lastFacts.portfolio) { toast('Add a loan first'); return; }
+    const st = lastFacts.strategy;
+    $('[data-report-plan]', reportDlg).hidden = !st;
+    // Not someone's own loans next to a plan made of example savings, unless they ask for it.
+    $('#report-plan').checked = !!st && (isExample('portfolio') || !isExample('strategy'));
+    $('#report-name').value = store.get('cic.reportName', '');
+    const probe = new File(['%PDF'], 'a.pdf', { type: 'application/pdf' });
+    $('[data-report-save]', reportDlg).hidden = mustShare(probe);
+    $('[data-report-share]', reportDlg).hidden = !canShare(probe);
+    reportRender();
+    reportDlg.showModal();
+  }
+  const reportGet = async () => { try { return await reportFile; } catch (e) { console.error(e); toast('Couldn’t make the PDF. Try again.', 4500); return null; } };
+  let reportTimer;
+  $('#report-name').addEventListener('input', (e) => {
+    store.set('cic.reportName', e.target.value.trim());
+    clearTimeout(reportTimer); reportTimer = setTimeout(reportRender, 200);
+  });
+  const reportNow = () => { if (reportTimer) { clearTimeout(reportTimer); reportTimer = null; reportRender(); } }; // a name typed just now
+  $('#report-plan').addEventListener('change', reportRender);
+  $('#dashReport').addEventListener('click', reportOpen);
+  $('[data-report-close]', reportDlg).addEventListener('click', () => reportDlg.close());
+  $('#reportForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); reportNow();
+    const file = await reportGet();
+    if (!file) return;
+    if (mustShare(file)) { shareFile(file); return; }
+    saveFile(file, file.name); toast('PDF downloaded');
+  });
+  $('[data-report-share]', reportDlg).addEventListener('click', async () => { reportNow(); const file = await reportGet(); if (file) shareFile(file); });
 
   function renderSaved() { renderCloud(); renderLocal(); }
   function savedItemHtml(s, where) {

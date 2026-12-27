@@ -75,6 +75,19 @@ flowchart LR
 - **For savings**, "growth after inflation" is the converted balance less the converted deposits, so it is negative when prices rise faster than the money grows.
 - **Never converted:** amounts someone has to pay, such as the next payment, the EMI, loan schedules and reminders. When adding a figure, mark it with "in today's money" if it is converted.
 
+## Summary PDF
+
+`reportData` in `app.js` collects the last results of My loans and Strategy as finished words and amounts. `report.js` draws them and makes the file. There is no PDF library and no server.
+
+- **One drawing for both:** `draw` paints the page on a canvas. That canvas is the preview, and its picture (a JPEG at 240 dots an inch) is what goes in the PDF, so the two can't differ.
+- **Why a picture:** the fonts built into PDF have no ₹, Gujarati or Hindi, and embedding fonts for every script would be large. The words are added again as invisible text, using a font of empty glyphs, so they can be searched, copied and read aloud.
+- **Always one page:** `draw` leaves out the last steps and then the last loans until everything fits, and the page says how many are left out. The total always counts every loan. The chart takes the space that is left.
+- **Paper:** Letter for US and Canadian devices, A4 for everyone else.
+- **Amounts** are the actual ones, never in today's money.
+- **Steps** are read from the What to do list, so the page uses the same words as the screen.
+- **Examples:** a page made from example loans is marked "Example numbers". Someone's own loans are not shown next to a plan made from example savings unless they tick the box.
+- The name typed on the page is kept in `localStorage` (`cic.reportName`), not in saves or links.
+
 ## Payment reminders
 
 `reminders.js` turns the My loans schedule into a calendar file (`.ics`), made in the browser. A calendar file rather than web push: push needs a server that is always running and knows everyone's payment dates and amounts, and on iPhones works only for installed apps.
@@ -229,11 +242,12 @@ The app runs without accounts until `js/config.js` is filled in.
 ## Project structure
 
 ```
-index.html            App shell: top buttons, tabs, forms, save and sign-in dialogs
+index.html            App shell: top buttons, tabs, forms, save, summary and sign-in dialogs
 css/styles.css        Styling (light/dark, phone, print)
 js/calc.js            Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
 js/strategy.js        Pay-off plan: loans + investments, three paths compared
 js/reminders.js       Payment reminders as a calendar file
+js/report.js          Summary PDF: draws the page and makes the file
 js/tax.js             India and US income tax estimates by year, and tax saved on loans
 js/app.js             UI: inputs, charts, tables, saving, accounts
 js/tour.js            Step-by-step tour of every feature, in the same languages
