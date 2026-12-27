@@ -117,7 +117,8 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .row-2:has(input[type="date"]) { --min: 9.25rem; }
 .row-2:has(select) { --min: 9.2rem; }
 .row-2:has(#st-status) { --min: 11.8rem; }
-.row-2:has(#st-order) { --min: 13rem; }
+.row-2:has(#ci-chg) { --min: 11rem; }
+.row-2:has(#st-order) { --min: 15rem; }
 .row-3 { --min: 4.4rem; }
 input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"], select {
   width: 100%; padding: .6rem .75rem; border-radius: 10px;
@@ -125,7 +126,7 @@ input[type="number"], input[type="text"], input[type="date"], input[type="email"
   font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
 }
 input[type="number"] { font-family: var(--font-num); font-size: .95rem; }
-select { padding-left: .65rem; padding-right: .25rem; font-size: min(1em, 4vw); } /* the arrow brings its own space; phones: a long choice still fits */
+select { padding-left: .65rem; padding-right: .25rem; font-size: min(.95em, 3.8vw); } /* the arrow brings its own space; phones: a long choice still fits */
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
   outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
 }
@@ -294,7 +295,7 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 }
 .pw-eye:hover { color: var(--text); background: var(--surface); }
 details.more { border: 1px dashed var(--border); border-radius: 10px; padding: .5rem .75rem; }
-.more select { font-size: min(.92em, 3.7vw); }
+.more select { font-size: min(.86em, 3.25vw); }
 details.more > summary { cursor: pointer; font-weight: 600; font-size: .85rem; color: var(--brand); list-style: none; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::before { content: "+ "; }
@@ -513,11 +514,10 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .toast { overflow-wrap: anywhere; }
 @media (max-width: 400px) {
   .more { padding-left: .5rem; padding-right: .5rem; }
-  .more select { font-size: min(.92em, 3.55vw); }
   input[type="number"] { padding-left: .5rem; padding-right: .3rem; font-size: .88rem; }
   .list-row { gap: .35rem; }
-  .item-opts .inline { flex-wrap: wrap; }
 }
+@media (max-width: 480px) { .item-opts .inline { flex-wrap: wrap; } }
 @media (max-width: 340px) {
   input[type="text"] { padding-left: .5rem; padding-right: .3rem; }
   .stat { padding-left: .7rem; padding-right: .7rem; }
@@ -525,11 +525,13 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
   main, .topbar { padding-left: .7rem; padding-right: .7rem; }
   .card { padding: .8rem; }
   fieldset { padding: .6rem; }
+  .more { padding-left: .3rem; padding-right: .3rem; }
   .segmented { flex-wrap: wrap; }
   .segmented span { padding-left: .6rem; padding-right: .6rem; }
   select { padding-left: .45rem; padding-right: .1rem; }
+  .more select { padding-left: .25rem; padding-right: 0; }
   input[type="date"] { padding-left: .5rem; padding-right: .3rem; font-size: .85rem; }
-  .list-row input[type="date"], .row-2 input[type="date"] { padding-left: .4rem; padding-right: .2rem; font-size: .8rem; }
+  .list-row input[type="date"], .row-2 input[type="date"] { padding-left: .4rem; padding-right: .2rem; font-size: min(.8rem, 5vw); }
 }
 
 /* ------------------------------ Print ------------------------------ */

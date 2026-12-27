@@ -14,12 +14,6 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 
-let chromium;
-try { ({ chromium } = require('playwright')); } catch {
-  console.error('Playwright is needed: npm install --no-save playwright');
-  process.exit(2);
-}
-
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith('--'));
 let url = args.find((a) => a.startsWith('--url='))?.slice(6);
@@ -225,6 +219,11 @@ function serve() {
 }
 
 async function main() {
+  let chromium;
+  try { ({ chromium } = require('playwright')); } catch {
+    console.error('Playwright is needed: npm install --no-save playwright');
+    return 2;
+  }
   const names = Object.keys(PARTS).filter((n) => !only.length || only.some((o) => n.includes(o)));
   if (!names.length) { console.error(`No such part. Parts: ${Object.keys(PARTS).join(', ')}`); return 2; }
   const server = url ? null : await serve();
@@ -250,4 +249,5 @@ async function main() {
   console.log(`\n${total ? `${total} problems` : 'No problems'} in ${checks} checks.`);
   return total ? 1 : 0;
 }
-main().then((code) => { process.exitCode = code; }, (e) => { console.error(e); process.exitCode = 2; });
+if (require.main === module) main().then((code) => { process.exitCode = code; }, (e) => { console.error(e); process.exitCode = 2; });
+else module.exports = { PARTS: Object.keys(PARTS) };
