@@ -122,6 +122,10 @@ flowchart TD
 - **Guest** (accounts turned on but not signed in): saves go to `sessionStorage` and are lost when the tab closes. A guest bar, the save dialog, a "temporary" editing bar and a leave-page prompt all say so. Signing in moves them into the account.
 - **Accounts turned off** (`js/config.js` blank): saves go to `localStorage` as before. Older browser saves still appear under *On this device* and can be moved into an account.
 
+## Staying on the same page
+
+A refresh keeps the page that was open and the numbers in it. The open page is kept in `sessionStorage`, so two browser tabs don't affect each other, and in `localStorage` for the next visit. A shared link (`#c=…&d=…`) is used once and then removed from the address; otherwise each refresh would bring back the link's page and numbers. **Copy link** doesn't change the address.
+
 ## The tour
 
 `js/tour.js` holds the steps (tab, element to highlight), their text in three languages, and the code that shows them. `app.js` decides when to offer it.
