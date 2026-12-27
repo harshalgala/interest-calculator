@@ -20,6 +20,7 @@ Add all your loans and see exactly what is due on the 1st of each month. Compare
 - **Strategy:** a pay-off plan that uses your savings, FDs, investments and the money coming in. Each loan and investment is compared after tax (India or US, with a tax year you choose), and the plan can be added to My loans in one click.
 - **EMI calculator:** work out an EMI, or solve for the amount, rate or term. Covers extra repayments, offset savings, interest-only periods and fees.
 - **Savings:** compound growth with regular deposits or withdrawals, yearly step-ups and lump sums.
+- **SIP returns:** what a monthly mutual fund investment could grow to, as a range. You enter a pessimistic, an expected and an optimistic yearly return, and can raise the monthly amount each year.
 - **Goal planner:** the Savings tab in reverse. Enter an amount, a date and what you have so far, and see how much to save each month, with inflation counted. The saving can rise a little each year.
 - **Today’s money:** one switch takes out inflation and shows what future amounts are worth now, in every calculator. What you have to pay is never changed.
 - **Simple interest:** a quick P × R × T, compared with compounding.
@@ -46,6 +47,14 @@ Here is an example. A ₹10,00,000 home loan at 10% starts on 21 Nov, and its ra
 | Interest only or EMI, side by side | What you pay each month |
 |---|---|
 | ![Comparison of interest only and EMI](docs/screenshots/compare.png) | ![Interest and principal in each payment](docs/screenshots/charts.png) |
+
+## A range for mutual funds
+
+Markets don't pay a fixed rate, so one number would promise too much. The SIP returns tab takes three yearly returns and shows all three results, with the range between them shaded on the chart.
+
+For example, ₹5,000 a month for 10 years is ₹6,00,000 invested. At 5%, 10% and 15% a year it becomes ₹7,74,960.28, **₹10,07,288.00** or ₹13,15,090.93. The returns are your own guesses, after the fund's costs and before tax, and nothing is guaranteed.
+
+![SIP returns: the pessimistic, expected and optimistic values, and the range over time](docs/screenshots/sip-returns.png)
 
 ## Saving for a goal
 
