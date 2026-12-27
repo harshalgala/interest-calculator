@@ -345,7 +345,7 @@
         if (home.length) tips.push({ kind: 'info', text: 'With a joint home loan, each co-owner who also repays it can claim their own interest and principal limits.' });
       }
       if (loans.some((l) => l.kind === 'education') && cur.regime === 'old') tips.push({ kind: 'info', text: 'Education-loan interest is fully deductible under the old regime (section 80E) for up to 8 years, so its effective cost is lower. Prepay other loans first.' });
-      if ((base.interest || 0) > 0) tips.push({ kind: 'info', text: `FD and savings interest is taxed at your slab rate: about ${pctTxt(ordinary)} for you. A 7% FD earns about ${pctTxt(0.07 * (1 - ordinary))} after tax.` });
+      if ((base.interest || 0) > 0) tips.push({ kind: 'info', text: `FD and savings interest is taxed at your slab rate: about ${pctTxt(ordinary)} for you. A 5% FD earns about ${pctTxt(0.05 * (1 - ordinary))} after tax.` });
       tips.push({ kind: 'info', text: `Long-term gains on equity and equity funds are tax-free up to ${fmt(IN_YEARS.find((y) => y.id === P.year).cg.ltcgExempt, 'IN')} a year, then ${pctTxt(IN_YEARS.find((y) => y.id === P.year).cg.ltcg)}. Booking gains each year within the limit can lower future tax.` });
     } else {
       const std = cur.std;
