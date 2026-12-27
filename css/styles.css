@@ -112,7 +112,9 @@ main { max-width: 1240px; margin: 0 auto; padding: .5rem 1.25rem 2rem; }
 .field label, .field .label { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .unit { font-weight: 400; }
 .field small { color: var(--muted); font-size: .75rem; }
-.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: start; }
+.row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: start; }
+@media (max-width: 420px) { .row-2:has(input[type="date"]) { grid-template-columns: minmax(0, 1fr); } } /* a date needs the full width */
+.field .echo { overflow-wrap: anywhere; }
 .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; align-items: start; }
 input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"], select {
   width: 100%; padding: .6rem .75rem; border-radius: 10px;
@@ -179,7 +181,8 @@ details.advanced[open] { display: grid; gap: .8rem; }
 .hero-sub { margin: 0; opacity: .85; font-size: .9rem; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr)); gap: .75rem; }
-@media (max-width: 420px) { .stats { grid-template-columns: 1fr 1fr; gap: .5rem; } .stat-value { font-size: .9rem; } }
+/* Phones: two to a row, but a long amount takes a row of its own rather than widening the page. */
+@media (max-width: 420px) { .stats { display: flex; flex-wrap: wrap; gap: .5rem; } .stat { flex: 1 1 calc(50% - .25rem); } .stat-value { font-size: .9rem; } }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .8rem .95rem; display: grid; gap: .15rem; box-shadow: var(--shadow); }
 .stat-label { font-size: .75rem; color: var(--muted); font-weight: 600; }
 .stat-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 700; overflow-wrap: break-word; }
@@ -216,7 +219,7 @@ tbody tr.opening { color: var(--muted); font-style: italic; }
 .loan .segmented { display: flex; }
 .loan .segmented label { flex: 1; text-align: center; }
 .lump-row, .rate-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
-.lump-row input[type="date"], .rate-row input[type="date"] { min-width: 0; padding-left: .55rem; padding-right: .4rem; font-size: .88rem; }
+.row-2 input[type="date"], .lump-row input[type="date"], .rate-row input[type="date"] { min-width: 0; padding-left: .55rem; padding-right: .4rem; font-size: .88rem; }
 .head-controls { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .small-select { width: auto; padding: .3rem 1.8rem .3rem .6rem; font-size: .82rem; }
 .chart-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
