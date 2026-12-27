@@ -140,7 +140,7 @@
               </div>
               <div class="field">
                 <label for="ci-ce">Stop after year</label>
-                <input id="ci-ce" name="contribEnd" type="number" min="0" step="any" inputmode="decimal" placeholder="End of term" />
+                <input id="ci-ce" name="contribEnd" type="number" min="0" step="any" inputmode="decimal" placeholder="End" />
               </div>
             </div>
           </details>
@@ -188,7 +188,7 @@
           <label for="ln-solve">Calculate</label>
           <select id="ln-solve" name="solveFor">
             <option value="repayment">Repayment</option>
-            <option value="amount">Loan amount (how much can I borrow?)</option>
+            <option value="amount">Loan amount I can borrow</option>
             <option value="rate">Interest rate</option>
             <option value="term">Loan term (how long?)</option>
           </select>
@@ -252,8 +252,8 @@
           <div class="field">
             <label for="ln-rcm">When the rate changes</label>
             <select id="ln-rcm" name="rateChangeMode">
-              <option value="keepTerm">Recalculate repayment (keep term)</option>
-              <option value="keepPayment">Keep repayment (term changes)</option>
+              <option value="keepTerm">Change repayment, keep term</option>
+              <option value="keepPayment">Keep repayment, term changes</option>
             </select>
           </div>
         </details>

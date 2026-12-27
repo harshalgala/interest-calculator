@@ -446,7 +446,7 @@
 
   const DAY_BASIS = {
     act365: 'Actual / 365',
-    actact: 'Actual / Actual (366 in leap years)',
+    actact: 'Actual / Actual (leap years)',
     act360: 'Actual / 360',
   };
   function yearLen(n, basis) {
