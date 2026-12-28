@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same as in web/public/css/styles.css -->
+    <color name="brand">#0D5C4B</color>
+    <color name="page">#F5F3EE</color>
+</resources>

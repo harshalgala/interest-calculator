@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/public/icons/icon.svg without its background, sized for Android's icon mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group
+        android:translateX="128"
+        android:translateY="128">
+        <path
+            android:fillColor="#7FD3B6"
+            android:pathData="M118,300h36a14,14 0 0 1 14,14v80a14,14 0 0 1 -14,14h-36a14,14 0 0 1 -14,-14v-80a14,14 0 0 1 14,-14z" />
+        <path
+            android:fillColor="#A8E4CF"
+            android:pathData="M214,244h36a14,14 0 0 1 14,14v136a14,14 0 0 1 -14,14h-36a14,14 0 0 1 -14,-14v-136a14,14 0 0 1 14,-14z" />
+        <path
+            android:fillColor="#D3F3E7"
+            android:pathData="M310,172h36a14,14 0 0 1 14,14v208a14,14 0 0 1 -14,14h-36a14,14 0 0 1 -14,-14v-208a14,14 0 0 1 14,-14z" />
+        <path
+            android:pathData="M108,250C200,236 300,170 404,96M352,92L410,92L410,150"
+            android:strokeWidth="26"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
