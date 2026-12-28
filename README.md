@@ -115,6 +115,8 @@ You see the page before you save it. You can add a name, or leave the plan out. 
 
 Everything works without an account. A guest's saves are **temporary**: they disappear when the tab is closed, and the app says so clearly before saving. With a free account (email and password, confirmed by email), your saves are kept and available on any device. Any temporary saves move into the account when you sign in.
 
+In the [Android app](docs/ANDROID.md), a guest's saves stay on that phone until the app is removed. The same account works in the app and on the website.
+
 | Saving as a guest | Your saved calculations |
 |---|---|
 | ![Guest save warning](docs/screenshots/guest-save.png) | ![Saved calculations in an account](docs/screenshots/saved.png) |
@@ -125,7 +127,14 @@ Everything works without an account. A guest's saves are **temporary**: they dis
 
 ## For developers
 
-Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths, running it locally and setting up accounts are covered in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+| Folder | What is in it |
+|---|---|
+| [`web/`](web) | The web app (`public/`) and its tests |
+| [`android/`](android) | The Android app, which contains the same web app |
+| [`supabase/`](supabase) | The database for accounts, used by both |
+| [`docs/`](docs) | How it all works |
+
+Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths, running it locally and setting up accounts are covered in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, and building the Android app in **[docs/ANDROID.md](docs/ANDROID.md)**.
 
 ## Disclaimer
 
@@ -133,4 +142,4 @@ Estimates for guidance only, not financial advice or an exact quote. Banks may r
 
 ## License
 
-MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `vendor/`). Inspired by the feature set of the Android app *Loan Calculator* by RK Apps. This is an independent project, not affiliated with RK Apps.
+MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `web/public/vendor/`). Inspired by the feature set of the Android app *Loan Calculator* by RK Apps. This is an independent project, not affiliated with RK Apps.

@@ -1,0 +1,38 @@
+name: Android app
+
+# Builds the Android app and checks it with lint. The app contains web/public, so it is built when that changes too.
+# To try a build, open the run and download "loan-calculator-debug" at the bottom.
+on:
+  pull_request:
+    paths: ['android/**', 'web/public/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Build and check
+        run: ./gradlew --no-daemon assembleDebug lintDebug assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loan-calculator-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

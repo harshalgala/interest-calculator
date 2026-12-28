@@ -4,7 +4,7 @@ Technical notes for the [Interest & Loan Calculator](../README.md): how it is bu
 
 ## Overview
 
-Plain HTML, CSS and JavaScript, with no framework and no build step. The maths engine is pure and kept apart from the UI, and it has its own tests.
+Plain HTML, CSS and JavaScript, with no framework and no build step. The maths engine is pure and kept apart from the UI, and it has its own tests. The Android app shows the same files: see [ANDROID.md](ANDROID.md). Paths below such as `js/app.js` are inside `web/public`.
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ Each loan's effective rate is its rate × (1 − the tax lost if its interest we
 | India FY 2023-24 to 2026-27 | Finance Acts and incometax.gov.in. Budget 2026 changed no slabs, and the Income-tax Act, 2025 renumbers sections from tax year 2026-27. |
 | India 2027-28, 2028-29 | Projected: repeat 2026-27 |
 
-To update a year, edit the tables at the top of `tax.js`, mark it `final`, and add a test in `tests/tax.test.js`.
+To update a year, edit the tables at the top of `tax.js`, mark it `final`, and add a test in `web/tests/tax.test.js`.
 
 ## Where saves go
 
@@ -174,6 +174,7 @@ flowchart TD
 
 - **Signed in:** saves go to the `calculations` table.
 - **Guest** (accounts turned on but not signed in): saves go to `sessionStorage` and are lost when the tab closes. A guest bar, the save dialog, a "temporary" editing bar and a leave-page prompt all say so. Signing in moves them into the account.
+- **Guest in the Android app:** saves go to the app's own `localStorage` and stay on that phone until the app is removed. Android closes apps by itself, so a rule tied to closing would lose work ([why](ANDROID.md#how-it-works)). Signing in moves them into the account here too.
 - **Accounts turned off** (`js/config.js` blank): saves go to `localStorage` as before. Older browser saves still appear under *On this device* and can be moved into an account.
 
 ## Staying on the same page
@@ -191,7 +192,7 @@ The theme follows the device until the button at the top is used, then the choic
 - **Who sees it:** someone opening the app for the first time. It waits when they arrive by a shared link or an email link, and is offered on their next visit.
 - **Finished or skipped:** kept as `cic.tour` in `localStorage`. Signed in, it is also kept in the Supabase user's metadata, so it isn't offered again on another device. No table is needed.
 - **Again:** the **?** button at the top and **Take the tour** in the Guide always start it.
-- When you add a feature, add a step to `STEPS` and its text to each language; `tests/tour.test.js` checks they match.
+- When you add a feature, add a step to `STEPS` and its text to each language; `web/tests/tour.test.js` checks they match.
 
 ## The maths
 
@@ -210,8 +211,8 @@ The theme follows the device until the button at the top is used, then the choic
 ## Run it locally
 
 ```bash
-python3 -m http.server 8000      # then open http://localhost:8000
-node --test tests/*.test.js      # engine tests (Node 20+)
+python3 -m http.server 8000 -d web/public   # then open http://localhost:8000
+node --test web/tests/*.test.js             # engine tests (Node 20+)
 ```
 
 ### Check the layout
@@ -220,11 +221,11 @@ After changing styles, forms or wording, run the layout audit. It opens the app 
 
 ```bash
 npm install --no-save playwright          # once; uses the Chrome you have installed
-node tests/layout/audit.js                # everything, about 2 minutes
-node tests/layout/audit.js tabs-big       # only parts whose name contains this
+node web/tests/layout/audit.js            # everything, about 2 minutes
+node web/tests/layout/audit.js tabs-big   # only parts whose name contains this
 ```
 
-It exits with 1 if it finds anything. It also runs on every pull request ([workflow](../.github/workflows/layout.yml)), in three jobs, with the fonts in `tests/layout/fonts.conf`. It doesn't reach Supabase, or cover printing, text inside charts, or other browsers.
+It exits with 1 if it finds anything. It also runs on every pull request ([workflow](../.github/workflows/layout.yml)), in three jobs, with the fonts in `web/tests/layout/fonts.conf`. It doesn't reach Supabase, or cover printing, text inside charts, or other browsers.
 
 ## Turn on accounts (optional)
 
@@ -235,32 +236,37 @@ The app runs without accounts until `js/config.js` is filled in.
 3. In **Authentication → Sign In / Providers → Email**, keep **Confirm email** on and set the minimum password length to **8**.
 4. In **Authentication → URL Configuration**, set the Site URL to your site (for example `https://<you>.github.io/interest-calculator/`). Add `https://<you>.github.io/interest-calculator/**` under Redirect URLs.
 5. In **Authentication → Emails → SMTP Settings**, connect your own email provider (a Gmail app password, Resend, Brevo, SES…). The built-in mailer only reaches your project team.
-6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../js/config.js). Never use the `service_role` / secret key.
+6. In **Project Settings → API Keys**, copy the Project URL and the **publishable / anon** key into [`js/config.js`](../web/public/js/config.js). Never use the `service_role` / secret key.
 
 **Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, `2026-12-27_goal_type.sql` the Goal planner, `2026-12-27_sip_type.sql` SIP returns, and `2026-12-27_type_retire.sql` Retirement. Each one allows everything before it, so the last is enough. Name new files so they sort last: running an older one afterwards would block the newer types.
 
 ## Project structure
 
 ```
-index.html            App shell: top buttons, tabs, forms, save, summary and sign-in dialogs
-css/styles.css        Styling (light/dark, phone, print)
-js/calc.js            Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
-js/strategy.js        Pay-off plan: loans + investments, three paths compared
-js/reminders.js       Payment reminders as a calendar file
-js/report.js          Summary PDF: draws the page and makes the file
-js/tax.js             India and US income tax estimates by year, and tax saved on loans
-js/app.js             UI: inputs, charts, tables, saving, accounts
-js/tour.js            Step-by-step tour of every feature, in the same languages
-js/guide.js           Guide text in English, Gujarati and Hindi
-js/cloud.js           Accounts and saved calculations (Supabase)
-js/config.js          Supabase URL + publishable key (blank = no accounts)
-supabase/schema.sql   Table + row-level security policies
-supabase/migrations/  One-off upgrades for existing projects
-sw.js                 Service worker (offline); bump VERSION on each release
-vendor/               Chart.js, supabase-js (bundled, MIT)
-tests/                Engine tests (node --test)
-tests/layout/         Layout audit in Chrome (see Check the layout)
-docs/                 This page and the README screenshots
+web/                    The web app
+  public/               What is on the website, and inside the Android app
+    index.html          App shell: top buttons, tabs, forms, save, summary and sign-in dialogs
+    css/styles.css      Styling (light/dark, phone, print)
+    js/calc.js          Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
+    js/strategy.js      Pay-off plan: loans + investments, three paths compared
+    js/reminders.js     Payment reminders as a calendar file
+    js/report.js        Summary PDF: draws the page and makes the file
+    js/tax.js           India and US income tax estimates by year, and tax saved on loans
+    js/app.js           UI: inputs, charts, tables, saving, accounts
+    js/tour.js          Step-by-step tour of every feature, in the same languages
+    js/guide.js         Guide text in English, Gujarati and Hindi
+    js/cloud.js         Accounts and saved calculations (Supabase)
+    js/config.js        Supabase URL + publishable key (blank = no accounts)
+    js/native.js        What is different inside the Android app
+    vendor/             Chart.js, supabase-js (bundled, MIT)
+    sw.js               Service worker (offline); bump VERSION on each release
+  tests/                Engine tests (node --test)
+  tests/layout/         Layout audit in Chrome (see Check the layout)
+android/                The Android app (see ANDROID.md)
+supabase/schema.sql     Table + row-level security policies, used by both
+supabase/migrations/    One-off upgrades for existing projects
+docs/                   These pages and the README screenshots
+.github/workflows/      Tests, layout audit, Android build, and publishing the website
 ```
 
-When you change a file, bump `VERSION` in `sw.js` so installed copies pick up the update.
+When you change a file in `web/public`, bump `VERSION` in `sw.js` so installed copies pick up the update.
