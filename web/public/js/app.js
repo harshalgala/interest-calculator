@@ -2404,7 +2404,7 @@
       setList(doc.where, list);
     }
     setEditing(type, { ...doc, saved: JSON.stringify(inputs) });
-    toast(doc.where === 'tab' ? `Saved changes to “${doc.name}” (temporary)` : `Saved changes to “${doc.name}”`);
+    toast(`Saved changes to “${doc.name}”${doc.where === 'tab' && !Native ? ' (temporary)' : ''}`); // the apps keep guest saves
     if (savedTabOpen()) renderSaved();
   }
 
@@ -3041,7 +3041,10 @@
 
   let toastTimer;
   function toast(msg, ms = 1800) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    const t = $('#toast');
+    // An open window covers everything opened before it, so open this again each time to be on top.
+    t.togglePopover?.(false); t.togglePopover?.(true);
+    t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
