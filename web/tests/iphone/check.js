@@ -35,7 +35,19 @@ async function start({ options, data = { 'cic.tour': 'done' } } = {}) {
   }
   const click = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
   const toast = async (text) => page.waitForFunction((t) => document.querySelector('#toast').textContent.includes(t), text, { timeout: 5000 }).then(() => true, () => false);
-  return { ...app, asked, errors, says, last, click, toast };
+  /** Whether the message can really be seen: the screen has to look different without it. */
+  async function toastSeen() {
+    const style = (css) => page.evaluate((c) => { document.querySelector('#toast').style.cssText = c; }, css);
+    const picture = async () => page.screenshot({ clip: await page.locator('#toast').boundingBox() });
+    const stay = 'transition: none; opacity: 1; transform: translate(-50%, 0);'; // however slow this computer is
+    await style(stay);
+    const shown = await picture();
+    await style(`${stay} visibility: hidden;`);
+    const without = await picture();
+    await style('');
+    return !shown.equals(without);
+  }
+  return { ...app, asked, errors, says, last, click, toast, toastSeen };
 }
 
 const CHECKS = {
@@ -78,6 +90,7 @@ const CHECKS = {
     a.says.save = true;
     await a.click('[data-report-save]');
     check('saving says so', await a.toast('PDF saved'));
+    check('and it isn’t hidden behind the open window', await a.toastSeen());
     await a.click('[data-report-share]');
     check('share', (await a.last('share'))?.type === 'application/pdf');
     return a;
@@ -134,10 +147,15 @@ const CHECKS = {
   },
   async 'guest saves'() {
     const a = await start();
+    await a.click('[data-tab=portfolio]');
     await a.click('#panel-portfolio [data-act=save]');
     check('the dialog says where', /on this phone only/.test(await a.page.textContent('#saveDialog')));
     await a.page.fill('#save-name', 'Home');
     await a.click('[data-save-submit]');
+    check('saving says where', await a.toast('Saved “Home” on this phone only'), await a.page.textContent('#toast'));
+    await a.page.locator('#panel-portfolio input[type=number]').first().fill('90000');
+    await a.click('#panel-portfolio [data-act=save]');
+    check('changes aren’t called temporary', await a.toast('Saved changes to “Home”') && !/temporary/.test(await a.page.textContent('#toast')), await a.page.textContent('#toast'));
     await a.page.close();
     const again = await a.context.newPage(); // the app closed and opened again
     await again.route('https://*.supabase.co/**', (route) => route.abort());
