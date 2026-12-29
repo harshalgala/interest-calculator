@@ -207,7 +207,9 @@ input[readonly] { background: var(--brand-soft); border-color: transparent; font
 .solved label::after { content: " · calculated"; color: var(--brand); font-weight: 600; }
 .row-2.solved .field + .field label::after { content: ""; }
 
-fieldset { border: 1px solid var(--border); border-radius: 12px; padding: .9rem; margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+/* A column, not a grid: in a grid, Safari keeps a legend at its old size when the page or the text changes size. */
+fieldset { border: 1px solid var(--border); border-radius: 12px; padding: .9rem; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: .8rem; }
+fieldset > * { min-width: 0; }
 legend { font-weight: 700; font-size: .85rem; padding: 0 .35rem; }
 
 details.advanced { border-top: 1px dashed var(--border); padding-top: .6rem; }

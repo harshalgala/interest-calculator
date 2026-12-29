@@ -1,0 +1,12 @@
+{
+  // Terminal → Run Task. The same commands are in package.json.
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Website: open at localhost:8000", "type": "npm", "script": "start", "isBackground": true, "problemMatcher": [], "presentation": { "group": "apps" } },
+    { "label": "iPhone: open a preview", "type": "npm", "script": "iphone", "isBackground": true, "problemMatcher": [], "presentation": { "group": "apps" } },
+    { "label": "Android: install on the phone or emulator", "type": "npm", "script": "android", "problemMatcher": [] },
+    { "label": "Test: calculations", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Test: iPhone pages", "type": "npm", "script": "test:iphone", "group": "test", "problemMatcher": [] },
+    { "label": "Test: layout", "type": "npm", "script": "layout", "group": "test", "problemMatcher": [] }
+  ]
+}

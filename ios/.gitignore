@@ -1,0 +1,9 @@
+build/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+# Signing and store files stay on your own computer.
+*.p8
+*.p12
+*.mobileprovision
+*.ipa

@@ -100,7 +100,7 @@
           ico: '💾', title: 'Saving your work',
           items: [
             '<b>Sign in</b> (top right) with your email and a password. New accounts confirm their email first. Tap the 👁 to see the password you typed.',
-            '<b>Save</b> asks for a name. Signed in, it goes to your account. As a guest it is <b>temporary</b>: on the website it disappears when you close the tab, and in the Android app it stays on that phone only. Create a free account to keep it.',
+            '<b>Save</b> asks for a name. Signed in, it goes to your account. As a guest it is <b>temporary</b>: on the website it disappears when you close the tab, and in the Android and iPhone apps it stays on that phone only. Create a free account to keep it.',
             'Open it from <b>Saved</b> (top right), change anything, then <b>Save changes</b>, or <b>Save as new</b> to keep both.',
             '<b>Copy link</b> shares all the inputs. <b>Export CSV</b> and <b>Print / PDF</b> give you the schedule.',
           ],
@@ -217,7 +217,7 @@
           ico: '💾', title: 'તમારું કામ સાચવો',
           items: [
             'ઉપર જમણે <b>Sign in</b>: ઇમેઇલ અને પાસવર્ડથી. નવું ખાતું ખોલ્યા પછી ઇમેઇલની લિંકથી પુષ્ટિ કરો. લખેલો પાસવર્ડ જોવા 👁 પર ટૅપ કરો.',
-            '<b>Save</b> નામ પૂછે છે. Sign in હોય તો ખાતામાં સચવાય છે. ગેસ્ટ તરીકેનું સેવ <b>કામચલાઉ</b> છે: વેબસાઇટ પર ટેબ બંધ કરતાં જ ભૂંસાઈ જાય છે, અને Android ઍપમાં તે ફક્ત એ જ ફોન પર રહે છે. કાયમ રાખવા મફત ખાતું બનાવો.',
+            '<b>Save</b> નામ પૂછે છે. Sign in હોય તો ખાતામાં સચવાય છે. ગેસ્ટ તરીકેનું સેવ <b>કામચલાઉ</b> છે: વેબસાઇટ પર ટેબ બંધ કરતાં જ ભૂંસાઈ જાય છે, અને Android અને iPhone ઍપમાં તે ફક્ત એ જ ફોન પર રહે છે. કાયમ રાખવા મફત ખાતું બનાવો.',
             'ઉપર જમણે <b>Saved</b> માંથી ખોલો, ફેરફાર કરો, પછી <b>Save changes</b>, અથવા બંને રાખવા <b>Save as new</b>.',
             '<b>Copy link</b> થી બધી વિગતો શેર થાય છે. <b>Export CSV</b> અને <b>Print / PDF</b> થી કોષ્ટક મળે છે.',
           ],
@@ -334,7 +334,7 @@
           ico: '💾', title: 'अपना काम सहेजें',
           items: [
             'ऊपर दाईं ओर <b>Sign in</b>: ईमेल और पासवर्ड से। नया खाता बनाने के बाद ईमेल के लिंक से पुष्टि करें। लिखा हुआ पासवर्ड देखने के लिए 👁 पर टैप करें।',
-            '<b>Save</b> नाम पूछता है। Sign in हों तो खाते में सहेजा जाता है। गेस्ट के तौर पर सेव <b>अस्थायी</b> है: वेबसाइट पर टैब बंद करते ही मिट जाता है, और Android ऐप में सिर्फ़ उसी फ़ोन पर रहता है। हमेशा रखने के लिए मुफ़्त खाता बनाएँ।',
+            '<b>Save</b> नाम पूछता है। Sign in हों तो खाते में सहेजा जाता है। गेस्ट के तौर पर सेव <b>अस्थायी</b> है: वेबसाइट पर टैब बंद करते ही मिट जाता है, और Android और iPhone ऐप में सिर्फ़ उसी फ़ोन पर रहता है। हमेशा रखने के लिए मुफ़्त खाता बनाएँ।',
             'ऊपर दाईं ओर <b>Saved</b> से खोलें, बदलाव करें, फिर <b>Save changes</b>, या दोनों रखने के लिए <b>Save as new</b>।',
             '<b>Copy link</b> से सारी जानकारी शेयर होती है। <b>Export CSV</b> और <b>Print / PDF</b> से तालिका मिलती है।',
           ],

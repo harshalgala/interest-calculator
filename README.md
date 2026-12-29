@@ -115,7 +115,7 @@ You see the page before you save it. You can add a name, or leave the plan out. 
 
 Everything works without an account. A guest's saves are **temporary**: they disappear when the tab is closed, and the app says so clearly before saving. With a free account (email and password, confirmed by email), your saves are kept and available on any device. Any temporary saves move into the account when you sign in.
 
-In the [Android app](docs/ANDROID.md), a guest's saves stay on that phone until the app is removed. The same account works in the app and on the website.
+In the [Android and iPhone apps](docs/APPS.md), a guest's saves stay on that phone until the app is removed. The same account works in the apps and on the website.
 
 | Saving as a guest | Your saved calculations |
 |---|---|
@@ -131,10 +131,19 @@ In the [Android app](docs/ANDROID.md), a guest's saves stay on that phone until 
 |---|---|
 | [`web/`](web) | The web app (`public/`) and its tests |
 | [`android/`](android) | The Android app, which contains the same web app |
-| [`supabase/`](supabase) | The database for accounts, used by both |
+| [`ios/`](ios) | The iPhone and iPad app, which contains the same web app |
+| [`supabase/`](supabase) | The database for accounts, used by all three |
 | [`docs/`](docs) | How it all works |
 
-Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths, running it locally and setting up accounts are covered in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, and building the Android app in **[docs/ANDROID.md](docs/ANDROID.md)**.
+Plain HTML, CSS and JavaScript, with no build step. The architecture, the maths, running it locally and setting up accounts are covered in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, and the Android and iPhone apps in **[docs/APPS.md](docs/APPS.md)**.
+
+```bash
+npm install       # once, for the tests
+npm start         # the website, at http://localhost:8000
+npm run iphone    # a preview of the iPhone app
+npm run android   # the Android app, on a connected phone or emulator
+npm test
+```
 
 ## Disclaimer
 

@@ -42,6 +42,6 @@ jobs:
           fc-match ''                         # what Chrome uses for system-ui
           fc-match monospace
       - name: Install Playwright              # drives the Chrome already on the runner
-        run: npm install --no-save playwright@1.66.1
+        run: npm ci
       - name: Run the audit
         run: node web/tests/layout/audit.js ${{ matrix.parts }}

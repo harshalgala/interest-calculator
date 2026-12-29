@@ -4,7 +4,7 @@ Technical notes for the [Interest & Loan Calculator](../README.md): how it is bu
 
 ## Overview
 
-Plain HTML, CSS and JavaScript, with no framework and no build step. The maths engine is pure and kept apart from the UI, and it has its own tests. The Android app shows the same files: see [ANDROID.md](ANDROID.md). Paths below such as `js/app.js` are inside `web/public`.
+Plain HTML, CSS and JavaScript, with no framework and no build step. The maths engine is pure and kept apart from the UI, and it has its own tests. The Android and iPhone apps show the same files: see [APPS.md](APPS.md). Paths below such as `js/app.js` are inside `web/public`.
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,7 @@ flowchart TD
 
 - **Signed in:** saves go to the `calculations` table.
 - **Guest** (accounts turned on but not signed in): saves go to `sessionStorage` and are lost when the tab closes. A guest bar, the save dialog, a "temporary" editing bar and a leave-page prompt all say so. Signing in moves them into the account.
-- **Guest in the Android app:** saves go to the app's own `localStorage` and stay on that phone until the app is removed. Android closes apps by itself, so a rule tied to closing would lose work ([why](ANDROID.md#how-it-works)). Signing in moves them into the account here too.
+- **Guest in the Android or iPhone app:** saves go to the app's own `localStorage` and stay on that phone until the app is removed. Phones close apps by themselves, so a rule tied to closing would lose work. Signing in moves them into the account here too.
 - **Accounts turned off** (`js/config.js` blank): saves go to `localStorage` as before. Older browser saves still appear under *On this device* and can be moved into an account.
 
 ## Staying on the same page
@@ -211,8 +211,8 @@ The theme follows the device until the button at the top is used, then the choic
 ## Run it locally
 
 ```bash
-python3 -m http.server 8000 -d web/public   # then open http://localhost:8000
-node --test web/tests/*.test.js             # engine tests (Node 20+)
+npm start   # then open http://localhost:8000 (Node 20+)
+npm test    # engine tests
 ```
 
 ### Check the layout
@@ -220,9 +220,10 @@ node --test web/tests/*.test.js             # engine tests (Node 20+)
 After changing styles, forms or wording, run the layout audit. It opens the app in Chrome at 17 widths (280 to 1280px), with huge amounts, long names, invalid inputs, large text, guest and signed in, and through every tour step. It reports sideways scroll, broken numbers, cut-off text, dates and dropdowns, and overlaps.
 
 ```bash
-npm install --no-save playwright          # once; uses the Chrome you have installed
-node web/tests/layout/audit.js            # everything, about 2 minutes
-node web/tests/layout/audit.js tabs-big   # only parts whose name contains this
+npm install                  # once; uses the Chrome you have installed
+npm run layout               # everything, about 2 minutes
+npm run layout -- tabs-big   # only parts whose name contains this
+npm run layout -- --safari   # in Safari's engine, as on an iPhone (see APPS.md)
 ```
 
 It exits with 1 if it finds anything. It also runs on every pull request ([workflow](../.github/workflows/layout.yml)), in three jobs, with the fonts in `web/tests/layout/fonts.conf`. It doesn't reach Supabase, or cover printing, text inside charts, or other browsers.
@@ -244,7 +245,7 @@ The app runs without accounts until `js/config.js` is filled in.
 
 ```
 web/                    The web app
-  public/               What is on the website, and inside the Android app
+  public/               What is on the website, and inside both apps
     index.html          App shell: top buttons, tabs, forms, save, summary and sign-in dialogs
     css/styles.css      Styling (light/dark, phone, print)
     js/calc.js          Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
@@ -257,16 +258,20 @@ web/                    The web app
     js/guide.js         Guide text in English, Gujarati and Hindi
     js/cloud.js         Accounts and saved calculations (Supabase)
     js/config.js        Supabase URL + publishable key (blank = no accounts)
-    js/native.js        What is different inside the Android app
+    js/native.js        What is different inside the apps
     vendor/             Chart.js, supabase-js (bundled, MIT)
     sw.js               Service worker (offline); bump VERSION on each release
   tests/                Engine tests (node --test)
-  tests/layout/         Layout audit in Chrome (see Check the layout)
+  tests/layout/         Layout audit (see Check the layout)
+  tests/iphone/         Preview and checks of the pages as the iPhone app shows them
+  serve.js              A small local web server (npm start)
 android/                The Android app (see ANDROID.md)
-supabase/schema.sql     Table + row-level security policies, used by both
+ios/                    The iPhone and iPad app (see IOS.md)
+supabase/schema.sql     Table + row-level security policies, used by all three
 supabase/migrations/    One-off upgrades for existing projects
 docs/                   These pages and the README screenshots
-.github/workflows/      Tests, layout audit, Android build, and publishing the website
+.github/workflows/      Tests, layout audit, Android and iPhone builds, and publishing the website
+package.json            Commands for all of this (npm run)
 ```
 
 When you change a file in `web/public`, bump `VERSION` in `sw.js` so installed copies pick up the update.

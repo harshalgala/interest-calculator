@@ -1,0 +1,460 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11275D8B71B3E0A325400A6C /* public in Resources */ = {isa = PBXBuildFile; fileRef = FB6387F8FC9716B31B528A77 /* public */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2C8730457FD5AC537C66FA33 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1E04854C94F72B14B546D3DB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EEF10224CFBEAEA59AFF772D;
+			remoteInfo = LoanCalculator;
+		};
+		95F229DEB60E097CD62FFADD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1E04854C94F72B14B546D3DB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EEF10224CFBEAEA59AFF772D;
+			remoteInfo = LoanCalculator;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		96C93BE050B7C00188460E65 /* LoanCalculator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LoanCalculator.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D6F9876077A629A9C1E882E /* LoanCalculatorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LoanCalculatorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DCD8225D8E60E4E51FD8B1D1 /* LoanCalculatorUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LoanCalculatorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB6387F8FC9716B31B528A77 /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; name = public; path = ../web/public; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F91FFC7858900C108CDEAA3A /* Exceptions for "LoanCalculator" folder in "LoanCalculator" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Info.plist,
+			);
+			target = EEF10224CFBEAEA59AFF772D /* LoanCalculator */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		048DD3641A176EBCF01C11E2 /* LoanCalculator */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F91FFC7858900C108CDEAA3A /* Exceptions for "LoanCalculator" folder in "LoanCalculator" target */,
+			);
+			path = LoanCalculator;
+			sourceTree = "<group>";
+		};
+		7875CAAAFC3EBC49C638C89D /* LoanCalculatorTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LoanCalculatorTests;
+			sourceTree = "<group>";
+		};
+		CEEE53EB2877EC8B81554E6C /* LoanCalculatorUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LoanCalculatorUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BDCE9672B2BE59BBA011DFA4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B6AC01D117858E19BFE775E1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F7CCA1237B7206EC15B3A531 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E2BF44BB0C3EC56AA620FF3A = {
+			isa = PBXGroup;
+			children = (
+				048DD3641A176EBCF01C11E2 /* LoanCalculator */,
+				7875CAAAFC3EBC49C638C89D /* LoanCalculatorTests */,
+				CEEE53EB2877EC8B81554E6C /* LoanCalculatorUITests */,
+				FB6387F8FC9716B31B528A77 /* public */,
+				BA651D5A7CCCB130C8CF8FB1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BA651D5A7CCCB130C8CF8FB1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				96C93BE050B7C00188460E65 /* LoanCalculator.app */,
+				0D6F9876077A629A9C1E882E /* LoanCalculatorTests.xctest */,
+				DCD8225D8E60E4E51FD8B1D1 /* LoanCalculatorUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EEF10224CFBEAEA59AFF772D /* LoanCalculator */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B3BBE00637A001CFA29625ED /* Build configuration list for PBXNativeTarget "LoanCalculator" */;
+			buildPhases = (
+				18F5C8BAE2BF4C78D9C261D8 /* Sources */,
+				BDCE9672B2BE59BBA011DFA4 /* Frameworks */,
+				D6E987F028FFCF064AAA6B3C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				048DD3641A176EBCF01C11E2 /* LoanCalculator */,
+			);
+			name = LoanCalculator;
+			productName = LoanCalculator;
+			productReference = 96C93BE050B7C00188460E65 /* LoanCalculator.app */;
+			productType = "com.apple.product-type.application";
+		};
+		56CFDFD92318552A6466196B /* LoanCalculatorTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B78513DD6A5419B02A507D9A /* Build configuration list for PBXNativeTarget "LoanCalculatorTests" */;
+			buildPhases = (
+				67EB230DEFCC5255CF826CCD /* Sources */,
+				B6AC01D117858E19BFE775E1 /* Frameworks */,
+				3AA7446C621DD00EFD560B7B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E4A00665F8559AB78831E0B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7875CAAAFC3EBC49C638C89D /* LoanCalculatorTests */,
+			);
+			name = LoanCalculatorTests;
+			productName = LoanCalculatorTests;
+			productReference = 0D6F9876077A629A9C1E882E /* LoanCalculatorTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		432AB6E51FC01AEBA934AC8B /* LoanCalculatorUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB129D1E7A8A29161AC7F793 /* Build configuration list for PBXNativeTarget "LoanCalculatorUITests" */;
+			buildPhases = (
+				BE8C40C3D0F1F3ACD0AC158D /* Sources */,
+				F7CCA1237B7206EC15B3A531 /* Frameworks */,
+				CBDD3FDB802EF03EDC7FA9F8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				584722D6BC00F53DC50D0EBA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CEEE53EB2877EC8B81554E6C /* LoanCalculatorUITests */,
+			);
+			name = LoanCalculatorUITests;
+			productName = LoanCalculatorUITests;
+			productReference = DCD8225D8E60E4E51FD8B1D1 /* LoanCalculatorUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1E04854C94F72B14B546D3DB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					EEF10224CFBEAEA59AFF772D = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					56CFDFD92318552A6466196B = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = EEF10224CFBEAEA59AFF772D;
+					};
+					432AB6E51FC01AEBA934AC8B = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = EEF10224CFBEAEA59AFF772D;
+					};
+				};
+			};
+			buildConfigurationList = 0C4CBA68A9BCE11F0113845A /* Build configuration list for PBXProject "LoanCalculator" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E2BF44BB0C3EC56AA620FF3A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BA651D5A7CCCB130C8CF8FB1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EEF10224CFBEAEA59AFF772D /* LoanCalculator */,
+				56CFDFD92318552A6466196B /* LoanCalculatorTests */,
+				432AB6E51FC01AEBA934AC8B /* LoanCalculatorUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D6E987F028FFCF064AAA6B3C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				11275D8B71B3E0A325400A6C /* public in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3AA7446C621DD00EFD560B7B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CBDD3FDB802EF03EDC7FA9F8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		18F5C8BAE2BF4C78D9C261D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		67EB230DEFCC5255CF826CCD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE8C40C3D0F1F3ACD0AC158D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5E4A00665F8559AB78831E0B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EEF10224CFBEAEA59AFF772D /* LoanCalculator */;
+			targetProxy = 2C8730457FD5AC537C66FA33 /* PBXContainerItemProxy */;
+		};
+		584722D6BC00F53DC50D0EBA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EEF10224CFBEAEA59AFF772D /* LoanCalculator */;
+			targetProxy = 95F229DEB60E097CD62FFADD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		377EAF1F5D8F1173489CF9D7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C194D2A653E91DFFF92CD796 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		95D50C2F6320B6401557EBB3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LoanCalculator/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator.debug;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		B9F1814823C89326A8FE9B3A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LoanCalculator/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		03F6E8F8D62E9241195B2519 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LoanCalculator.app/LoanCalculator";
+			};
+			name = Debug;
+		};
+		2AEF2DBE2A96003924838B0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LoanCalculator.app/LoanCalculator";
+			};
+			name = Release;
+		};
+		D4C0091713F4E62321BB476C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = LoanCalculator;
+			};
+			name = Debug;
+		};
+		3786F20002DEB2F2C8395BD3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.harshalgala.interestcalculator.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = LoanCalculator;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0C4CBA68A9BCE11F0113845A /* Build configuration list for PBXProject "LoanCalculator" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				377EAF1F5D8F1173489CF9D7 /* Debug */,
+				C194D2A653E91DFFF92CD796 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B3BBE00637A001CFA29625ED /* Build configuration list for PBXNativeTarget "LoanCalculator" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				95D50C2F6320B6401557EBB3 /* Debug */,
+				B9F1814823C89326A8FE9B3A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B78513DD6A5419B02A507D9A /* Build configuration list for PBXNativeTarget "LoanCalculatorTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				03F6E8F8D62E9241195B2519 /* Debug */,
+				2AEF2DBE2A96003924838B0A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB129D1E7A8A29161AC7F793 /* Build configuration list for PBXNativeTarget "LoanCalculatorUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D4C0091713F4E62321BB476C /* Debug */,
+				3786F20002DEB2F2C8395BD3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1E04854C94F72B14B546D3DB /* Project object */;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "interest-calculator",
+  "private": true,
+  "description": "Commands for working on the web, Android and iPhone apps. The apps themselves need no build step or packages.",
+  "scripts": {
+    "start": "node web/serve.js",
+    "test": "node --test web/tests/*.test.js",
+    "layout": "node web/tests/layout/audit.js",
+    "iphone": "node web/tests/iphone/open.js",
+    "test:iphone": "node web/tests/iphone/check.js",
+    "setup:iphone": "playwright install --with-deps webkit",
+    "android": "cd android && ./gradlew installDebug && adb shell am start -n io.github.harshalgala.interestcalculator.debug/io.github.harshalgala.interestcalculator.MainActivity"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
