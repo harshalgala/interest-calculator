@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { FREQ_LABEL, LOAN_FREQ, num } = window.Calc;
-  const Native = window.Native || null; // set only inside the Android app
+  const Native = window.Native || null; // set only inside the Android and iPhone apps
   const $ = (sel, el = document) => el.querySelector(sel);
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   const store = {
@@ -59,6 +59,8 @@
     for (const m of $$('meta[name="theme-color"]')) m.content = cssVar('--bg');
     Native?.theme(cssVar('--bg'));
   }
+  // iPhones and iPads zoom in on a small form field and stay zoomed. This stops that; pinching still zooms there.
+  if (/iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) $('meta[name="viewport"]').content += ', maximum-scale=1';
   themeBtn.addEventListener('click', () => {
     const t = themeNow() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = t;
@@ -208,7 +210,7 @@
     for (const r of t.rows) lines.push(t.cols.map((c) => esc(String(raw(c, r)))).join(','));
     saveFile(new Blob([lines.join('\n')], { type: 'text/csv' }), `${name}.csv`);
   }
-  /** Download a file; the Android app asks where to put it. False if that was cancelled. */
+  /** Download a file; the apps ask where to put it. False if that was cancelled. */
   async function saveFile(blob, name) {
     if (Native) return Native.save(new File([blob], name, { type: blob.type }));
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
@@ -337,6 +339,13 @@
     return [...it.parts.map(line), `Estimate made on ${fmtDate(todayNum())}. Check the exact amount with your lender.`].join('\n');
   }
   const remindLog = () => store.get('cic.remind', {}); // what was exported on this device, by reminder id
+  const addsEvents = Native?.platform === 'ios'; // the iPhone app puts them in the calendar itself; elsewhere a calendar app opens the file
+  const remindMade = addsEvents ? 'added reminders' : 'made a calendar file';
+  if (addsEvents) {
+    $('[data-remind-tips]', remindCard).innerHTML = `
+      <li>They go into your usual calendar. To use another, such as “Loans”, make it in the Calendar app, then choose it under Settings → Apps → Calendar → <b>Default Calendar</b> before you add them.</li>
+      <li><b>If your loans, rates or reminder time change,</b> delete the old reminders and add them again. This app can only add to your calendar: it can’t see, change or delete what is in it.</li>`;
+  }
 
   function remindRender(pf = remindPf) {
     remindPf = pf;
@@ -358,8 +367,8 @@
       if (!r.missed.length) note.push(['', 'There are no payments left to remind you about.']);
     } else {
       const rec = remindLog()[s.id];
-      if (rec && R.changed(remindItems, rec, now)) note.push(['warn', `<b>Your loans or reminder settings have changed</b> since you made a calendar file on ${fmtDate(rec.on)}. Delete the old reminders from your calendar, then add them again.`]);
-      else if (rec) note.push(['', `You made a calendar file on ${fmtDate(rec.on)}, with payments up to ${fmtDate(rec.last)}.`]);
+      if (rec && R.changed(remindItems, rec, now)) note.push(['warn', `<b>Your loans or reminder settings have changed</b> since you ${remindMade} on ${fmtDate(rec.on)}. Delete the old reminders from your calendar, then add them again.`]);
+      else if (rec) note.push(['', `You ${remindMade} on ${fmtDate(rec.on)}, with payments up to ${fmtDate(rec.last)}.`]);
     }
     const few = remindItems.slice(0, 3), n = remindItems.length;
     out.innerHTML = note.map(([k, t]) => (k ? `<div class="notice ${k}">${t}</div>` : `<p class="fine">${t}</p>`)).join('') + (n ? `
@@ -372,12 +381,14 @@
   remindEl('add').addEventListener('click', async () => {
     remindRender(); // the clock may have moved past a reminder since it was drawn
     if (!remindItems.length) return;
-    const text = window.Reminders.ics(remindItems, { title: remindTitle, details: remindDetails, url: `${location.origin}${location.pathname}` });
+    if (addsEvents && remindLog()[remindId] && !confirm('You have already added these reminders. If you haven’t deleted the old ones, you’ll have both. Add them again?')) return;
+    const text = window.Reminders.ics(remindItems, { title: remindTitle, details: remindDetails, url: window.pageUrl });
     const file = new File([text], 'loan-payment-reminders.ics', { type: 'text/calendar' });
     if (mustShare(file)) {
       if (!await shareFile(file)) return;
     } else if (Native) {
-      if (!await Native.open(file)) return;
+      if (!await Native.calendar(file)) return;
+      if (addsEvents) toast(`Added ${remindItems.length === 1 ? 'the reminder' : `${remindItems.length} reminders`} to your calendar`, 3000);
     } else {
       saveFile(file, file.name);
       toast('Calendar file downloaded. Open it to add the reminders.', 4500);
@@ -2292,7 +2303,7 @@
   // Where a saved calculation lives:
   //   'cloud'  : the signed-in user's account
   //   'tab'    : a guest save, in sessionStorage, gone when the tab closes (accounts available).
-  //              Android closes apps by itself, so there it is kept on the phone, with its own wording.
+  //              Phones close apps by themselves, so in the apps it is kept on the phone, with its own wording.
   //   'device' : localStorage (sites without accounts, and saves made before accounts existed)
   const tabStore = Native ? { get: (k, d) => store.get(`app.${k}`, d), set: (k, v) => store.set(`app.${k}`, v) } : {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -2301,17 +2312,18 @@
   const buckets = { tab: tabStore, device: store };
   const listOf = (where) => buckets[where].get('cic.saved', []);
   const setList = (where, list) => buckets[where].set('cic.saved', list);
+  const here = `on this ${Native?.device}`; // phone or iPad
   const GUEST = Native ? {
-    where: 'on this phone only', save: 'Save on this phone', kept: 'on this phone only', keep: 'Create an account to open it anywhere.', none: 'Nothing saved on this phone yet.',
+    where: `${here} only`, save: `Save ${here}`, kept: `${here} only`, keep: 'Create an account to open it anywhere.', none: `Nothing saved ${here} yet.`,
   } : {
     where: 'temporary: this tab only', save: 'Save (temporary)', kept: 'for this tab only', keep: 'Create an account to keep it.', none: 'Nothing saved in this tab yet.',
   };
   if (Native) {
-    $('[data-guest-text]').innerHTML = '<b>👤 Guest mode.</b> Anything you save stays on this phone only. Create a free account to open it anywhere.';
-    $('[data-guest-title]').textContent = 'On this phone only';
+    $('[data-guest-text]').innerHTML = `<b>👤 Guest mode.</b> Anything you save stays ${here} only. Create a free account to open it anywhere.`;
+    $('[data-guest-title]').textContent = `On this ${Native.device} only`;
     $('#tabCard .pill').remove();
     $('[data-guest-intro]').textContent = 'Saved as a guest. These are lost if the app is removed. Sign in or create a free account and they move into your account automatically.';
-    $('[data-guest-warn]').innerHTML = '<b>You’re not signed in.</b> A guest save is kept <b>on this phone only</b>, and is lost if the app is removed. Create a free account to keep your calculations and open them on any device.';
+    $('[data-guest-warn]').innerHTML = `<b>You’re not signed in.</b> A guest save is kept <b>${here} only</b>, and is lost if the app is removed. Create a free account to keep your calculations and open them on any device.`;
   }
   const localBucket = () => (Cloud.enabled ? 'tab' : 'device');
 
@@ -2640,7 +2652,7 @@
     });
     const end = pf.selected.endDue, left = Math.max(0, Math.round((end - today) / 30.4375));
     const data = {
-      title: st ? 'Loans and payoff plan' : 'Loan summary', app: 'Interest & Loan Calculator', url: `${location.origin}${location.pathname}`,
+      title: st ? 'Loans and payoff plan' : 'Loan summary', app: 'Interest & Loan Calculator', url: window.pageUrl,
       name: $('#report-name').value.trim(), date: fmtDate(today), example: isExample('portfolio'),
       facts: [
         { label: 'Owed today', value: money(owed), sub: `of ${money(amounts(valid.filter((l) => l.selected.start <= today)))} borrowed` },
@@ -3022,7 +3034,7 @@
 
   async function copyLink(type) {
     const data = getInputs(type);
-    const url = `${location.origin}${location.pathname}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
+    const url = `${window.pageUrl}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
     try { if (!await Native?.copy(url)) await navigator.clipboard.writeText(url); toast('Link copied'); }
     catch { prompt('Copy this link:', url); }
   }
@@ -3118,7 +3130,7 @@
   showTab(startTab);
   refreshAll();
   refreshEchoes();
-  // The phone's back button: close what is open, then go to the Dashboard, then leave the app.
+  // Android's back button: close what is open, then go to the Dashboard, then leave the app.
   if (Native) {
     Native.back = () => {
       const open = $$('dialog[open]').at(-1);
@@ -3130,7 +3142,7 @@
   }
   if (Cloud.ready) tourOffer(); else setTimeout(tourOffer, 2000); // tourSync offers it sooner, once the account is known
 
-  // The Android app has the files inside it, so it needs no offline copy.
+  // The apps have the files inside them, so they need no offline copy.
   if (!Native && 'serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

@@ -1,14 +1,19 @@
 /*
- * What is different inside the Android app (see android/ and docs/ANDROID.md).
- * The app shows these same pages in a WebView, which can't download, share or print by itself, so
- * those go to the app as messages. MainActivity adds window.AndroidApp to these pages only.
- * On the website window.Native is null and nothing here runs.
+ * What is different inside the Android and iPhone apps (see android/, ios/ and docs/APPS.md).
+ * The apps show these same pages in a web view, which can't download, share or print by itself, so
+ * those go to the app as messages. Each app adds its own way in, to these pages only:
+ *   Android: window.AndroidApp       iPhone and iPad: window.webkit.messageHandlers.IOSApp
+ * On the website there is neither, and window.Native is null.
  */
 (function (root) {
   'use strict';
+  const SITE = 'https://harshalgala.github.io/interest-calculator/';
 
-  /** port: { postMessage(text), onmessage }. Every request gets one answer: { id, ok }. */
-  function connect(port) {
+  /**
+   * port: { postMessage(text), onmessage }. Every request gets one answer: { id, ok }.
+   * about: { platform: 'android' | 'ios', device: 'phone' | 'iPad' }, for wording.
+   */
+  function connect(port, about = {}) {
     const waiting = new Map();
     let last = 0;
     port.onmessage = (e) => {
@@ -29,19 +34,36 @@
     };
     const withFile = (action) => async (file) => ask(action, { name: file.name, type: file.type, data: await base64(file) });
     return {
-      save: withFile('save'),   // asks where to keep it
+      ...about,
+      save: withFile('save'),         // asks where to keep it
       share: withFile('share'),
-      open: withFile('open'),   // in another app, such as the calendar
+      calendar: withFile('calendar'), // an .ics file: Android opens the calendar app, iPhone adds the events
       print: (name) => ask('print', { name }),
       copy: (text) => ask('copy', { text }),
-      /** Match the bars at the top and bottom of the phone to the page. */
+      /** Match the bars at the top and bottom of the screen to the page. */
       theme: (background) => ask('theme', { background }),
-      // app.js sets this. The back button calls it; false means there was nothing to go back from.
+      // app.js sets this. Android's back button calls it; false means there was nothing to go back from.
       back: () => false,
     };
   }
 
-  const Native = root.AndroidApp ? connect(root.AndroidApp) : null;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { connect };
-  else root.Native = Native;
+  /** The iPhone app answers each message with a promise; give it the same shape as Android's. */
+  function iosPort(handler) {
+    const port = { postMessage: (text) => { handler.postMessage(text).then((data) => port.onmessage({ data })); } };
+    return port;
+  }
+
+  function find() {
+    if (root.AndroidApp) return connect(root.AndroidApp, { platform: 'android', device: 'phone' });
+    const ios = root.webkit?.messageHandlers?.IOSApp;
+    // An iPad says it is a Mac.
+    return ios ? connect(iosPort(ios), { platform: 'ios', device: /iPhone|iPod/.test(root.navigator.userAgent) ? 'phone' : 'iPad' }) : null;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { connect, iosPort, SITE };
+  else {
+    root.Native = find();
+    // For links to this page. The iPhone app's own address opens nowhere else, so apps use the website's.
+    root.pageUrl = root.Native ? SITE : location.origin + location.pathname;
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

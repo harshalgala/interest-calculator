@@ -2,23 +2,24 @@
  * Layout audit: opens the app in Chrome in many states and widths, and reports sideways scroll,
  * broken numbers and words, cut-off text, fields, dates and dropdowns, and overlapping text.
  *
- *   npm install --no-save playwright               # once; uses the Chrome you have installed
- *   node web/tests/layout/audit.js                 # everything, about 2 minutes
- *   node web/tests/layout/audit.js tabs            # only parts whose name contains "tabs"
- *   node web/tests/layout/audit.js --url=https://… # a deployed copy instead of these files
+ *   npm install                   # once; uses the Chrome you have installed
+ *   npm run layout                # everything, about 2 minutes
+ *   npm run layout -- tabs        # only parts whose name contains "tabs"
+ *   npm run layout -- --safari    # in Safari's engine, as on an iPhone (see docs/APPS.md)
+ *   npm run layout -- --url=https://… # a deployed copy instead of these files
  *
  * Exits with 1 if anything is found. Accounts are simulated: nothing reaches Supabase.
  */
 'use strict';
 const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
+const { serve } = require('../../serve.js');
 
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith('--'));
 let url = args.find((a) => a.startsWith('--url='))?.slice(6);
+const safari = args.includes('--safari');
 const AT_ONCE = 4; // more overloads a 4-core computer and is no faster
-const ROOT = path.join(__dirname, '../../public');
 const CHECK = fs.readFileSync(path.join(__dirname, 'check.js'), 'utf8');
 
 const WIDTHS = [280, 300, 320, 340, 360, 375, 390, 412, 430, 480, 540, 600, 720, 860, 880, 1000, 1280];
@@ -263,30 +264,17 @@ for (const lang of ['en', 'gu', 'hi']) {
 }
 
 /* ------------------------------ Run ------------------------------ */
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' };
-function serve() {
-  const server = http.createServer((req, res) => {
-    const file = path.join(ROOT, path.normalize(decodeURIComponent(req.url.split(/[?#]/)[0])).replace(/\/$/, '/index.html'));
-    if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
-    fs.readFile(file, (err, body) => {
-      if (err) { res.writeHead(404).end(); return; }
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream' }).end(body);
-    });
-  });
-  return new Promise((resolve) => { server.listen(0, '127.0.0.1', () => resolve(server)); });
-}
-
 async function main() {
-  let chromium;
-  try { ({ chromium } = require('playwright')); } catch {
-    console.error('Playwright is needed: npm install --no-save playwright');
+  let playwright;
+  try { playwright = require('playwright'); } catch {
+    console.error('Playwright is needed: npm install');
     return 2;
   }
   const names = Object.keys(PARTS).filter((n) => !only.length || only.some((o) => n.includes(o)));
   if (!names.length) { console.error(`No such part. Parts: ${Object.keys(PARTS).join(', ')}`); return 2; }
   const server = url ? null : await serve();
-  url ||= `http://127.0.0.1:${server.address().port}/`;
-  browser = await chromium.launch({ channel: 'chrome' });
+  url ||= server.url;
+  browser = safari ? await playwright.webkit.launch() : await playwright.chromium.launch({ channel: 'chrome' });
   // The longest first, so none is left running alone at the end.
   const queue = names.sort((a, b) => b.startsWith('tour') - a.startsWith('tour'));
   let total = 0, checks = 0;

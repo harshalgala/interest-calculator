@@ -1,0 +1,9 @@
+{
+  // VS Code offers to install these when you open the project.
+  "recommendations": [
+    "mathiasfrohlich.kotlin",          // colours for the Android code
+    "diemasmichiels.emulate",          // start a virtual phone from the command palette
+    "github.vscode-github-actions",    // the iPhone and Android builds on GitHub, with their logs
+    "redhat.vscode-yaml"               // checks the workflow files
+  ]
+}

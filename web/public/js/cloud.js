@@ -37,7 +37,7 @@
     });
   }
 
-  const redirectUrl = () => location.origin + location.pathname;
+  const redirectUrl = () => window.pageUrl; // links in account emails open the website
   const need = () => { if (!enabled) throw new Error('Accounts are not set up on this site.'); };
 
   /** Turn Supabase / network errors into plain messages. */

@@ -1,0 +1,43 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Interest and Loan Calculator//Payment reminders//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Loan payments
+BEGIN:VEVENT
+UID:abcd1234-20270101@interest-calculator
+DTSTAMP:20261227T000000Z
+SEQUENCE:518400
+DTSTART:20261231T090000
+DTEND:20261231T091500
+SUMMARY:Home\, car\; ગાડી: ₹1\,321.51 due 1 Jan 2027
+DESCRIPTION:Home\, car\; ગાડી: ₹1\,321.51 (interest ₹849.32 + p
+ rincipal ₹472.19)\nA \\ and a very long line that has to be folded becau
+ se it is much longer than 75 bytes.
+URL:https://harshalgala.github.io/interest-calculator/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Home\, car\; ગાડી: ₹1\,321.51 due 1 Jan 2027
+TRIGGER:PT0S
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:abcd1234-20270201@interest-calculator
+DTSTAMP:20261227T000000Z
+SEQUENCE:518400
+DTSTART:20270131T235000
+DTEND:20270201T000500
+SUMMARY:Home\, car\; ગાડી: ₹1\,321.51 due 1 Jan 2027
+DESCRIPTION:Home\, car\; ગાડી: ₹1\,321.51 (interest ₹849.32 + p
+ rincipal ₹472.19)\nA \\ and a very long line that has to be folded becau
+ se it is much longer than 75 bytes.
+URL:https://harshalgala.github.io/interest-calculator/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Home\, car\; ગાડી: ₹1\,321.51 due 1 Jan 2027
+TRIGGER:PT0S
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -2,9 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { connect } = require('../public/js/native.js');
+const C = require('../public/js/calc.js');
+const R = require('../public/js/reminders.js');
+const { connect, iosPort, SITE } = require('../public/js/native.js');
 
-/** Stands in for the Android side: keeps what it was sent and answers when told to. */
+/** Stands in for the app's side: keeps what it was sent and answers when told to. */
 function fakeApp() {
   const sent = [];
   const port = { postMessage: (text) => sent.push(JSON.parse(text)) };
@@ -21,7 +23,7 @@ test('native: files arrive whole, with their name and type', async () => {
   assert.deepEqual(new Uint8Array(Buffer.from(sent[0].data, 'base64')), bytes);
   answer(sent[0].id, true);
   assert.equal(await done, true);
-  const text = native.open(new File(['₹ ગુજરાતી'], 'a.ics', { type: 'text/calendar' }));
+  const text = native.calendar(new File(['₹ ગુજરાતી'], 'a.ics', { type: 'text/calendar' }));
   await settle();
   assert.equal(Buffer.from(sent[1].data, 'base64').toString('utf8'), '₹ ગુજરાતી');
   answer(sent[1].id, false);
@@ -35,16 +37,59 @@ test('native: answers go to the right request, whatever the order', async () => 
   assert.deepEqual([await a, await b], [true, false]);
 });
 
-test('native: the app and the page agree on the actions, the address and the files', () => {
-  const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
-  const kotlin = '../../android/app/src/main/java/io/github/harshalgala/interestcalculator/';
-  const js = read('../public/js/native.js'), app = read(`${kotlin}PageBridge.kt`);
-  const asked = [...js.matchAll(/(?:ask|withFile)\('(\w+)'/g)].map((m) => m[1]).sort();
-  const handled = [...app.matchAll(/^\s*"(\w+)" ->/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(handled, asked);
-  assert.match(read(`${kotlin}MainActivity.kt`), /"AndroidApp"/);
-  assert.match(read('../../android/app/build.gradle.kts'), /\.\.\/\.\.\/web\/public/);
-  // It loads before app.js, which reads window.Native once.
-  const html = read('../public/index.html');
-  assert.ok(html.indexOf('js/native.js') > 0 && html.indexOf('js/native.js') < html.indexOf('js/app.js'));
+test('native: the iPhone app’s promises are answered like Android’s messages', async () => {
+  const sent = [];
+  const native = connect(iosPort({ postMessage: async (text) => { const r = JSON.parse(text); sent.push(r); return JSON.stringify({ id: r.id, ok: r.action === 'copy' }); } }), { platform: 'ios', device: 'phone' });
+  assert.deepEqual([native.platform, native.device], ['ios', 'phone']);
+  assert.deepEqual([await native.copy('a'), await native.print('b')], [true, false]);
+  assert.deepEqual(sent.map((r) => r.action), ['copy', 'print']);
+});
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+const KOTLIN = 'android/app/src/main/java/io/github/harshalgala/interestcalculator/';
+const SWIFT = 'ios/LoanCalculator/';
+
+test('native: both apps know every action the page asks for', () => {
+  const names = (text, find) => [...text.matchAll(find)].map((m) => m[1]).sort();
+  const asked = names(read('web/public/js/native.js'), /(?:ask|withFile)\('(\w+)'/g);
+  assert.ok(asked.length > 4);
+  assert.deepEqual(names(read(`${KOTLIN}bridge/PageBridge.kt`), /^\s*"(\w+)" ->/gm), asked);
+  assert.deepEqual(names(read(`${SWIFT}Bridge/PageBridge.swift`), /^\s*case "(\w+)":/gm), asked);
+});
+
+test('native: both apps use the same names, address and files as the page', () => {
+  const js = read('web/public/js/native.js');
+  assert.ok(js.includes('root.AndroidApp') && read(`${KOTLIN}page/Page.kt`).includes('"AndroidApp"'));
+  assert.ok(js.includes('messageHandlers?.IOSApp') && read(`${SWIFT}Page/PageViewController.swift`).includes('name: "IOSApp"'));
+  assert.ok(read(`${KOTLIN}page/Page.kt`).includes(`"${SITE}"`));
+  assert.match(read('android/app/build.gradle.kts'), /\.\.\/\.\.\/web\/public/);
+  assert.match(read('ios/LoanCalculator.xcodeproj/project.pbxproj'), /lastKnownFileType = folder; name = public; path = \.\.\/web\/public;/);
+  // The iPhone app only gives out types it knows.
+  const known = [...read(`${SWIFT}Page/PageFiles.swift`).matchAll(/^\s*"(\w+)": "\w+\//gm)].map((m) => m[1]);
+  const files = fs.readdirSync(path.join(__dirname, '../public'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+  for (const f of files) assert.ok(known.includes(path.extname(f.name).slice(1)), f.name);
+  // It loads before the scripts that use it.
+  const html = read('web/public/index.html');
+  const at = (name) => html.indexOf(`js/${name}`);
+  assert.ok(at('native.js') > 0 && at('native.js') < at('cloud.js') && at('native.js') < at('app.js'));
+});
+
+test('native: both apps have the same version', () => {
+  const android = /versionName = "([\d.]+)"/.exec(read('android/app/build.gradle.kts'))[1];
+  const ios = new Set([...read('ios/LoanCalculator.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]));
+  assert.deepEqual([...ios], [android]);
+});
+
+test('native: the calendar file the iPhone app’s own tests read is what the page makes', () => {
+  const day = C.dayNum;
+  const items = [
+    { uid: 'abcd1234-20270101@interest-calculator', day: day('2026-12-31'), minute: 540 },
+    { uid: 'abcd1234-20270201@interest-calculator', day: day('2027-01-31'), minute: 1430 },
+  ];
+  const text = R.ics(items, {
+    title: () => 'Home, car; ગાડી: ₹1,321.51 due 1 Jan 2027',
+    details: () => 'Home, car; ગાડી: ₹1,321.51 (interest ₹849.32 + principal ₹472.19)\nA \\ and a very long line that has to be folded because it is much longer than 75 bytes.',
+    url: SITE, at: new Date(Date.UTC(2026, 11, 27)),
+  });
+  assert.equal(text, read('ios/LoanCalculatorTests/reminders.ics'));
 });
