@@ -15,7 +15,7 @@ final class AppTests: XCTestCase {
     }
 
     @MainActor
-    func testFirstStartAndDarkMode() {
+    func testFirstStart() {
         app.launchArguments = ["-reset"]
         app.launch()
         XCTAssertTrue(page("Skip").waitForExistence(timeout: 30), "the tour is offered")
@@ -24,15 +24,22 @@ final class AppTests: XCTestCase {
         XCTAssertTrue(page("Skip").waitForNonExistence(timeout: 10))
         picture("2 dashboard")
 
-        XCUIDevice.shared.appearance = .dark
-        XCTAssertTrue(page("Switch to light theme").waitForExistence(timeout: 10), "follows the phone to dark")
-        picture("3 dark")
-        XCUIDevice.shared.appearance = .light
-        XCTAssertTrue(page("Switch to dark theme").waitForExistence(timeout: 10), "and back")
-
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        picture("4 sideways")
+        picture("3 sideways")
+    }
+
+    /// Run by xcodebuild, the simulator may ignore `appearance`, so on GitHub the workflow switches it every
+    /// 20 seconds. Hence the long waits.
+    @MainActor
+    func testFollowsThePhoneToDarkAndBack() {
+        open(tab: "Dashboard")
+        XCTAssertTrue(page("Switch to dark theme").waitForExistence(timeout: 60), "starts light")
+        XCUIDevice.shared.appearance = .dark
+        XCTAssertTrue(page("Switch to light theme").waitForExistence(timeout: 60), "follows the phone to dark")
+        picture("4 dark")
+        XCUIDevice.shared.appearance = .light
+        XCTAssertTrue(page("Switch to dark theme").waitForExistence(timeout: 60), "and back")
     }
 
     @MainActor
@@ -65,8 +72,10 @@ final class AppTests: XCTestCase {
     func testSummaryPdfAndSharing() {
         open(tab: "Dashboard")
         tap(page("Summary PDF"))
-        tap(page("Share"))
-        let sheet = app.otherElements["ActivityListView"]
+        tap(page("Share…"))
+        // iOS's own screen: its name for it, or something only it offers.
+        let sheet = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'ActivityListView' OR label == 'Save to Files'")).firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 20), "the share sheet opens")
         picture("7 share")
     }

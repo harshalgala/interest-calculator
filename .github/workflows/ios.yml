@@ -38,26 +38,43 @@ jobs:
         working-directory: ios
     env:
       XCODE: xcodebuild -quiet -project LoanCalculator.xcodeproj -scheme LoanCalculator -derivedDataPath build
+      DARK: LoanCalculatorUITests/AppTests/testFollowsThePhoneToDarkAndBack
     steps:
       - uses: actions/checkout@v7
       - name: Build
         run: $XCODE build-for-testing -destination 'generic/platform=iOS Simulator' SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
       - name: Use it on an iPhone
-        run: $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult
+        run: $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult -skip-testing:$DARK
       - name: Use it on an iPad
         if: ${{ !cancelled() }}
         run: >-
           $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad.xcresult
-          -only-testing:LoanCalculatorUITests/AppTests/testFirstStartAndDarkMode
+          -only-testing:LoanCalculatorUITests/AppTests/testFirstStart
           -only-testing:LoanCalculatorUITests/AppTests/testSummaryPdfAndSharing
           -only-testing:LoanCalculatorUITests/AppTests/testPrinting
+      - name: Switch both to dark and back
+        if: ${{ !cancelled() }}
+        run: |
+          # The test's own switch may be ignored here, so switch the simulators from outside, every 20 seconds.
+          look=light
+          while sleep 20; do
+            [ $look = dark ] && look=light || look=dark
+            for id in $(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}'); do
+              xcrun simctl ui $id appearance $look && echo "$id is now $look" || true
+            done
+          done &
+          trap "kill $!" EXIT
+          failed=0
+          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone-dark.xcresult -only-testing:$DARK || failed=1
+          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad-dark.xcresult -only-testing:$DARK || failed=1
+          exit $failed
       - name: Build the version for the App Store, unsigned
         if: ${{ !cancelled() }}
         run: $XCODE build -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
-          for device in iphone ipad; do
+          for device in iphone ipad iphone-dark ipad-dark; do
             [ -d build/$device.xcresult ] || continue
             xcrun xcresulttool export attachments --path build/$device.xcresult --output-path build/pictures/$device
             # Name them by step instead of by id.
