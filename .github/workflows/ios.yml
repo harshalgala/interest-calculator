@@ -2,6 +2,7 @@ name: iPhone app
 
 # Builds the iPhone app on a Mac, uses it in a simulated iPhone and iPad, and keeps pictures of every step.
 # To see them, open the run and download "iphone-pictures" at the bottom.
+# "loan-calculator-unsigned" there is the app for a release: see "Release it on GitHub" in docs/IOS.md.
 on:
   pull_request:
     paths: ['ios/**', 'web/public/**', 'web/tests/iphone/**', 'web/serve.js', 'package*.json', '.github/workflows/ios.yml']
@@ -71,6 +72,16 @@ jobs:
       - name: Build the version for the App Store, unsigned
         if: ${{ !cancelled() }}
         run: $XCODE build -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+      - name: Pack it as an .ipa file
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/LoanCalculator.app build/ipa/Payload/
+          cd build/ipa && zip -qry loan-calculator-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loan-calculator-unsigned
+          path: ios/build/ipa/loan-calculator-unsigned.ipa
+          retention-days: 14
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
