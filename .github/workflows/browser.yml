@@ -1,0 +1,42 @@
+name: Browser tests
+
+# Uses the app the way a person would, as a computer, an Android phone and an iPhone.
+# See "Test it in a browser" in docs/ARCHITECTURE.md.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: browser (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false       # show every problem, not just the first one's
+      matrix:
+        project: [computer, android, iphone]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci          # uses the Chrome already on the runner
+      - name: Install Safari's engine
+        if: matrix.project == 'iphone'
+        run: npm run setup:iphone
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+      - name: Keep pictures and recordings of what failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-${{ matrix.project }}
+          path: test-results
+          if-no-files-found: ignore

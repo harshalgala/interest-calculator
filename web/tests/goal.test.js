@@ -68,7 +68,8 @@ test('goal: says what is missing', () => {
 
 test('accounts accept every calculator in the app', () => {
   const read = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, f), 'utf8');
-  const types = [...read('../public/index.html').matchAll(/data-calc="(\w+)"/g)].map((m) => m[1]).sort();
+  const pages = require('node:fs').readdirSync(require('node:path').join(__dirname, '../public/js/pages'));
+  const types = pages.flatMap((f) => [...read(`../public/js/pages/${f}`).matchAll(/data-calc="(\w+)"/g)].map((m) => m[1])).sort();
   const allowed = read('../../supabase/schema.sql').match(/type in \(([^)]+)\)/)[1].match(/\w+/g).sort();
   assert.deepEqual(allowed, types);
 });

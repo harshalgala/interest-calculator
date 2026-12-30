@@ -8,7 +8,9 @@ window.layoutProblems = () => {
   const css = (e) => getComputedStyle(e);
   const box = (e) => e.getBoundingClientRect();
   const dialog = [...document.querySelectorAll('dialog[open]')].pop();
-  const root = dialog || document.body;
+  const menu = document.querySelector('.menu-on .menu'); // open over the page
+  const over = dialog || menu;
+  const root = over || document.body;
   const up = function* (e) { for (let a = e; a && a !== document.body; a = a.parentElement) yield a; };
   const visible = (e) => { const r = box(e); return r.width > 1 && r.height > 1 && css(e).visibility !== 'hidden' && !e.closest('.sr-only, #toast'); };
   // Shortened on purpose: ends in "…" and has a tooltip with the full text.
@@ -89,12 +91,12 @@ window.layoutProblems = () => {
     if (!rs.length || (sc && sc.matches('.table-wrap'))) continue;
     const holder = [...up(el)].find((a) => a === root || parseFloat(css(a).borderRightWidth) > 0 || css(a).backgroundColor !== 'rgba(0, 0, 0, 0)');
     if (holder && holder !== root && rs.some((r) => r.right > box(holder).right + 1 || r.left < box(holder).left - 1)) add('SPILL', holder, node.data);
-    if (!dialog && !el.closest('.mini-bar, .tabs')) texts.push({ el, rs, text: node.data.trim(), form: !!el.closest('.form') });
+    if (!over && !el.closest('.mini-bar')) texts.push({ el, rs, text: node.data.trim(), part: el.closest('.topbar, .form') });
   }
   const meet = (x, y) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 7;
   texts.forEach((a, i) => {
     for (const b of texts.slice(i + 1, i + 25)) { // neighbours only
-      if (a.form === b.form && a.rs.some((x) => b.rs.some((y) => meet(x, y)))) add('OVERLAP', a.el, `${a.text.slice(0, 20)} × ${b.text.slice(0, 20)}`);
+      if (a.part === b.part && a.rs.some((x) => b.rs.some((y) => meet(x, y)))) add('OVERLAP', a.el, `${a.text.slice(0, 20)} × ${b.text.slice(0, 20)}`);
     }
   });
   return [...found];

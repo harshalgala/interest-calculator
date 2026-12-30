@@ -23,6 +23,12 @@ final class AppTests: XCTestCase {
         page("Skip").tap()
         XCTAssertTrue(page("Skip").waitForNonExistence(timeout: 10))
         picture("2 dashboard")
+        tap(page("Menu"))
+        XCTAssertTrue(menu("Retirement").waitForExistence(timeout: 10), "the menu opens")
+        sleep(1)
+        picture("2 menu")
+        tap(page("Menu"))
+        XCTAssertTrue(menu("Retirement").waitForNonExistence(timeout: 10), "and closes")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
@@ -33,7 +39,8 @@ final class AppTests: XCTestCase {
     /// 20 seconds. Hence the long waits.
     @MainActor
     func testFollowsThePhoneToDarkAndBack() {
-        open(tab: "Dashboard")
+        open("Dashboard")
+        tap(page("Menu")) // the theme button is in it
         XCTAssertTrue(page("Switch to dark theme").waitForExistence(timeout: 60), "starts light")
         XCUIDevice.shared.appearance = .dark
         XCTAssertTrue(page("Switch to light theme").waitForExistence(timeout: 60), "follows the phone to dark")
@@ -44,7 +51,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testTypingKeepsTheFieldInView() {
-        open(tab: "Retirement")
+        open("Retirement")
         let field = app.textFields.element(boundBy: 1)
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -57,7 +64,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testSavingAFile() {
-        open(tab: "My loans")
+        open("My loans")
         tap(page("Export CSV"))
         let save = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 20), "the Save to Files screen opens")
@@ -70,7 +77,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testSummaryPdfAndSharing() {
-        open(tab: "Dashboard")
+        open("Dashboard")
         tap(page("Summary PDF"))
         tap(page("Share…"))
         // iOS's own screen: its name for it, or something only it offers.
@@ -82,7 +89,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testRemindersGoIntoTheCalendar() {
-        open(tab: "My loans")
+        open("My loans")
         tap(page("Reminders"))
         tap(page("Remind me"))
         let add = page("Add 12 reminders to my calendar")
@@ -102,7 +109,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testPrinting() {
-        open(tab: "My loans")
+        open("My loans")
         tap(page("Print / PDF"))
         XCTAssertTrue(app.staticTexts["Printer"].firstMatch.waitForExistence(timeout: 30) || app.buttons["Print"].exists, "the print screen opens")
         sleep(2)
@@ -111,7 +118,7 @@ final class AppTests: XCTestCase {
 
     @MainActor
     func testAGuestSaveIsKeptAfterClosing() {
-        open(tab: "My loans")
+        open("My loans")
         tap(page("Save on this phone"))
         let name = app.textFields.matching(NSPredicate(format: "value CONTAINS 'My loans'")).firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 10))
@@ -123,20 +130,29 @@ final class AppTests: XCTestCase {
         app.terminate()
         app.launchArguments = []
         app.launch()
-        tap(page("Saved"))
+        tap(page("Menu"))
+        tap(menu("Saved"))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'kept'")).firstMatch.waitForExistence(timeout: 20))
         picture("13 kept")
     }
 
     // MARK: Helpers
 
-    /// Starts the app as new, skips the tour and opens a tab.
+    /// Starts the app as new, skips the tour and opens a page from the menu.
     @MainActor
-    private func open(tab: String) {
+    private func open(_ name: String) {
         app.launchArguments = ["-reset"]
         app.launch()
         tap(page("Skip"))
-        tap(page(tab))
+        tap(page("Menu"))
+        tap(menu(name))
+        XCTAssertTrue(menu(name).waitForNonExistence(timeout: 10), "the menu closes")
+    }
+
+    /// A page's button in the menu. The page itself has the same name.
+    @MainActor
+    private func menu(_ name: String) -> XCUIElement {
+        app.webViews.firstMatch.buttons[name].firstMatch
     }
 
     /// Something on the page, by what VoiceOver would read out.

@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node web/serve.js",
     "test": "node --test web/tests/*.test.js",
+    "test:e2e": "playwright test -c web/tests/e2e",
     "layout": "node web/tests/layout/audit.js",
     "iphone": "node web/tests/iphone/open.js",
     "test:iphone": "node web/tests/iphone/check.js",
@@ -12,6 +13,7 @@
     "android": "cd android && ./gradlew installDebug && adb shell am start -n io.github.harshalgala.interestcalculator.debug/io.github.harshalgala.interestcalculator.MainActivity"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "playwright": "1.66.1"
   }
 }
