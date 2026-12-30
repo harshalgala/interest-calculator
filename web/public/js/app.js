@@ -5,6 +5,8 @@
   const Native = window.Native || null; // set only inside the Android and iPhone apps
   const $ = (sel, el = document) => el.querySelector(sel);
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  // Leaves the words alone if they are the same: replacing them in the middle of a press makes Safari drop the click.
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
@@ -374,7 +376,7 @@
     out.innerHTML = note.map(([k, t]) => (k ? `<div class="notice ${k}">${t}</div>` : `<p class="fine">${t}</p>`)).join('') + (n ? `
       <ul class="remind-list">${few.map((it) => `<li><span class="remind-at">${fmtDate(it.day)}, ${fmtClock(it.minute)}</span><span>${escapeHtml(remindTitle(it))}</span></li>`).join('')}</ul>
       ${n > few.length ? `<p class="fine">and ${n - few.length} more, up to the payment due ${fmtDate(remindItems.at(-1).due)}.</p>` : ''}` : '');
-    btn.textContent = `Add ${n === 1 ? 'the reminder' : `${n} reminders`} to my calendar`;
+    setText(btn, `Add ${n === 1 ? 'the reminder' : `${n} reminders`} to my calendar`);
   }
   remindEl('on').addEventListener('change', () => { remindRender(); pfChanged(); });
   for (const k of ['when', 'day', 'time', 'span', 'each']) remindEl(k).addEventListener('input', () => { remindRender(); pfChanged(); });
@@ -1546,8 +1548,8 @@
     const same = applied === nLumps && JSON.stringify(pfIn.loans.map((l) => (l.lumps || []).filter((x) => x.plan).map((x) => [x.date, (+x.amount).toFixed(2)])))
       === JSON.stringify(r.validIdx.reduce((acc, orig, j) => { acc[orig] = P.added[j].map((x) => [x.date, (Math.round(x.amount * 100) / 100).toFixed(2)]); return acc; }, pfIn.loans.map(() => [])));
     $('#st-apply').disabled = !nLumps || same;
-    $('#st-apply').textContent = same ? '✓ Added to My loans' : !nLumps ? 'No prepayments to add'
-      : applied ? `Update My loans with these ${nLumps} prepayment${nLumps === 1 ? '' : 's'}` : `Add these ${nLumps} prepayment${nLumps === 1 ? '' : 's'} to My loans`;
+    setText($('#st-apply'), same ? '✓ Added to My loans' : !nLumps ? 'No prepayments to add'
+      : applied ? `Update My loans with these ${nLumps} prepayment${nLumps === 1 ? '' : 's'}` : `Add these ${nLumps} prepayment${nLumps === 1 ? '' : 's'} to My loans`);
 
     // Costliest first or smallest first?
     stOrderRender(ST.compareOrders(planIn, r));
@@ -1713,7 +1715,7 @@
 
     btn.hidden = false;
     btn.dataset.order = other;
-    btn.textContent = `Use ${ORDER_LABEL[other].toLowerCase()} instead`;
+    setText(btn, `Use ${ORDER_LABEL[other].toLowerCase()} instead`);
   }
   $('#st-order-switch').addEventListener('click', (e) => {
     const sel = $('#st-order');
@@ -2178,6 +2180,7 @@
 
   /* ------------------------------ Wiring ------------------------------ */
   const lastSummary = {};
+  const lastInputs = {}; // what each was last worked out from
   const lastFacts = {}; // each calculator's last result, for the dashboard
   function run(type) {
     const panel = document.getElementById(`panel-${type}`);
@@ -2192,6 +2195,7 @@
     } catch (e) {
       console.error(e);
     }
+    lastInputs[type] = JSON.stringify(inp);
     store.set(`cic.last.${type}`, inp);
     if (typeof updateDocbar === 'function') updateDocbar(type);
     updateMiniBar();
@@ -2223,9 +2227,11 @@
   for (const type of Object.keys(calcs)) {
     const panel = document.getElementById(`panel-${type}`);
     const form = $('form', panel);
-    let timer;
-    form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(type), 150); });
-    form.addEventListener('change', () => run(type));
+    let timer = 0;
+    const now = () => { clearTimeout(timer); timer = 0; run(type); };
+    form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(now, 150); });
+    // Leaving a field says "change" too, just as a button is being pressed. Only work things out if there is something new.
+    form.addEventListener('change', () => { if (timer || inputsJson(type) !== lastInputs[type]) now(); });
     form.addEventListener('submit', (e) => { e.preventDefault(); run(type); });
     for (const r of $$(`input[name^="view-"]`, panel)) r.addEventListener('change', () => run(type));
 
@@ -2396,23 +2402,27 @@
     const saveBtn = $('[data-act="save"]', panel), asNew = $('[data-act="saveas"]', panel);
     if (!doc) {
       bar.hidden = true;
-      saveBtn.textContent = signedIn() ? 'Save to account' : isGuest() ? GUEST.save : 'Save';
+      setText(saveBtn, signedIn() ? 'Save to account' : isGuest() ? GUEST.save : 'Save');
       asNew.hidden = true;
       return;
     }
     const dirty = inputsJson(type) !== doc.saved;
     bar.hidden = false;
     bar.classList.toggle('temp', doc.where === 'tab');
-    bar.innerHTML = `
+    const html = `
       <div><span class="doc-state">Editing</span> <span class="doc-name">${escapeHtml(doc.name)}</span>
         <span class="doc-state">· ${WHERE_LABEL[doc.where] || ''} ·</span>
-        <span class="doc-state${dirty ? ' dirty' : ''}">${dirty ? 'Unsaved changes' : 'All changes saved'}</span></div>
+        <span class="doc-state" data-doc-dirty></span></div>
       <div class="doc-actions">
         ${doc.where === 'tab' && isGuest() ? '<button type="button" class="btn small" data-doc="keep">Keep it: create account</button>' : ''}
         <button type="button" class="btn ghost small" data-doc="rename">Rename</button>
         <button type="button" class="btn ghost small" data-doc="close" title="Stop editing; your inputs stay as they are">Close</button>
       </div>`;
-    saveBtn.textContent = 'Save changes';
+    if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    const state = $('[data-doc-dirty]', bar);
+    state.classList.toggle('dirty', dirty);
+    setText(state, dirty ? 'Unsaved changes' : 'All changes saved');
+    setText(saveBtn, 'Save changes');
     asNew.hidden = false;
   }
   const updateAllDocbars = () => { for (const t of Object.keys(calcs)) updateDocbar(t); };
@@ -3042,6 +3052,7 @@
     if (u) accountBtn.innerHTML = `<span class="avatar" aria-hidden="true">${escapeHtml((u.email || '?')[0].toUpperCase())}</span><span class="account-email">${escapeHtml(u.email)}</span>`;
     else accountBtn.textContent = 'Sign in';
     accountBtn.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
+    if (u) accountBtn.setAttribute('aria-label', accountBtn.title); else accountBtn.removeAttribute('aria-label');
     // Guests see a clear banner; signed-in users don't.
     $('#guestBar').hidden = !(Cloud.enabled && Cloud.ready && !u);
     updateAllDocbars();
@@ -3052,7 +3063,6 @@
   let lastUserId = null;
   let welcomed = false;
   Cloud.onChange((event, user) => {
-    if (u) accountBtn.setAttribute('aria-label', accountBtn.title); else accountBtn.removeAttribute('aria-label');
     const uid = user?.id ?? null;
     if (uid !== lastUserId) {
       cloudItems = null; cloudError = '';
@@ -3112,28 +3122,28 @@
   let tourPushed = null; // user id 'done' was sent for, so a failed save isn't retried in a loop
   function tourStart(welcome) {
     if (!window.Tour || window.Tour.open) return;
+    closeMenu();
     const back = openTab, backView = openView, y = window.scrollY;
+    const wasHidden = root.classList.contains('menu-off');
     window.Tour.start({
       welcome,
       lang: store.get('cic.guideLang', 'en'),
       showTab: (name, view) => { if (view) showView(view, false); showTab(name, false); },
-      onLang: renderGuideLang,
-      onSignIn: welcome && isGuest() ? () => openAuth('signin') : null,
-      onEnd(how) {
-        showView(backView);
-        showTab(back);
-    closeMenu();
-        window.scrollTo({ top: y, behavior: 'instant' });
-    const wasHidden = root.classList.contains('menu-off');
-        if (how === 'later') return;
-        store.set('cic.tour', 'done');
-        tourSync();
-        if (how === 'skipped') toast('Tour skipped. Take it any time from the ☰ menu.', 4000);
       showMenu(on) {
         root.classList.toggle('menu-still', on); // no sliding, so the highlight lands on it
         const show = on || (menuBeside.matches && !wasHidden);
         if (show !== menuShown()) setMenu(show, false);
       },
+      onLang: renderGuideLang,
+      onSignIn: welcome && isGuest() ? () => openAuth('signin') : null,
+      onEnd(how) {
+        showView(backView);
+        showTab(back);
+        window.scrollTo({ top: y, behavior: 'instant' });
+        if (how === 'later') return;
+        store.set('cic.tour', 'done');
+        tourSync();
+        if (how === 'skipped') toast('Tour skipped. Take it any time from the ☰ menu.', 4000);
       },
     });
   }
