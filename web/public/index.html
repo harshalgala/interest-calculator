@@ -13,8 +13,9 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/styles.css" />
   <script>
-    // Apply saved theme before first paint to avoid a flash.
+    // Apply the saved theme, and the menu if it was hidden, before the first paint to avoid a flash.
     try {
+      if (localStorage.getItem('cic.menu') === '"hidden"') document.documentElement.classList.add('menu-off');
       const t = localStorage.getItem('cic.theme');
       if (t === 'light' || t === 'dark') {
         document.documentElement.dataset.theme = t;
@@ -25,51 +26,57 @@
 </head>
 <body>
   <header class="topbar">
+    <button id="menuBtn" class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span></span></button>
     <div class="brand">
       <img src="icons/icon.svg" alt="" width="32" height="32" />
       <div>
         <h1><span class="long">Interest &amp; </span>Loan Calculator</h1>
         <p class="tagline">Savings, loans and EMIs, worked out to the day</p>
+        <p class="page-name" id="pageName"></p>
       </div>
     </div>
-    <div class="top-actions">
-      <button id="accountBtn" class="btn ghost small account-btn" type="button" hidden>Sign in</button>
-      <label class="currency">
-        <span class="currency-label">Currency</span>
-        <select id="currency"></select>
-      </label>
-      <span class="top-links">
-        <button class="btn ghost small" type="button" data-tab="saved">Saved</button>
-        <button class="btn ghost small" type="button" data-tab="guide">Guide</button>
-      </span>
-      <button id="tourBtn" class="icon-btn" type="button" aria-label="Take the tour" title="Take the tour">?</button>
-      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"></button>
-    </div>
+    <button id="accountBtn" class="btn ghost small account-btn" type="button" hidden>Sign in</button>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Calculators">
-    <button role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
-    <button role="tab" data-tab="portfolio" aria-selected="false">My loans</button>
-    <button role="tab" data-tab="strategy" aria-selected="false">Strategy</button>
-    <button role="tab" data-tab="loan" aria-selected="false">EMI calculator</button>
-    <button role="tab" data-tab="compound" aria-selected="true">Savings</button>
-    <button role="tab" data-tab="sip" aria-selected="false">SIP returns</button>
-    <button role="tab" data-tab="goal" aria-selected="false">Goal planner</button>
-    <button role="tab" data-tab="retire" aria-selected="false">Retirement</button>
-    <button role="tab" data-tab="simple" aria-selected="false">Simple interest</button>
-  </nav>
+  <div class="shell">
+    <nav class="menu" id="menu" aria-label="Main menu">
+      <div class="menu-list">
+        <button type="button" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z"/></svg>Dashboard</button>
+        <h2>Loans</h2>
+        <button type="button" data-tab="portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></svg>My loans</button>
+        <button type="button" data-tab="strategy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-2.5 4L18 12H6"/></svg>Strategy</button>
+        <button type="button" data-tab="loan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7.5h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>EMI calculator</button>
+        <h2>Save &amp; invest</h2>
+        <button type="button" data-tab="compound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-3M12 16V9M17 16V5"/></svg>Savings</button>
+        <button type="button" data-tab="sip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg>SIP returns</button>
+        <button type="button" data-tab="goal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg>Goal planner</button>
+        <button type="button" data-tab="retire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v1M4 12a8 8 0 0 1 16 0zM12 12v6.5a2 2 0 0 0 4 0"/></svg>Retirement</button>
+        <button type="button" data-tab="simple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>Simple interest</button>
+      </div>
+      <div class="menu-more">
+        <button type="button" data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Saved</button>
+        <button type="button" data-tab="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg>Guide</button>
+        <button type="button" id="tourBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.2c-.8.4-1.1.9-1.1 1.7M12 16.5h.01"/></svg>Take the tour</button>
+        <div class="menu-settings">
+          <label class="currency">
+            <span class="currency-label">Currency</span>
+            <select id="currency"></select>
+          </label>
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"></button>
+        </div>
+      </div>
+    </nav>
+    <div class="scrim" data-menu-close></div>
 
-  <div id="guestBar" class="guest-bar" role="status" hidden>
-    <span class="guest-text" data-guest-text><b>👤 Guest mode.</b> Anything you save lasts only until you close this tab. Create a free account to keep it.</span>
-    <span class="guest-actions">
-      <button type="button" class="btn small" data-guest="signup">Create free account</button>
-      <button type="button" class="link" data-guest="signin">Sign in</button>
-    </span>
-  </div>
+    <div class="page" id="page">
+      <div id="guestBar" class="guest-bar" role="status" hidden>
+        <span class="guest-text" data-guest-text><b>Guest mode.</b> Anything you save lasts only until you close this tab.</span>
+        <button type="button" class="btn small" data-guest="signup">Create free account</button>
+      </div>
 
   <main>
     <!-- ================= DASHBOARD ================= -->
-    <section class="panel" id="panel-dashboard" role="tabpanel" hidden>
+    <section class="panel" id="panel-dashboard" role="region" aria-label="Dashboard" hidden>
       <div class="dash-head">
         <div class="dash-top"><h2>Dashboard</h2><button type="button" class="btn ghost small" id="dashReport" hidden>Summary PDF</button></div>
         <p class="form-intro">Where your loans, plans and savings stand today. Open any of them to change the numbers.</p>
@@ -78,7 +85,7 @@
     </section>
 
     <!-- ================= COMPOUND ================= -->
-    <section class="panel" id="panel-compound" role="tabpanel" data-calc="compound">
+    <section class="panel" id="panel-compound" role="region" aria-label="Savings" data-calc="compound">
       <form class="card form" id="form-compound" autocomplete="off" novalidate>
         <h2>Savings growth</h2>
         <p class="form-intro">How much your money grows with compound interest, regular deposits or withdrawals.</p>
@@ -184,11 +191,11 @@
         </div>
         <div class="card real-bar" data-real></div>
         <div class="stats" data-stats></div>
-        <div class="card chart-card">
+        <div class="card chart-card pair">
           <div class="card-head"><h3>Growth over time <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-compound" aria-label="Growth chart" role="img"></canvas></div>
         </div>
-        <div class="card table-card">
+        <div class="card table-card pair">
           <div class="card-head">
             <h3>Schedule <span class="pill real-tag">in today’s money</span></h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
@@ -203,7 +210,7 @@
     </section>
 
     <!-- ================= LOAN ================= -->
-    <section class="panel" id="panel-loan" role="tabpanel" data-calc="loan" hidden>
+    <section class="panel" id="panel-loan" role="region" aria-label="EMI calculator" data-calc="loan" hidden>
       <form class="card form" id="form-loan" autocomplete="off" novalidate>
         <h2>EMI calculator</h2>
         <p class="form-intro">Work out the EMI, how much you can borrow, the rate or the term, from the other three.</p>
@@ -311,11 +318,11 @@
         <div class="notice" data-notice hidden></div>
         <div class="card real-bar" data-real></div>
         <div class="stats" data-stats></div>
-        <div class="card chart-card">
+        <div class="card chart-card pair">
           <div class="card-head"><h3>Balance &amp; interest <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-loan" aria-label="Loan chart" role="img"></canvas></div>
         </div>
-        <div class="card table-card">
+        <div class="card table-card pair">
           <div class="card-head">
             <h3>Amortization schedule</h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
@@ -330,7 +337,7 @@
     </section>
 
     <!-- ================= SIP RETURNS ================= -->
-    <section class="panel" id="panel-sip" role="tabpanel" data-calc="sip" hidden>
+    <section class="panel" id="panel-sip" role="region" aria-label="SIP returns" data-calc="sip" hidden>
       <form class="card form" id="form-sip" autocomplete="off" novalidate>
         <h2>SIP &amp; mutual fund returns</h2>
         <p class="form-intro">What investing every month could grow to. Markets don’t pay a fixed rate, so you get a range.</p>
@@ -387,11 +394,11 @@
           <p class="card-note">Not guaranteed. Real returns go up and down each year, and can fall outside this range.</p>
         </div>
         <div class="stats" data-stats></div>
-        <div class="card chart-card">
+        <div class="card chart-card pair">
           <div class="card-head"><h3>The range over time <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-sip" aria-label="Chart of the pessimistic, expected and optimistic values over time" role="img"></canvas></div>
         </div>
-        <div class="card table-card">
+        <div class="card table-card pair">
           <div class="card-head">
             <h3>Year by year <span class="pill real-tag">in today’s money</span></h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
@@ -406,7 +413,7 @@
     </section>
 
     <!-- ================= GOAL PLANNER ================= -->
-    <section class="panel" id="panel-goal" role="tabpanel" data-calc="goal" hidden>
+    <section class="panel" id="panel-goal" role="region" aria-label="Goal planner" data-calc="goal" hidden>
       <form class="card form" id="form-goal" autocomplete="off" novalidate>
         <h2>Goal planner</h2>
         <p class="form-intro">How much to save each month to reach an amount by a date, with rising prices counted.</p>
@@ -451,11 +458,11 @@
         <div class="notice" data-notice hidden></div>
         <div class="card real-bar" data-real data-own></div>
         <div class="stats" data-stats></div>
-        <div class="card chart-card">
+        <div class="card chart-card pair">
           <div class="card-head"><h3>On the way to your goal <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-goal" aria-label="Goal chart" role="img"></canvas></div>
         </div>
-        <div class="card table-card">
+        <div class="card table-card pair">
           <div class="card-head">
             <h3>Schedule <span class="pill real-tag">in today’s money</span></h3>
             <div class="segmented small" role="radiogroup" aria-label="Schedule view">
@@ -470,7 +477,7 @@
     </section>
 
     <!-- ================= RETIREMENT ================= -->
-    <section class="panel" id="panel-retire" role="tabpanel" data-calc="retire" hidden>
+    <section class="panel" id="panel-retire" role="region" aria-label="Retirement" data-calc="retire" hidden>
       <form class="card form" id="form-retire" autocomplete="off" novalidate>
         <h2>Retirement &amp; withdrawals</h2>
         <p class="form-intro">Living off your savings: a systematic withdrawal plan (SWP), and what you need to stop working (FIRE).</p>
@@ -571,7 +578,7 @@
     </section>
 
     <!-- ================= SIMPLE ================= -->
-    <section class="panel" id="panel-simple" role="tabpanel" data-calc="simple" hidden>
+    <section class="panel" id="panel-simple" role="region" aria-label="Simple interest" data-calc="simple" hidden>
       <form class="card form" id="form-simple" autocomplete="off" novalidate>
         <h2>Simple interest</h2>
         <p class="form-intro">Interest on the principal only, never on earlier interest.</p>
@@ -617,7 +624,7 @@
     </section>
 
     <!-- ================= DAILY · MULTI-LOAN ================= -->
-    <section class="panel" id="panel-portfolio" role="tabpanel" data-calc="portfolio" hidden>
+    <section class="panel" id="panel-portfolio" role="region" aria-label="My loans" data-calc="portfolio" hidden>
       <form class="card form" id="form-portfolio" autocomplete="off" novalidate>
         <h2>My loans</h2>
         <p class="form-intro">Interest charged every day, paid on the <b>1st of each month</b>. Add all your loans to see what you pay each month.</p>
@@ -744,13 +751,13 @@
           <p class="fine">The new loan takes over what you owe on the switch date, with the same way of paying and your prepayments from then on. Costs are paid up front. Estimates only: check the offer letter for the exact fees.</p>
         </div>
 
-        <div class="card chart-card" data-in="overview">
+        <div class="card chart-card half" data-in="overview">
           <div class="card-head"><h3>What you pay on each 1st <span class="pill real-tag">in today’s money</span></h3></div>
           <p class="card-note" data-out="payNote"></p>
           <div class="chart-wrap"><canvas id="chart-pf-pay" aria-label="Monthly payments chart: interest and principal paid on each due date" role="img"></canvas></div>
         </div>
 
-        <div class="card chart-card" data-in="overview">
+        <div class="card chart-card half" data-in="overview">
           <div class="card-head"><h3>Principal still owed <span class="pill real-tag">in today’s money</span></h3></div>
           <div class="chart-wrap"><canvas id="chart-pf-bal" aria-label="Outstanding principal chart, one band per loan" role="img"></canvas></div>
         </div>
@@ -789,7 +796,7 @@
     </section>
 
     <!-- ================= STRATEGY ================= -->
-    <section class="panel" id="panel-strategy" role="tabpanel" data-calc="strategy" hidden>
+    <section class="panel" id="panel-strategy" role="region" aria-label="Strategy" data-calc="strategy" hidden>
       <form class="card form" id="form-strategy" autocomplete="off" novalidate>
         <h2>Pay-off strategy</h2>
         <p class="form-intro">Add what you own and the money coming in. See the best way to use it to pay less interest, after tax.</p>
@@ -878,7 +885,7 @@
         <div class="notice" data-notice hidden></div>
         <div class="stats" data-stats></div>
 
-        <div class="card">
+        <div class="card half">
           <div class="card-head"><h3>What to do</h3></div>
           <p class="card-note">In date order. “On its own” is what that step saves if you did only that step.</p>
           <ol class="st-actions" id="st-actions"></ol>
@@ -888,7 +895,7 @@
           </div>
         </div>
 
-        <div class="card order-card" id="st-order-card" hidden>
+        <div class="card order-card half" id="st-order-card" hidden>
           <div class="card-head"><h3>Costliest first or smallest first?</h3></div>
           <p class="card-note">Which loan your spare money goes to first. <b>Costliest first</b> pays the least interest. <b>Smallest first</b> closes a loan sooner, a quick win that keeps some people going.</p>
           <div data-order-ways></div>
@@ -897,7 +904,7 @@
           <div class="st-apply"><button type="button" class="btn ghost" id="st-order-switch" hidden></button></div>
         </div>
 
-        <div class="card chart-card">
+        <div class="card chart-card half">
           <div class="card-head"><h3>Every rate, after tax</h3></div>
           <p class="card-note">Loans cost what’s on the orange bars. Money earning less than a loan costs is worth using to prepay it.</p>
           <div class="chart-wrap" id="st-ladder-wrap"><canvas id="chart-st-ladder" role="img" aria-label="Rates after tax: loans compared with investments"></canvas></div>
@@ -920,7 +927,7 @@
           </div>
         </div>
 
-        <div class="card" id="st-taxcard" hidden>
+        <div class="card half" id="st-taxcard" hidden>
           <div class="card-head"><h3 data-out="taxTitle">Your tax picture</h3></div>
           <div id="st-tax"></div>
         </div>
@@ -973,9 +980,11 @@
     </section>
   </main>
 
-  <footer class="footer">
-    <p>Estimates only — not financial advice or an exact quote. Tax figures are simplified. Calculations stay in your browser unless you sign in and save them to your account.</p>
-  </footer>
+      <footer class="footer">
+        <p>Estimates only — not financial advice or an exact quote. Tax figures are simplified. Calculations stay in your browser unless you sign in and save them to your account.</p>
+      </footer>
+    </div>
+  </div>
 
   <button id="miniBar" class="mini-bar" type="button" hidden aria-label="Jump to results">
     <span class="mini-label"></span>

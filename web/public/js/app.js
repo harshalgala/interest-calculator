@@ -403,7 +403,7 @@
     row.className = 'list-row lump-row';
     if (v.plan) row.dataset.plan = '1';
     row.innerHTML = `
-      <label class="field"><span class="label">Date${v.plan ? ' <span class="pill" title="Added from the Strategy tab">plan</span>' : ''}</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
+      <label class="field"><span class="label">Date${v.plan ? ' <span class="pill" title="Added from Strategy">plan</span>' : ''}</span><input type="date" data-r="date" value="${escapeHtml(v.date ?? '')}" /></label>
       <label class="field"><span class="label">Amount</span><input type="number" min="0" step="any" inputmode="decimal" data-r="amount" value="${escapeHtml(v.amount ?? '')}" /></label>
       <button type="button" class="icon-btn remove" data-del-lump aria-label="Remove prepayment">×</button>`;
     list.appendChild(row);
@@ -2204,7 +2204,7 @@
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
     for (const e of entries) heroVisible[e.target.closest('.panel').id] = e.isIntersecting && e.intersectionRatio >= 0.5;
     updateMiniBar();
-  }, { rootMargin: '0px 0px -90px 0px', threshold: [0, 0.5, 1] }) : null;
+  }, { rootMargin: '-56px 0px -90px 0px', threshold: [0, 0.5, 1] }) : null;
   $$('.panel[data-calc] .hero').forEach((h) => io?.observe(h));
   function updateMiniBar() {
     const panel = $$('.panel[data-calc]').find((p) => !p.hidden);
@@ -2261,16 +2261,55 @@
     });
   }
 
-  /* ------------------------------ Tabs ------------------------------ */
+  /* ------------------------------ Menu ------------------------------ */
+  // On a wide screen it stands beside the page and ☰ hides it, which is remembered. Elsewhere it slides over the page.
+  const menu = $('#menu'), menuBtn = $('#menuBtn'), root = document.documentElement;
+  const menuBeside = matchMedia('(min-width: 80em)'); // as in styles.css
+  let menuWatch = null, menuTimer;
+  const menuShown = () => (menuBeside.matches ? !root.classList.contains('menu-off') : root.classList.contains('menu-on'));
+  /** keep: remember the choice (the tour only shows the menu for a moment). */
+  function setMenu(on, keep = true) {
+    if (menuBeside.matches) {
+      root.classList.toggle('menu-off', !on);
+      if (keep) store.set('cic.menu', on ? 'shown' : 'hidden');
+    } else {
+      root.classList.toggle('menu-on', on);
+      root.classList.toggle('menu-closing', !on);
+      clearTimeout(menuTimer);
+      menuTimer = setTimeout(() => root.classList.remove('menu-closing'), 300);
+      if (on) (menu.querySelector('[aria-current]') || menu.querySelector('button')).focus({ preventScroll: true });
+      else if (menu.contains(document.activeElement) || document.activeElement === document.body) menuBtn.focus({ preventScroll: true });
+    }
+    menuChanged();
+  }
+  function menuChanged() {
+    const over = !menuBeside.matches && menuShown();
+    menuBtn.setAttribute('aria-expanded', String(menuShown()));
+    for (const el of [$('#page'), $('#miniBar')]) el.inert = over;
+    // Esc closes it, and on Android so does the phone's back button.
+    menuWatch?.destroy();
+    menuWatch = over && window.CloseWatcher && !window.Tour?.open ? new CloseWatcher() : null;
+    if (menuWatch) menuWatch.onclose = () => { menuWatch = null; closeMenu(); };
+  }
+  /** Close it if it is over the page. True if it was. */
+  function closeMenu() {
+    const over = !menuBeside.matches && menuShown();
+    if (over) setMenu(false);
+    return over;
+  }
+  menuBtn.addEventListener('click', () => setMenu(!menuShown()));
+  $('[data-menu-close]').addEventListener('click', closeMenu);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  menuBeside.addEventListener?.('change', () => { if (menuBeside.matches) root.classList.remove('menu-on'); menuChanged(); });
+  menuChanged();
+
+  /* ------------------------------ Pages ------------------------------ */
   let openTab = 'portfolio';
   /** keep: stay here after a refresh (the tour only visits pages). */
   function showTab(name, keep = true) {
     openTab = name;
-    // Calculators are tabs; Saved and Guide are buttons at the top.
-    for (const b of $$('[data-tab]')) {
-      if (b.role === 'tab') b.setAttribute('aria-selected', String(b.dataset.tab === name));
-      else if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
+    for (const b of $$('[data-tab]', menu)) {
+      if (b.dataset.tab === name) { b.setAttribute('aria-current', 'page'); $('#pageName').textContent = b.textContent; } else b.removeAttribute('aria-current');
     }
     for (const p of $$('main > .panel')) p.hidden = p.id !== `panel-${name}`;
     // Per browser tab, so one open elsewhere doesn't change it; the shared copy is for the next visit.
@@ -2293,7 +2332,7 @@
     for (const c of Object.values(charts)) if (c.canvas.closest('#panel-portfolio')) c.resize();
   }
   $('.views', pfPanel).addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view); });
-  for (const b of $$('[data-tab]')) b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); });
+  for (const b of $$('[data-tab]', menu)) b.addEventListener('click', () => { showTab(b.dataset.tab); closeMenu(); window.scrollTo({ top: 0, behavior: 'instant' }); });
 
   /* ------------------------------ Save / share ------------------------------ */
   /* ------------------------------ Saving: account, this tab, this device ------------------------------ */
@@ -2319,7 +2358,7 @@
     where: 'temporary: this tab only', save: 'Save (temporary)', kept: 'for this tab only', keep: 'Create an account to keep it.', none: 'Nothing saved in this tab yet.',
   };
   if (Native) {
-    $('[data-guest-text]').innerHTML = `<b>👤 Guest mode.</b> Anything you save stays ${here} only. Create a free account to open it anywhere.`;
+    $('[data-guest-text]').innerHTML = `<b>Guest mode.</b> Anything you save stays ${here} only.`;
     $('[data-guest-title]').textContent = `On this ${Native.device} only`;
     $('#tabCard .pill').remove();
     $('[data-guest-intro]').textContent = 'Saved as a guest. These are lost if the app is removed. Sign in or create a free account and they move into your account automatically.';
@@ -2862,7 +2901,7 @@
     forgot: { title: 'Reset your password', intro: 'Enter your email and we’ll send you a link to choose a new password.', fields: ['email'], submit: 'Send reset link', links: ['signin'] },
     reset: { title: 'Choose a new password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
     change: { title: 'Change password', intro: 'Enter a new password for your account.', fields: ['password', 'pwhint', 'confirm'], submit: 'Save new password', links: [] },
-    account: { title: 'Your account', intro: 'Your saved calculations are under Saved, at the top.', fields: ['account'], submit: null, links: [] },
+    account: { title: 'Your account', intro: 'Your saved calculations are under Saved, in the menu.', fields: ['account'], submit: null, links: [] },
   };
   /** Message at the top of the sign-in dialog, with optional buttons: actions = [{ label, run, primary }]. */
   function authMsg(text, kind, actions = []) {
@@ -3000,7 +3039,7 @@
     accountBtn.hidden = !Cloud.enabled;
     const u = Cloud.user;
     accountBtn.classList.toggle('signed-in', !!u);
-    if (u) accountBtn.innerHTML = `<span class="avatar" aria-hidden="true">${escapeHtml((u.email || '?')[0].toUpperCase())}</span>${escapeHtml(u.email)}`;
+    if (u) accountBtn.innerHTML = `<span class="avatar" aria-hidden="true">${escapeHtml((u.email || '?')[0].toUpperCase())}</span><span class="account-email">${escapeHtml(u.email)}</span>`;
     else accountBtn.textContent = 'Sign in';
     accountBtn.title = u ? `Signed in as ${u.email}` : 'Sign in or create an account';
     // Guests see a clear banner; signed-in users don't.
@@ -3008,11 +3047,12 @@
     updateAllDocbars();
   }
   for (const b of $$('[data-guest]')) b.addEventListener('click', () => openAuth(b.dataset.guest));
-  accountBtn.addEventListener('click', () => openAuth(signedIn() ? 'account' : 'signin'));
+  accountBtn.addEventListener('click', () => { closeMenu(); openAuth(signedIn() ? 'account' : 'signin'); });
 
   let lastUserId = null;
   let welcomed = false;
   Cloud.onChange((event, user) => {
+    if (u) accountBtn.setAttribute('aria-label', accountBtn.title); else accountBtn.removeAttribute('aria-label');
     const uid = user?.id ?? null;
     if (uid !== lastUserId) {
       cloudItems = null; cloudError = '';
@@ -3082,11 +3122,18 @@
       onEnd(how) {
         showView(backView);
         showTab(back);
+    closeMenu();
         window.scrollTo({ top: y, behavior: 'instant' });
+    const wasHidden = root.classList.contains('menu-off');
         if (how === 'later') return;
         store.set('cic.tour', 'done');
         tourSync();
-        if (how === 'skipped') toast('Tour skipped. Take it any time from the ? button at the top.', 4000);
+        if (how === 'skipped') toast('Tour skipped. Take it any time from the ☰ menu.', 4000);
+      showMenu(on) {
+        root.classList.toggle('menu-still', on); // no sliding, so the highlight lands on it
+        const show = on || (menuBeside.matches && !wasHidden);
+        if (show !== menuShown()) setMenu(show, false);
+      },
       },
     });
   }
@@ -3133,13 +3180,14 @@
   showTab(startTab);
   refreshAll();
   refreshEchoes();
-  // Android's back button: close what is open, then go to the Dashboard, then leave the app.
+  // Android's back button: close what is open (the menu too), then go to the Dashboard, then leave the app.
   if (Native) {
     Native.back = () => {
       const open = $$('dialog[open]').at(-1);
       if (open) {
         if (open.matches('.tour')) $('[data-tour="skip"], .btn[data-tour="next"]', open)?.click(); else open.close();
-      } else if (openTab !== 'dashboard') { showTab('dashboard'); window.scrollTo({ top: 0 }); } else return false;
+      } else if (closeMenu()) return true;
+      else if (openTab !== 'dashboard') { showTab('dashboard'); window.scrollTo({ top: 0 }); } else return false;
       return true;
     };
   }

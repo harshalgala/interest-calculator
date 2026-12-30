@@ -4,6 +4,7 @@ Both apps are the website, packed inside an app. Every calculator, fix and trans
 
 - [Android: build, test and publish](ANDROID.md)
 - [iPhone and iPad: build, test and publish](IOS.md)
+- [What the calculators do, with screenshots](FEATURES.md)
 
 ## How they work
 
@@ -56,6 +57,7 @@ npm run setup:iphone    # Safari's engine; on Linux it asks for your password to
 | `npm run iphone` | A window with the pages as an iPhone shows them, connected to a stand-in for the app | Any computer |
 | `npm run android` | Builds the Android app and opens it on the connected phone or emulator | Any computer with the Android SDK |
 | `npm test` | The calculations and the bridge | Any computer |
+| `npm run test:e2e` | The website used as a person would, in Chrome and Safari's engine | Any computer |
 | `npm run test:iphone` | The pages in Safari's engine, with the stand-in | Any computer |
 | `npm run layout` | Cut-off or overlapping text; add `-- --safari` for Safari's engine | Any computer |
 

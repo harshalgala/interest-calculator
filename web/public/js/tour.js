@@ -1,15 +1,15 @@
 /*
- * Step-by-step tour of the whole app, in English, Gujarati and Hindi. It opens each tab,
+ * Step-by-step tour of the whole app, in English, Gujarati and Hindi. It opens each page,
  * highlights one part at a time and explains it. It never changes the user's numbers.
- * Button and tab names stay in English in every language, as in guide.js.
+ * Button and page names stay in English in every language, as in guide.js.
  * app.js decides when to show it and remembers that it was finished or skipped.
  */
 (function (root) {
   'use strict';
 
-  // In order. target: what to highlight. view: a section of My loans. open: a <details> to unfold while the step shows.
+  // In order. target: what to highlight. menu: show the menu. view: a section of My loans. open: a <details> to unfold while the step shows.
   const STEPS = [
-    { id: 'tabs', tab: 'dashboard', target: '.tabs' },
+    { id: 'menu', tab: 'dashboard', menu: true, target: '.menu-list' },
     { id: 'dash', tab: 'dashboard', target: '.dash-loans' },
     { id: 'report', tab: 'dashboard', target: '#dashReport' },
     { id: 'loans', tab: 'portfolio', target: '#pf-loans [data-loan]' },
@@ -36,18 +36,18 @@
     { id: 'simple', tab: 'simple', target: '#form-simple' },
     { id: 'save', tab: 'portfolio', target: '#panel-portfolio [data-actions]' },
     { id: 'saved', tab: 'saved', target: '#panel-saved .card:not([hidden])' },
-    { id: 'settings', tab: 'portfolio', target: '.topbar' },
+    { id: 'settings', tab: 'portfolio', menu: true, target: '.menu-more' },
     { id: 'guide', tab: 'guide', target: '.guide-top' },
   ];
 
   const TEXT = {
     en: {
       welcome: 'Welcome! Shall we show you around?',
-      intro: 'A short tour of every feature, one step at a time. The numbers you’ll see are only examples. You can skip now and take the tour later from the <b>?</b> button or the <b>Guide</b>, both at the top.',
+      intro: 'A short tour of every feature, one step at a time. The numbers you’ll see are only examples. You can skip now and take the tour later from the <b>☰</b> menu or the <b>Guide</b>.',
       start: 'Show me around', skip: 'Skip', skipTour: 'Skip tour', next: 'Next', back: 'Back', done: 'Finish',
       signin: 'Already have an account? Sign in', of: (n, t) => `Step ${n} of ${t}`,
       steps: {
-        tabs: ['Everything is in these tabs', 'The <b>Dashboard</b> sums everything up, and each other tab is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
+        menu: ['Everything is in this menu', 'The <b>☰</b> button at the top left shows and hides it. The <b>Dashboard</b> sums everything up, and each of the others is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
         dash: ['Your dashboard', 'What you pay next, what you owe and how your plans are doing, all in one place. Each card opens the calculator behind it.'],
         report: ['One page to share', '<b>Summary PDF</b> puts your loans and your payoff plan on one page. Download it or send it to family, your bank or an adviser.'],
         loans: ['Add your loans', 'Enter the amount, yearly rate, months and start date. Choose <b>Interest only</b> or <b>Principal + interest</b> (EMI). Use <b>+ Add another loan</b> for more.'],
@@ -74,17 +74,17 @@
         simple: ['Simple interest', 'Principal × rate × time, for a quick check. It also shows what compounding would give.'],
         save: ['Save, share or print', 'Keep a calculation under a name, copy a link to share it, export it as CSV or print it. <b>Reset</b> brings the example numbers back.'],
         saved: ['Your saved calculations', 'Open, change or delete them here. If accounts are on, sign in to keep them on every device; a guest’s saves go when the tab is closed, or stay on this phone only in the Android and iPhone apps.'],
-        settings: ['Always at the top', 'Change the <b>currency</b> or the light and dark theme, and open <b>Saved</b> or the <b>Guide</b>. The <b>?</b> button starts this tour again.'],
+        settings: ['Also in the menu', 'Open <b>Saved</b> or the <b>Guide</b>, take this tour again, or change the <b>currency</b> and the light or dark theme.'],
         guide: ['That’s everything', 'The <b>Guide</b> explains each feature in English, ગુજરાતી and हिन्दी. <b>Take the tour</b> is here too, whenever you want it. Now put in your own numbers.'],
       },
     },
     gu: {
       welcome: 'સ્વાગત છે! બધું બતાવીએ?',
-      intro: 'દરેક સુવિધાની ટૂંકી ઓળખ, એક પછી એક. દેખાતા આંકડા માત્ર ઉદાહરણ છે. હમણાં છોડી દો તો પણ પછી ઉપરના <b>?</b> અથવા <b>Guide</b> બટનથી જોઈ શકો છો.',
+      intro: 'દરેક સુવિધાની ટૂંકી ઓળખ, એક પછી એક. દેખાતા આંકડા માત્ર ઉદાહરણ છે. હમણાં છોડી દો તો પણ પછી <b>☰</b> મેનૂ અથવા <b>Guide</b> માંથી જોઈ શકો છો.',
       start: 'બતાવો', skip: 'છોડી દો', skipTour: 'ટૂર છોડો', next: 'આગળ', back: 'પાછળ', done: 'પૂરું',
       signin: 'એકાઉન્ટ છે? Sign in કરો', of: (n, t) => `પગલું ${n} / ${t}`,
       steps: {
-        tabs: ['બધું આ ટેબમાં છે', '<b>Dashboard</b> બધાનો સાર બતાવે છે, અને બીજા દરેક ટેબ એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
+        menu: ['બધું આ મેનૂમાં છે', 'ઉપર ડાબે <b>☰</b> બટન તેને ખોલે અને બંધ કરે છે. <b>Dashboard</b> બધાનો સાર બતાવે છે, અને બાકીનું દરેક એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
         dash: ['તમારું ડેશબોર્ડ', 'હવે કેટલું ભરવાનું છે, કેટલું બાકી છે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ. દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે.'],
         report: ['શેર કરવા માટે એક પાનું', '<b>Summary PDF</b> તમારી લોન અને તેને પૂરી કરવાનો પ્લાન એક પાના પર મૂકે છે. તેને ડાઉનલોડ કરો અથવા પરિવાર, બેંક કે સલાહકારને મોકલો.'],
         loans: ['તમારી લોન ઉમેરો', 'રકમ, વાર્ષિક વ્યાજદર, મહિના અને શરૂઆતની તારીખ લખો. <b>Interest only</b> અથવા <b>Principal + interest</b> (EMI) પસંદ કરો. વધુ લોન માટે <b>+ Add another loan</b>.'],
@@ -111,17 +111,17 @@
         simple: ['Simple interest (સાદું વ્યાજ)', 'ઝડપી હિસાબ માટે: મુદ્દલ × દર × સમય. ચક્રવૃદ્ધિ વ્યાજ હોય તો કેટલું મળે તે પણ બતાવે છે.'],
         save: ['સેવ, શેર કે પ્રિન્ટ કરો', 'ગણતરીને નામ આપી સેવ કરો, શેર કરવા લિંક કૉપિ કરો, CSV બનાવો અથવા પ્રિન્ટ કરો. <b>Reset</b> થી ઉદાહરણના આંકડા પાછા આવે છે.'],
         saved: ['તમારી સેવ કરેલી ગણતરીઓ', 'અહીંથી ખોલો, બદલો કે કાઢી નાખો. એકાઉન્ટની સુવિધા ચાલુ હોય તો દરેક ડિવાઇસ પર રાખવા Sign in કરો; ગેસ્ટનું સેવ કરેલું ટેબ બંધ થતાં જતું રહે છે, અથવા Android અને iPhone ઍપમાં ફક્ત આ ફોન પર રહે છે.'],
-        settings: ['હંમેશા ઉપર', 'ચલણ (<b>Currency</b>) અથવા લાઇટ/ડાર્ક થીમ અહીંથી બદલો, અને <b>Saved</b> કે <b>Guide</b> ખોલો. <b>?</b> બટનથી આ ટૂર ફરી શરૂ થાય છે.'],
+        settings: ['મેનૂમાં બીજું પણ છે', '<b>Saved</b> કે <b>Guide</b> ખોલો, આ ટૂર ફરી લો, અથવા ચલણ (<b>Currency</b>) અને લાઇટ/ડાર્ક થીમ બદલો.'],
         guide: ['બસ, આટલું જ', '<b>Guide</b> દરેક સુવિધા English, ગુજરાતી અને हिन्दी માં સમજાવે છે. <b>Take the tour</b> બટન પણ અહીં છે. હવે તમારા પોતાના આંકડા લખો.'],
       },
     },
     hi: {
       welcome: 'स्वागत है! क्या हम सब कुछ दिखाएँ?',
-      intro: 'हर सुविधा का छोटा परिचय, एक-एक करके। दिखने वाले आँकड़े सिर्फ़ उदाहरण हैं। अभी छोड़ दें तो भी बाद में ऊपर के <b>?</b> या <b>Guide</b> बटन से देख सकते हैं।',
+      intro: 'हर सुविधा का छोटा परिचय, एक-एक करके। दिखने वाले आँकड़े सिर्फ़ उदाहरण हैं। अभी छोड़ दें तो भी बाद में <b>☰</b> मेन्यू या <b>Guide</b> से देख सकते हैं।',
       start: 'दिखाइए', skip: 'छोड़ें', skipTour: 'टूर छोड़ें', next: 'आगे', back: 'पीछे', done: 'पूरा हुआ',
       signin: 'पहले से अकाउंट है? Sign in करें', of: (n, t) => `चरण ${n} / ${t}`,
       steps: {
-        tabs: ['सब कुछ इन टैब में है', '<b>Dashboard</b> सबका सार दिखाता है, और बाकी हर टैब एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
+        menu: ['सब कुछ इस मेन्यू में है', 'ऊपर बाईं ओर <b>☰</b> बटन इसे खोलता और बंद करता है। <b>Dashboard</b> सबका सार दिखाता है, और बाकी हर एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
         dash: ['आपका डैशबोर्ड', 'अगला भुगतान कितना है, कितना बाकी है और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह। हर कार्ड अपना कैलकुलेटर खोलता है।'],
         report: ['शेयर करने के लिए एक पन्ना', '<b>Summary PDF</b> आपके लोन और उन्हें चुकाने की योजना एक पन्ने पर रखता है। इसे डाउनलोड करें या परिवार, बैंक या सलाहकार को भेजें।'],
         loans: ['अपने लोन जोड़ें', 'रकम, सालाना ब्याज दर, महीने और शुरू होने की तारीख लिखें। <b>Interest only</b> या <b>Principal + interest</b> (EMI) चुनें। और लोन के लिए <b>+ Add another loan</b>।'],
@@ -148,7 +148,7 @@
         simple: ['Simple interest (साधारण ब्याज)', 'झटपट हिसाब के लिए: मूलधन × दर × समय। चक्रवृद्धि ब्याज में कितना मिलता, यह भी दिखाता है।'],
         save: ['सेव, शेयर या प्रिंट करें', 'हिसाब को नाम देकर सेव करें, शेयर करने के लिए लिंक कॉपी करें, CSV बनाएँ या प्रिंट करें। <b>Reset</b> से उदाहरण के आँकड़े वापस आ जाते हैं।'],
         saved: ['आपके सेव किए हिसाब', 'यहाँ से खोलें, बदलें या हटाएँ। अकाउंट की सुविधा चालू हो तो हर डिवाइस पर रखने के लिए Sign in करें; गेस्ट का सेव किया हिसाब टैब बंद होने पर चला जाता है, या Android और iPhone ऐप में सिर्फ़ इसी फ़ोन पर रहता है।'],
-        settings: ['हमेशा ऊपर', 'मुद्रा (<b>Currency</b>) या लाइट/डार्क थीम यहाँ से बदलें, और <b>Saved</b> या <b>Guide</b> खोलें। <b>?</b> बटन यह टूर फिर शुरू करता है।'],
+        settings: ['मेन्यू में और भी है', '<b>Saved</b> या <b>Guide</b> खोलें, यह टूर फिर से लें, या मुद्रा (<b>Currency</b>) और लाइट/डार्क थीम बदलें।'],
         guide: ['बस इतना ही', '<b>Guide</b> हर सुविधा को English, ગુજરાતી और हिन्दी में समझाता है। <b>Take the tour</b> बटन भी यहीं है। अब अपने आँकड़े भरें।'],
       },
     },
@@ -158,7 +158,7 @@
   let current = null; // the open tour, if any
 
   /**
-   * opts: { lang, welcome, showTab(name, view), onLang(lang), onSignIn?, onEnd('done' | 'skipped' | 'later') }
+   * opts: { lang, welcome, showTab(name, view), showMenu(on), onLang(lang), onSignIn?, onEnd('done' | 'skipped' | 'later') }
    * welcome: begin with the "Shall we show you around?" card.
    */
   function start(opts) {
@@ -184,6 +184,7 @@
       fold();
       const s = STEPS[n];
       opts.showTab(s.tab, s.view);
+      opts.showMenu(!!s.menu);
       target = [...document.querySelectorAll(s.target)].find(visible) || null;
       if (!target) return false;
       if (s.open && !target.open) { target.open = true; opened = target; }
@@ -236,7 +237,7 @@
       place();
     }
 
-    /** Scroll the target clear of the sticky tabs; a tall one shows from its top. */
+    /** Scroll the target clear of the bar at the top; a tall one shows from its top. */
     function reveal() {
       if (!target) return;
       const room = innerHeight - (innerWidth <= 860 ? card.offsetHeight : 0) - 90;
@@ -279,6 +280,7 @@
 
     function end(how) {
       fold();
+      opts.showMenu(false);
       watch.disconnect();
       removeEventListener('scroll', onMove, true);
       removeEventListener('resize', reveal);

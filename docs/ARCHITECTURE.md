@@ -1,6 +1,6 @@
 # Architecture and setup
 
-Technical notes for the [Interest & Loan Calculator](../README.md): how it is built, how the maths works, how to run it, and how to turn on accounts.
+Technical notes for the [Interest & Loan Calculator](../README.md): how it is built, how the maths works, how to run it, and how to turn on accounts. What it does, with screenshots, is in [FEATURES.md](FEATURES.md).
 
 ## Overview
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Goal planner
 
-`Calc.goal` finds the monthly saving that reaches an amount by a date. It runs the Savings engine (`Calc.compound`), so entering its answer in the Savings tab gives the goal back.
+`Calc.goal` finds the monthly saving that reaches an amount by a date. It runs the Savings engine (`Calc.compound`), so entering its answer in Savings gives the goal back.
 
 - **The goal** is entered in today's money and grows with inflation: goal × (1 + inflation)^years.
 - **The answer is exact, not searched for.** The end balance is a straight line in the monthly saving, so one run saving nothing and one run saving 1 a month give it: (goal − balance saving nothing) ÷ (extra balance per 1 a month). This also holds when the saving rises each year.
@@ -181,17 +181,23 @@ flowchart TD
 
 A refresh keeps the page that was open and the numbers in it. The open page is kept in `sessionStorage`, so two browser tabs don't affect each other, and in `localStorage` for the next visit. A shared link (`#c=…&d=…`) is used once and then removed from the address; otherwise each refresh would bring back the link's page and numbers. **Copy link** doesn't change the address.
 
+## The menu and wide screens
+
+There is one menu (`#menu`) for every screen. From 80em wide (1280px, more with larger text) it stands beside the page, and ☰ hides it with `.menu-off`, kept as `cic.menu`. Below that it slides over the page with `.menu-on`. While it is open like that, the page behind can't be scrolled or reached, and Esc, a tap beside it or Android's back button closes it. The width is set in both `styles.css` and `app.js`.
+
+The results respond to the room the page has, not the size of the window, so they are the same whether the menu is open or a window is narrower. From 1420px the main result sits beside its figures and cards marked `half` pair up. From 1600px so do a chart and its table, marked `pair`.
+
 ## Light and dark
 
-The theme follows the device until the button at the top is used, then the choice is kept in `cic.theme`. Some phone browsers darken light pages by themselves when the phone is in dark mode. The light theme sets `color-scheme: only light` to opt out of that; plain `light` doesn't.
+The theme follows the device until the button in the menu is used, then the choice is kept in `cic.theme`. Some phone browsers darken light pages by themselves when the phone is in dark mode. The light theme sets `color-scheme: only light` to opt out of that; plain `light` doesn't.
 
 ## The tour
 
-`js/tour.js` holds the steps (tab, element to highlight), their text in three languages, and the code that shows them. `app.js` decides when to offer it.
+`js/tour.js` holds the steps (page, element to highlight, whether to show the menu), their text in three languages, and the code that shows them. `app.js` decides when to offer it.
 
 - **Who sees it:** someone opening the app for the first time. It waits when they arrive by a shared link or an email link, and is offered on their next visit.
 - **Finished or skipped:** kept as `cic.tour` in `localStorage`. Signed in, it is also kept in the Supabase user's metadata, so it isn't offered again on another device. No table is needed.
-- **Again:** the **?** button at the top and **Take the tour** in the Guide always start it.
+- **Again:** **Take the tour**, in the menu and in the Guide, always starts it.
 - When you add a feature, add a step to `STEPS` and its text to each language; `web/tests/tour.test.js` checks they match.
 
 ## The maths
@@ -212,16 +218,33 @@ The theme follows the device until the button at the top is used, then the choic
 
 ```bash
 npm start   # then open http://localhost:8000 (Node 20+)
-npm test    # engine tests
+npm test    # the maths, and that the files fit together
 ```
+
+### Test it in a browser
+
+These tests use the app the way a person would: they open it, press buttons, type, and read the answers. They cover every page, saving, accounts, copied links, downloads, the tour, and working offline.
+
+```bash
+npm install                                # once; uses the Chrome you have installed
+npm run setup:iphone                       # once, for Safari's engine; without it, the iphone tests are left out
+npm run test:e2e                           # as a computer, an Android phone and an iPhone, about 4 minutes
+npm run test:e2e -- --project=computer     # only one of them: computer, android or iphone
+npm run test:e2e -- saving                 # only the files whose name contains this
+npm run test:e2e -- --headed --workers=1   # watch it happen
+```
+
+The tests are in [`web/tests/e2e/`](../web/tests/e2e). `app.js` there holds what they share: the date is always 28 December 2026, accounts are answered by a stand-in so nothing reaches Supabase, and a test fails if the page has an error, asks for a missing file, or contacts another website. The expected amounts were worked out separately from the app's own code.
+
+They run on every pull request ([workflow](../.github/workflows/browser.yml)). If one fails there, its picture and recording are at the bottom of the run.
 
 ### Check the layout
 
-After changing styles, forms or wording, run the layout audit. It opens the app in Chrome at 17 widths (280 to 1280px), with huge amounts, long names, invalid inputs, large text, guest and signed in, and through every tour step. It reports sideways scroll, broken numbers, cut-off text, dates and dropdowns, and overlaps.
+After changing styles, forms or wording, run the layout audit. It opens the app in Chrome at 21 widths (280 to 1920px), with huge amounts, long names, invalid inputs, large text, guest and signed in, and through every tour step. It reports sideways scroll, broken numbers, cut-off text, dates and dropdowns, and overlaps.
 
 ```bash
 npm install                  # once; uses the Chrome you have installed
-npm run layout               # everything, about 2 minutes
+npm run layout               # everything, about 3 minutes
 npm run layout -- tabs-big   # only parts whose name contains this
 npm run layout -- --safari   # in Safari's engine, as on an iPhone (see APPS.md)
 ```
@@ -246,7 +269,8 @@ The app runs without accounts until `js/config.js` is filled in.
 ```
 web/                    The web app
   public/               What is on the website, and inside both apps
-    index.html          App shell: top buttons, tabs, forms, save, summary and sign-in dialogs
+    index.html          The frame: top bar, menu, and the save, summary and sign-in dialogs
+    js/pages/           One file for each page in the menu, with its form and results
     css/styles.css      Styling (light/dark, phone, print)
     js/calc.js          Maths engine: savings, goals, loans, simple, daily multi-loan, rate what-if, switching lender
     js/strategy.js      Pay-off plan: loans + investments, three paths compared
@@ -261,7 +285,8 @@ web/                    The web app
     js/native.js        What is different inside the apps
     vendor/             Chart.js, supabase-js (bundled, MIT)
     sw.js               Service worker (offline); bump VERSION on each release
-  tests/                Engine tests (node --test)
+  tests/                Tests of the maths and the files (node --test)
+  tests/e2e/            Browser tests (see Test it in a browser)
   tests/layout/         Layout audit (see Check the layout)
   tests/iphone/         Preview and checks of the pages as the iPhone app shows them
   serve.js              A small local web server (npm start)
@@ -269,9 +294,11 @@ android/                The Android app (see ANDROID.md)
 ios/                    The iPhone and iPad app (see IOS.md)
 supabase/schema.sql     Table + row-level security policies, used by all three
 supabase/migrations/    One-off upgrades for existing projects
-docs/                   These pages and the README screenshots
-.github/workflows/      Tests, layout audit, Android and iPhone builds, and publishing the website
+docs/                   These pages and their screenshots
+.github/workflows/      Tests, browser tests, layout audit, Android and iPhone builds, and publishing the website
 package.json            Commands for all of this (npm run)
 ```
 
 When you change a file in `web/public`, bump `VERSION` in `sw.js` so installed copies pick up the update.
+
+**Adding a page:** put its markup in `js/pages/<name>.js`, like the others there. Then add its button to the menu and its script to `index.html`, the file to `ASSETS` in `sw.js`, and its calculator to `app.js`. `npm test` tells you if one of these is missing. The markup is plain HTML inside a JavaScript string, so don't use a backtick or `${` in it.

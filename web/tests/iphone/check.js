@@ -60,7 +60,71 @@ const CHECKS = {
     check('guest wording', /stays on this phone only/.test(await a.page.textContent('#guestBar')), await a.page.textContent('#guestBar'));
     return a;
   },
-  async 'every tab fits'() {
+  async menu() {
+    const a = await start();
+    const { page } = a;
+    const state = () => page.evaluate(() => ({
+      shown: document.querySelector('#menu').checkVisibility({ visibilityProperty: true }) && document.querySelector('#menu').getBoundingClientRect().left === 0,
+      still: document.querySelector('#page').inert,
+      says: document.querySelector('#menuBtn').ariaExpanded,
+      name: document.querySelector('#pageName').textContent,
+      focus: document.activeElement.id || document.activeElement.textContent,
+      y: scrollY,
+      bar: document.querySelector('.topbar').getBoundingClientRect().top,
+    }));
+    const is = async (name, want) => {
+      let now;
+      for (let i = 0; i < 40; i++) { // it slides
+        now = await state();
+        if (Object.entries(want).every(([k, v]) => now[k] === v)) break;
+        await page.waitForTimeout(50);
+      }
+      check(name, Object.entries(want).every(([k, v]) => now[k] === v), now);
+    };
+    const open = { shown: true, still: true, says: 'true', bar: 0 }, closed = { shown: false, still: false, says: 'false', bar: 0 };
+    const beside = { x: page.viewportSize().width - 15, y: 400 };
+    await is('closed to begin with', { ...closed, name: 'Dashboard' });
+    await page.evaluate(() => scrollTo(0, 300));
+    await page.click('#menuBtn');
+    await is('the button opens it, at the page you are on, and stays in reach', { ...open, focus: 'Dashboard', y: 300 });
+    await page.mouse.click(beside.x, beside.y);
+    await is('tapping beside it closes it and leaves the page where it was', { ...closed, focus: 'menuBtn', y: 300 });
+    await page.click('#menuBtn');
+    await is('it opens again', open);
+    await page.click('#menuBtn');
+    await is('the same button closes it', closed);
+    await page.click('#menuBtn');
+    await page.keyboard.press('Escape');
+    await is('Esc closes it', { ...closed, name: 'Dashboard' });
+    await page.click('#menuBtn');
+    await page.click('#menu [data-tab=retire]');
+    await is('choosing a page opens it at the top', { ...closed, name: 'Retirement', y: 0 });
+    // Android's back button uses the same function.
+    await page.click('#menuBtn');
+    check('back closes the menu first', await page.evaluate(() => Native.back()));
+    await is('and stays on the page', { ...closed, name: 'Retirement' });
+    check('then goes to the Dashboard', await page.evaluate(() => Native.back()));
+    await is('which it does', { ...closed, name: 'Dashboard' });
+    check('then leaves', !await page.evaluate(() => Native.back()));
+    await page.click('#menuBtn');
+    await page.click('#accountBtn');
+    await is('Sign in closes it', closed);
+    check('and opens its window', await page.evaluate(() => document.querySelector('#authDialog').open));
+    await page.keyboard.press('Escape');
+    await page.click('#menuBtn');
+    await page.click('#tourBtn');
+    await page.waitForSelector('dialog.tour');
+    await is('the tour starts with the menu', { shown: true });
+    check('and points at it', await page.evaluate(() => Math.abs(document.querySelector('.tour-spot').getBoundingClientRect().top - document.querySelector('.menu-list').getBoundingClientRect().top) < 10));
+    await page.click('.tour .btn[data-tour=next]');
+    await is('the next step closes it', closed);
+    await page.click('.tour [data-tour=back]');
+    await is('going back opens it', { shown: true });
+    await page.click('.tour [data-tour=skip]');
+    await is('skipping the tour closes it', closed);
+    return a;
+  },
+  async 'every page fits'() {
     const a = await start();
     for (const tab of await a.page.$$eval('[data-tab]', (e) => [...new Set(e.map((x) => x.dataset.tab))])) {
       await a.click(`[data-tab="${tab}"]`);

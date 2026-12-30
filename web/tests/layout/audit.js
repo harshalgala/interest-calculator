@@ -3,7 +3,7 @@
  * broken numbers and words, cut-off text, fields, dates and dropdowns, and overlapping text.
  *
  *   npm install                   # once; uses the Chrome you have installed
- *   npm run layout                # everything, about 2 minutes
+ *   npm run layout                # everything, about 3 minutes
  *   npm run layout -- tabs        # only parts whose name contains "tabs"
  *   npm run layout -- --safari    # in Safari's engine, as on an iPhone (see docs/APPS.md)
  *   npm run layout -- --url=https://… # a deployed copy instead of these files
@@ -22,7 +22,8 @@ const safari = args.includes('--safari');
 const AT_ONCE = 4; // more overloads a 4-core computer and is no faster
 const CHECK = fs.readFileSync(path.join(__dirname, 'check.js'), 'utf8');
 
-const WIDTHS = [280, 300, 320, 340, 360, 375, 390, 412, 430, 480, 540, 600, 720, 860, 880, 1000, 1280];
+// From 1280 the menu stands beside the page. Two columns of results start at about 1700 with it, and tables beside charts at 1900.
+const WIDTHS = [280, 300, 320, 340, 360, 375, 390, 412, 430, 480, 540, 600, 720, 860, 880, 1000, 1200, 1280, 1440, 1700, 1920];
 const NARROW = WIDTHS.filter((w) => w <= 880);
 const TOUR_WIDTHS = [280, 320, 360, 390, 480, 720, 1280];
 
@@ -158,6 +159,38 @@ PARTS['views-schedules'] = async (part) => {
   await showTab(page, 'goal');
   await click(page, '[name="view-goal"][value="months"]');
   await sweep(part, page, 'goal (months)', NARROW);
+};
+PARTS['views-menu'] = async (part) => {
+  for (const [name, opts] of [['examples', {}], ['large-text', LOOKS['large-text']], ['signed in', { signedIn: true }]]) {
+    const page = await openApp(part, opts);
+    const problem = (text) => part.problems.set(`menu (${name}): ${text}`, new Set(['-']));
+    /** Whether the menu becomes shown or hidden, giving it time to slide. */
+    const becomes = (shown) => page.waitForFunction((want) => {
+      const menu = document.querySelector('#menu');
+      return menu.checkVisibility({ visibilityProperty: true }) === want && (!want || menu.getBoundingClientRect().left === 0);
+    }, shown, { timeout: 3000 }).then(() => true, () => false);
+    if (!await becomes(true)) problem('it is not beside the page on a wide screen');
+    await click(page, '#menuBtn');
+    if (!await becomes(false)) problem('the button does not hide it');
+    await showTab(page, 'loan');
+    await sweep(part, page, `loan (menu hidden, ${name})`, [1280, 1440, 1700, 1920]);
+    await page.reload();
+    await page.waitForTimeout(500);
+    if (!await becomes(false)) problem('hiding it is not remembered');
+    await page.addScriptTag({ content: CHECK });
+    if (opts.style) await page.addStyleTag({ content: opts.style });
+    for (const width of WIDTHS.filter((w) => w < 1280)) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); // drawn at its new size
+      if (!await becomes(false)) problem(`it covers the page before it is opened, at ${width}`);
+      await click(page, '#menuBtn');
+      if (!await becomes(true)) problem(`it does not open at ${width}`);
+      for (const p of await page.evaluate(() => window.layoutProblems())) part.problems.set(`menu (${name}) ${p}`, new Set([width]));
+      part.checks++;
+      await click(page, '[data-tab="goal"]');
+      if (!await becomes(false)) problem(`it stays open after choosing a page, at ${width}`);
+    }
+  }
 };
 PARTS['views-today'] = async (part) => {
   const page = await openApp(part, { data: BIG_INPUTS });
