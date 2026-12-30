@@ -33,25 +33,27 @@ jobs:
   app:
     name: ios
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70    # about 30, or more when tests get a second try (test.sh)
     defaults:
       run:
         working-directory: ios
     env:
       XCODE: xcodebuild -quiet -project LoanCalculator.xcodeproj -scheme LoanCalculator -derivedDataPath build
       DARK: LoanCalculatorUITests/AppTests/testFollowsThePhoneToDarkAndBack
-      # These Macs are shared and sometimes so slow that the simulator can't even open the app. A real problem fails twice.
-      TWICE: -retry-tests-on-failure -test-iterations 2
+      SAVE: LoanCalculatorUITests/AppTests/testSavingAFile
     steps:
       - uses: actions/checkout@v7
       - name: Build
         run: $XCODE build-for-testing -destination 'generic/platform=iOS Simulator' SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
       - name: Use it on an iPhone
-        run: $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult -skip-testing:$DARK
+        run: bash test.sh "iPhone 17" iphone -skip-testing:$DARK -skip-testing:$SAVE
+      - name: Save a file on an iPhone
+        if: ${{ !cancelled() }}
+        run: bash test.sh "iPhone 17" iphone-save -only-testing:$SAVE
       - name: Use it on an iPad
         if: ${{ !cancelled() }}
         run: >-
-          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad.xcresult
+          bash test.sh "iPad (A16)" ipad
           -only-testing:LoanCalculatorUITests/AppTests/testFirstStart
           -only-testing:LoanCalculatorUITests/AppTests/testSummaryPdfAndSharing
           -only-testing:LoanCalculatorUITests/AppTests/testPrinting
@@ -68,8 +70,8 @@ jobs:
           done &
           trap "kill $!" EXIT
           failed=0
-          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone-dark.xcresult -only-testing:$DARK || failed=1
-          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad-dark.xcresult -only-testing:$DARK || failed=1
+          bash test.sh "iPhone 17" iphone-dark -only-testing:$DARK || failed=1
+          bash test.sh "iPad (A16)" ipad-dark -only-testing:$DARK || failed=1
           exit $failed
       - name: Build the version for the App Store, unsigned
         if: ${{ !cancelled() }}
@@ -88,9 +90,10 @@ jobs:
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
-          for device in iphone ipad iphone-dark ipad-dark; do
-            [ -d build/$device.xcresult ] || continue
-            xcrun xcresulttool export attachments --path build/$device.xcresult --output-path build/pictures/$device
+          for result in build/*.xcresult; do
+            [ -d $result ] || continue
+            device=$(basename $result .xcresult)
+            xcrun xcresulttool export attachments --path $result --output-path build/pictures/$device
             # Name them by step instead of by id.
             ruby -rjson -rfileutils -e '
               Dir.chdir(ARGV[0]) do
