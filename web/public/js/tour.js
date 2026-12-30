@@ -8,6 +8,7 @@
   'use strict';
 
   // In order. target: what to highlight. menu: show the menu. view: a section of My loans. open: a <details> to unfold while the step shows.
+  // site: only on the website, not inside the Android and iPhone apps.
   const STEPS = [
     { id: 'menu', tab: 'dashboard', menu: true, target: '.menu-list' },
     { id: 'dash', tab: 'dashboard', target: '.dash-loans' },
@@ -37,6 +38,7 @@
     { id: 'save', tab: 'portfolio', target: '#panel-portfolio [data-actions]' },
     { id: 'saved', tab: 'saved', target: '#panel-saved .card:not([hidden])' },
     { id: 'settings', tab: 'portfolio', menu: true, target: '.menu-more' },
+    { id: 'apps', tab: 'apps', target: '.apps-phones > .card', site: true },
     { id: 'guide', tab: 'guide', target: '.guide-top' },
   ];
 
@@ -75,6 +77,7 @@
         save: ['Save, share or print', 'Keep a calculation under a name, copy a link to share it, export it as CSV or print it. <b>Reset</b> brings the example numbers back.'],
         saved: ['Your saved calculations', 'Open, change or delete them here. If accounts are on, sign in to keep them on every device; a guest’s saves go when the tab is closed, or stay on this phone only in the apps and from the Home Screen.'],
         settings: ['Also in the menu', 'Open <b>Saved</b> or the <b>Guide</b>, take this tour again, or change the <b>currency</b> and the light or dark theme.'],
+        apps: ['On your phone too', '<b>Get the app</b> has the steps for Android and for iPhone. It opens from its own icon and works without a connection.'],
         guide: ['That’s everything', 'The <b>Guide</b> explains each feature in English, ગુજરાતી and हिन्दी. <b>Take the tour</b> is here too, whenever you want it. Now put in your own numbers.'],
       },
     },
@@ -112,6 +115,7 @@
         save: ['સેવ, શેર કે પ્રિન્ટ કરો', 'ગણતરીને નામ આપી સેવ કરો, શેર કરવા લિંક કૉપિ કરો, CSV બનાવો અથવા પ્રિન્ટ કરો. <b>Reset</b> થી ઉદાહરણના આંકડા પાછા આવે છે.'],
         saved: ['તમારી સેવ કરેલી ગણતરીઓ', 'અહીંથી ખોલો, બદલો કે કાઢી નાખો. એકાઉન્ટની સુવિધા ચાલુ હોય તો દરેક ડિવાઇસ પર રાખવા Sign in કરો; ગેસ્ટનું સેવ કરેલું ટેબ બંધ થતાં જતું રહે છે, અથવા ઍપમાં અને Home Screen પરથી ખોલો ત્યારે ફક્ત આ ફોન પર રહે છે.'],
         settings: ['મેનૂમાં બીજું પણ છે', '<b>Saved</b> કે <b>Guide</b> ખોલો, આ ટૂર ફરી લો, અથવા ચલણ (<b>Currency</b>) અને લાઇટ/ડાર્ક થીમ બદલો.'],
+        apps: ['ફોનમાં પણ', '<b>Get the app</b> માં Android અને iPhone બંનેની રીત છે. તે પોતાના આઇકનથી ખૂલે છે અને ઇન્ટરનેટ વગર પણ ચાલે છે.'],
         guide: ['બસ, આટલું જ', '<b>Guide</b> દરેક સુવિધા English, ગુજરાતી અને हिन्दी માં સમજાવે છે. <b>Take the tour</b> બટન પણ અહીં છે. હવે તમારા પોતાના આંકડા લખો.'],
       },
     },
@@ -149,6 +153,7 @@
         save: ['सेव, शेयर या प्रिंट करें', 'हिसाब को नाम देकर सेव करें, शेयर करने के लिए लिंक कॉपी करें, CSV बनाएँ या प्रिंट करें। <b>Reset</b> से उदाहरण के आँकड़े वापस आ जाते हैं।'],
         saved: ['आपके सेव किए हिसाब', 'यहाँ से खोलें, बदलें या हटाएँ। अकाउंट की सुविधा चालू हो तो हर डिवाइस पर रखने के लिए Sign in करें; गेस्ट का सेव किया हिसाब टैब बंद होने पर चला जाता है, या ऐप में और Home Screen से खोलने पर सिर्फ़ इसी फ़ोन पर रहता है।'],
         settings: ['मेन्यू में और भी है', '<b>Saved</b> या <b>Guide</b> खोलें, यह टूर फिर से लें, या मुद्रा (<b>Currency</b>) और लाइट/डार्क थीम बदलें।'],
+        apps: ['फ़ोन पर भी', '<b>Get the app</b> में Android और iPhone दोनों का तरीका है। यह अपने आइकन से खुलता है और इंटरनेट के बिना भी चलता है।'],
         guide: ['बस इतना ही', '<b>Guide</b> हर सुविधा को English, ગુજરાતી और हिन्दी में समझाता है। <b>Take the tour</b> बटन भी यहीं है। अब अपने आँकड़े भरें।'],
       },
     },
@@ -170,6 +175,7 @@
     document.body.appendChild(dlg);
     const spot = dlg.firstChild, card = dlg.lastChild;
 
+    const steps = STEPS.filter((s) => !s.site || !root.Native);
     let lang = TEXT[opts.lang] ? opts.lang : 'en';
     let i = opts.welcome ? -1 : 0;
     let target = null;
@@ -182,7 +188,7 @@
     /** Get step n on screen; false when its part of the page isn't there (e.g. no valid loan yet). */
     function enter(n) {
       fold();
-      const s = STEPS[n];
+      const s = steps[n];
       opts.showTab(s.tab, s.view);
       opts.showMenu(!!s.menu);
       target = [...document.querySelectorAll(s.target)].find(visible) || null;
@@ -191,8 +197,8 @@
       return true;
     }
     function go(n, dir) {
-      while (n >= 0 && n < STEPS.length && !enter(n)) n += dir;
-      if (n >= STEPS.length) return end('done');
+      while (n >= 0 && n < steps.length && !enter(n)) n += dir;
+      if (n >= steps.length) return end('done');
       if (n < 0) { if (dir < 0) go(0, 1); return undefined; }
       i = n;
       render();
@@ -217,12 +223,12 @@
           </div>
           ${opts.onSignIn ? `<button type="button" class="link" data-tour="signin">${T.signin}</button>` : ''}`;
       } else {
-        const [title, body] = T.steps[STEPS[i].id];
-        const last = i === STEPS.length - 1;
+        const [title, body] = T.steps[steps[i].id];
+        const last = i === steps.length - 1;
         card.innerHTML = `
-          <div class="tour-bar" aria-hidden="true"><span style="width:${((i + 1) / STEPS.length) * 100}%"></span></div>
+          <div class="tour-bar" aria-hidden="true"><span style="width:${((i + 1) / steps.length) * 100}%"></span></div>
           <div aria-live="polite">
-            <p class="tour-count">${T.of(i + 1, STEPS.length)}</p>
+            <p class="tour-count">${T.of(i + 1, steps.length)}</p>
             <h2 id="tourTitle">${title}</h2>
             <p>${body}</p>
           </div>

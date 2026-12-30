@@ -201,7 +201,9 @@ The website fits a phone's screen and can be installed from the browser. The And
 |---|---|---|
 | <img src="screenshots/mobile.png" width="250" alt="The dashboard on a phone, in the browser"> | <img src="screenshots/app-android-share.png" width="250" alt="The Android app sharing the Summary PDF with other apps"> | <img src="screenshots/app-iphone-share.png" width="250" alt="The iPhone app sharing the Summary PDF with other apps"> |
 
-How to get the apps is in the [README](../README.md#android-and-iphone-apps). How they work is in [APPS.md](APPS.md).
+**Get the app** in the ☰ menu has the download and the steps for each phone, starting with your own. It has [its own link](https://harshalgala.github.io/interest-calculator/#apps) to send to others. The apps themselves don't show it.
+
+How to get the apps is also in [INSTALL.md](INSTALL.md). How they work is in [APPS.md](APPS.md).
 
 ---
 

@@ -2,6 +2,8 @@
 
 The [website](https://harshalgala.github.io/interest-calculator/) does everything without installing. The apps have the same calculators, open without a connection, and use your phone's own screens to save, share and print.
 
+The website has these steps too, starting with those for your own phone: **☰ → Get the app**, or [this link](https://harshalgala.github.io/interest-calculator/#apps), which you can send to others.
+
 All downloads are on the [releases page](https://github.com/harshalgala/interest-calculator/releases/latest). Only install files from there.
 
 ## Android
@@ -11,13 +13,13 @@ Needs Android 8 or newer.
 1. On your phone, download [**loan-calculator.apk**](https://github.com/harshalgala/interest-calculator/releases/latest/download/loan-calculator.apk).
 2. Open the file from the download message, or from **Downloads** in the Files app.
 3. The first time, Android says your browser isn't allowed to install apps. Tap **Settings**, turn on **Allow from this source**, and go back.
-4. Tap **Install**. If Google Play Protect asks, it is because the app isn't from the Play Store.
+4. Tap **Install**. Google Play Protect may say it doesn't know the app, because it isn't from the Play Store. If it says the app is **harmful**, don't install it.
 
 You can turn **Allow from this source** off again afterwards.
 
 **To update,** install the newer file the same way, over the old app. Your numbers and saves stay. The app doesn't update by itself.
 
-In some countries, Google limits apps from outside the Play Store and may ask for more steps. If it doesn't let you, use **Add to Home screen** in Chrome's menu on the website instead.
+If your phone doesn't let you, use **Add to Home screen** in Chrome's menu on the website instead. During 2027, Google plans to [ask for more steps](https://developer.android.com/developer-verification/guides/faq), with a one-day wait the first time, for apps whose maker isn't registered with it.
 
 ## iPhone and iPad
 
@@ -26,7 +28,7 @@ In some countries, Google limits apps from outside the Play Store and may ask fo
 This is what we suggest for almost everyone. It is free, takes a few seconds, works offline, and updates by itself.
 
 1. Open [the calculator](https://harshalgala.github.io/interest-calculator/) in **Safari**.
-2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+2. Tap **Share** (if you don't see it, tap **•••** first), then **Add to Home Screen**, then **Add**.
 
 It opens full screen from its own icon, like an app.
 

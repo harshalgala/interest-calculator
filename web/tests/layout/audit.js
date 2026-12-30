@@ -120,7 +120,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved'] };
+const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved', 'apps'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },

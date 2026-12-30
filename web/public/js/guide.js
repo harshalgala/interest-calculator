@@ -112,7 +112,7 @@
             '<b>Show in today’s money</b> (above the results) takes out rising prices, so you can see what a future amount would buy now. Set the inflation rate you expect; it stays on for every calculator until you turn it off.',
             'Your next payment, EMI, loan schedules and reminders always show the amount you’ll really pay.',
             'Change the currency and light/dark theme at the bottom of the ☰ menu. ₹ amounts use lakh and crore commas.',
-            'You can install the website from your browser menu (“Install app” or “Add to Home screen”). It works offline.',
+            '<b>Get the app</b> in the website’s ☰ menu has the steps for Android and iPhone. It works offline.',
           ],
         },
         {
@@ -230,7 +230,7 @@
             '<b>Show in today’s money</b> (પરિણામની ઉપર) ભાવવધારો બાદ કરે છે, એટલે ભવિષ્યની રકમથી આજે કેટલું ખરીદી શકાય તે દેખાય છે. તમને લાગે તે ફુગાવાનો દર લખો; બંધ કરો ત્યાં સુધી તે દરેક કેલ્ક્યુલેટરમાં ચાલુ રહે છે.',
             'આગલી ચુકવણી, EMI, લોનનું શેડ્યૂલ અને રિમાઇન્ડર હંમેશા તમારે ખરેખર ભરવાની રકમ બતાવે છે.',
             '☰ મેનૂમાં નીચેથી ચલણ (currency) અને લાઇટ/ડાર્ક થીમ બદલો. ₹ની રકમ લાખ/કરોડ પ્રમાણે અલ્પવિરામ સાથે દેખાય છે.',
-            'વેબસાઇટને બ્રાઉઝર મેનુમાંથી ઇન્સ્ટોલ કરો (“Install app” અથવા “Add to Home screen”). ઇન્ટરનેટ વગર પણ ચાલે છે.',
+            'ફોનમાં ઇન્સ્ટોલ કરવા વેબસાઇટના ☰ મેનૂમાં <b>Get the app</b> ખોલો: Android અને iPhone બંનેની રીત ત્યાં છે. ઇન્ટરનેટ વગર પણ ચાલે છે.',
           ],
         },
         {
@@ -348,7 +348,7 @@
             '<b>Show in today’s money</b> (नतीजों के ऊपर) महँगाई हटा देता है, ताकि दिखे कि भविष्य की रकम से आज कितना ख़रीदा जा सकता है। महँगाई की अनुमानित दर लिखें; बंद करने तक यह हर कैलकुलेटर में चालू रहता है।',
             'अगला भुगतान, EMI, लोन का शेड्यूल और रिमाइंडर हमेशा वही रकम दिखाते हैं जो आपको सच में चुकानी है।',
             '☰ मेन्यू में नीचे से मुद्रा (currency) और लाइट/डार्क थीम बदलें। ₹ की रकम लाख/करोड़ के हिसाब से कॉमा के साथ दिखती है।',
-            'वेबसाइट को ब्राउज़र मेन्यू से इंस्टॉल करें (“Install app” या “Add to Home screen”)। इंटरनेट के बिना भी चलता है।',
+            'फ़ोन में इंस्टॉल करने के लिए वेबसाइट के ☰ मेन्यू में <b>Get the app</b> खोलें: Android और iPhone दोनों का तरीका वहाँ है। इंटरनेट के बिना भी चलता है।',
           ],
         },
         {

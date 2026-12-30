@@ -573,6 +573,21 @@ input[type="range"] { width: 100%; accent-color: var(--brand); margin: .35rem 0 
 .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 @media (max-width: 560px) { .saved-item { flex-direction: column; align-items: flex-start; } }
 
+#panel-apps { display: grid; gap: 1rem; }
+#panel-apps > .card, .apps-phones > .card { margin: 0; }
+.apps-phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1rem; align-items: start; }
+#panel-apps h2 { margin-bottom: .75rem; }
+#panel-apps p { margin: .75rem 0 0; }
+#panel-apps ol, #panel-apps ul { margin: .75rem 0 0; padding-left: 1.3rem; display: grid; gap: .5rem; }
+#panel-apps a:not(.btn), .footer a { color: var(--brand); }
+#panel-apps p, #panel-apps li { max-width: 75ch; overflow-wrap: anywhere; }
+.apps-intro > p:first-of-type, #panel-apps details p { margin: 0; }
+#panel-apps details { margin-top: .9rem; }
+main:has(#panel-apps:not([hidden])) ~ .footer #appsLink { display: none; }
+.apps-send { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+#panel-apps .apps-send p { margin: 0; flex: 0 1 auto; min-width: 0; }
+.apps-get { display: inline-block; padding: .7rem 1.2rem; text-decoration: none; }
+
 .guide-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .guide-top h2 { margin: 0; }
 .guide-lead { color: var(--muted); margin: 0 0 1rem; }

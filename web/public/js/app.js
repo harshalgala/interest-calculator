@@ -2322,7 +2322,8 @@
     }
     for (const p of $$('main > .panel')) p.hidden = p.id !== `panel-${name}`;
     // Per browser tab, so one open elsewhere doesn't change it; the shared copy is for the next visit.
-    if (keep) { tabStore.set('cic.tab', name); store.set('cic.tab', name); }
+    // Get the app is not a page to start on next time, least of all from the icon it has just helped to make.
+    if (keep) { tabStore.set('cic.tab', name); if (name !== 'apps') store.set('cic.tab', name); }
     if (name === 'saved') renderSaved();
     if (name === 'strategy' || name === 'dashboard') run('strategy'); // it uses the loans, which may have changed
     if (name === 'dashboard') dashSoon();
@@ -3140,7 +3141,9 @@
 
   async function copyLink(type) {
     const data = getInputs(type);
-    const url = `${window.pageUrl}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
+    return copyUrl(`${window.pageUrl}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`);
+  }
+  async function copyUrl(url) {
     try { if (!await Native?.copy(url)) await navigator.clipboard.writeText(url); toast('Link copied'); }
     catch { prompt('Copy this link:', url); }
   }
@@ -3168,6 +3171,26 @@
   for (const r of $$('input[name="guide-lang"]')) r.addEventListener('change', () => renderGuideLang(r.value));
   const navLang = (navigator.language || 'en').slice(0, 2);
   renderGuideLang(store.get('cic.guideLang', ['gu', 'hi'].includes(navLang) ? navLang : 'en'));
+
+  /* ------------------------------ Get the app ------------------------------ */
+  const appsPanel = $('#panel-apps');
+  if (Native) $('[data-tab="apps"]', menu).hidden = $('#appsLink').hidden = true; // it is here already
+  const mine = /Android/.test(ua) ? 'android'
+    : /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone' : null; // an iPad says it is a Mac
+  if (mine) {
+    $('.apps-phones', appsPanel).prepend($(`[data-phone="${mine}"]`, appsPanel));
+    $('[data-apps-send] p', appsPanel).firstChild.textContent = 'Send this page to someone:';
+  }
+  const appsUrl = `${window.pageUrl}#apps`;
+  $('[data-apps-url]', appsPanel).textContent = appsUrl.replace(/^https?:\/\//, '');
+  $('[data-apps-copy]', appsPanel).addEventListener('click', () => copyUrl(appsUrl));
+  /** Whether the address asks for this page (…/#apps). Used once, so a refresh keeps the page that is open. */
+  function appsAsked() {
+    if (Native || location.hash !== '#apps') return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    return true;
+  }
+  window.addEventListener('hashchange', () => { if (appsAsked()) { showTab('apps'); window.scrollTo({ top: 0, behavior: 'instant' }); } });
 
   /* ------------------------------ Tour ------------------------------ */
   // 'cic.tour': 'new' until the tour is finished or skipped, then 'done'. Signed in, 'done' is also
@@ -3241,6 +3264,7 @@
       startTab = c; tourHold = true; tabStore.set('cic.linked', true);
     }
   } catch { /* ignore malformed link */ }
+  if (appsAsked()) { startTab = 'apps'; tourHold = true; tabStore.set('cic.linked', true); }
   showTheme();
   showView(tabStore.get('cic.view', 'overview'));
   showTab(startTab);

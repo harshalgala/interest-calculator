@@ -3,7 +3,7 @@ const { test, expect } = require('./app.js');
 
 const PAGES = {
   dashboard: 'Dashboard', portfolio: 'My loans', strategy: 'Strategy', loan: 'EMI calculator', compound: 'Savings', sip: 'SIP returns',
-  goal: 'Goal planner', retire: 'Retirement', simple: 'Simple interest', saved: 'Saved', guide: 'Guide',
+  goal: 'Goal planner', retire: 'Retirement', simple: 'Simple interest', saved: 'Saved', guide: 'Guide', apps: 'Get the app',
 };
 
 test('a new visitor is offered the tour once', async ({ app, page }) => {
@@ -104,6 +104,46 @@ test('the guide reads in three languages', async ({ app, page }) => {
   }
   await page.reload();
   await expect(app.panel.locator('#guide')).toHaveAttribute('lang', 'hi');
+});
+
+test('Get the app has the steps for each phone, starting with your own', async ({ app, page }, { project }) => {
+  await app.open();
+  await app.go('apps');
+  const phones = app.panel.locator('[data-phone]');
+  await expect(phones.first()).toHaveAttribute('data-phone', project.name === 'iphone' ? 'iphone' : 'android');
+  await expect(phones).toHaveCount(2);
+  const files = 'https://github.com/harshalgala/interest-calculator/releases/latest/download/';
+  await expect(app.panel.getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', `${files}loan-calculator.apk`);
+  await expect(app.panel.locator('[data-phone="iphone"]')).toContainText('Add to Home Screen');
+  await app.unfold('The app file, for technical users');
+  await expect(app.panel.getByRole('link', { name: 'Download the unsigned file' })).toHaveAttribute('href', `${files}loan-calculator-unsigned.ipa`);
+
+  // It isn't where the next visit starts, but a refresh stays on it.
+  await page.reload();
+  await expect(page.locator('#panel-apps')).toBeVisible();
+  await page.evaluate(() => sessionStorage.removeItem('cic.tab'));
+  await page.reload();
+  await expect(page.locator('#panel-dashboard')).toBeVisible();
+});
+
+test('Get the app has its own link, to send to someone', async ({ app, page }) => {
+  await app.open({ tour: null, hash: '#apps' }); // a new visitor
+  await expect(page.locator('#panel-apps')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  await page.waitForTimeout(2500); // the tour would be offered within two seconds
+  await expect(page.locator('dialog.tour')).toHaveCount(0);
+
+  await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copied = text; }; });
+  await app.panel.getByRole('button', { name: 'Copy link' }).click();
+  await expect(app.toast).toContainText('Link copied');
+  expect(await page.evaluate(() => window.copied)).toBe(`${app.url}#apps`);
+  await expect(app.panel.locator('[data-apps-url]')).toHaveText(`${app.url}#apps`.replace('http://', ''));
+
+  await expect(page.locator('#appsLink')).toBeHidden(); // it is this page
+  await app.go('loan');
+  await page.locator('#appsLink a').click(); // at the bottom of every other page
+  await expect(page.locator('#panel-apps')).toBeVisible();
+  await expect(app.panel.getByRole('heading', { name: 'Get the app on your phone' })).toBeInViewport();
 });
 
 test('the dashboard sums up the calculators and opens them', async ({ app, page }) => {
