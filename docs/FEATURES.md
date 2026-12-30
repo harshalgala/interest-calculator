@@ -164,10 +164,19 @@ Everything works without an account. What happens to what you save depends on wh
 | | Where it is saved | How long it is kept |
 |---|---|---|
 | **Guest on the website** | In that browser tab | Until the tab is closed. The page says so before you save. |
-| **Guest in the Android or iPhone app** | On that phone | Until the app is removed |
-| **Signed in,** on the website or in either app | In your account | Until you delete it, on every device |
+| **Guest in the Android or iPhone app,** or opened from the Home Screen | On that phone | Until the app is removed |
+| **Signed in,** on the website or in either app | In your account, with a copy on the device | Until you delete it, on every device |
 
 An account is free: an email and a password, confirmed by email. When you sign in, your guest saves move into it. You can open, change, rename and delete saved calculations at any time.
+
+### Without a connection
+
+You need a connection to create an account or sign in. After that, everything works without one (in the installed apps, from version 1.0.1):
+
+- **You stay signed in,** and can open, change, save, rename and delete what is in your account.
+- **Changes are kept on your device,** marked *Waiting to sync*. They go to your account by themselves once you're back online and the calculator is open, even if you closed it in between.
+- **Nothing is overwritten.** If the same calculation was changed on two devices, both versions are kept. The one that arrives last gets "(copy)" in its name.
+- **Signing out removes the copy from the device.** If something hasn't reached your account yet, you are asked first.
 
 | Saving as a guest | Your saved calculations |
 |---|---|
@@ -192,7 +201,9 @@ The website fits a phone's screen and can be installed from the browser. The And
 |---|---|---|
 | <img src="screenshots/mobile.png" width="250" alt="The dashboard on a phone, in the browser"> | <img src="screenshots/app-android-share.png" width="250" alt="The Android app sharing the Summary PDF with other apps"> | <img src="screenshots/app-iphone-share.png" width="250" alt="The iPhone app sharing the Summary PDF with other apps"> |
 
-How to get the apps is in the [README](../README.md#android-and-iphone-apps). How they work is in [APPS.md](APPS.md).
+**Get the app** in the ☰ menu has the download and the steps for each phone, starting with your own. It has [its own link](https://harshalgala.github.io/interest-calculator/#apps) to send to others. The apps themselves don't show it.
+
+How to get the apps is also in [INSTALL.md](INSTALL.md). How they work is in [APPS.md](APPS.md).
 
 ---
 

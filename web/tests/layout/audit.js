@@ -71,16 +71,16 @@ function session() {
 
 /* ------------------------------ Driving the app ------------------------------ */
 let browser;
-async function openApp(part, { data = {}, signedIn = false, usd = false, style = '' } = {}) {
+async function openApp(part, { data = {}, signedIn = false, offline = false, usd = false, style = '' } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: usd ? 'en-US' : 'en-IN', serviceWorkers: 'block' });
   part.contexts.push(context);
   const page = await context.newPage();
   page.on('pageerror', (e) => part.problems.set(`PAGE-ERROR :: ${e.message} ::`, new Set(['-'])));
-  await page.route('https://*.supabase.co/**', (r) => r.fulfill({
+  await page.route('https://*.supabase.co/**', (r) => (offline ? r.abort() : r.fulfill({
     status: 200, contentType: 'application/json',
     headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' },
     body: JSON.stringify(r.request().url().includes('/auth/') ? USER : SAVED),
-  }));
+  })));
   const stored = { 'cic.tour': 'done', ...data, ...(signedIn ? { 'cic.auth': session() } : {}) };
   await page.addInitScript((s) => { for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }, stored);
   await page.goto(url);
@@ -120,7 +120,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved'] };
+const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved', 'apps'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },
@@ -266,6 +266,19 @@ PARTS['account-signed-in'] = async (part) => {
   await sweep(part, page, 'portfolio (editing a save)');
   await click(page, '#accountBtn');
   await sweep(part, page, 'account dialog');
+};
+PARTS['account-offline'] = async (part) => {
+  const [a, b] = SAVED;
+  const items = [{ ...a, pending: 'edit', base: a.updated_at, at: now, rev: 1 }, { ...b, pending: 'new', error: 'Saving this kind of calculation to accounts isn’t switched on for this site yet. Use “Copy link” to keep it for now.' }, { ...b, id: 'c', name: `${LONG} (copy)` }];
+  const open = (id, name, base) => ({ where: 'cloud', id, name, uid: USER.id, base, saved: 'x' });
+  const page = await openApp(part, { signedIn: true, offline: true, data: {
+    [`cic.account.${USER.id}`]: { listed: true, items },
+    'cic.editing': { portfolio: open('a', a.name, a.updated_at), loan: open('b', b.name), simple: open('c', LONG, 'an older version') },
+  } });
+  // As if they were just saved, so the bar says what the account's side is.
+  await page.evaluate(() => { for (const b of document.querySelectorAll('#panel-portfolio [data-act="save"]')) b.click(); });
+  await page.waitForTimeout(400);
+  for (const tab of ['saved', 'portfolio', 'simple', 'dashboard']) { await showTab(page, tab); await sweep(part, page, `${tab} (no connection)`); }
 };
 PARTS['account-guest'] = async (part) => {
   const page = await openApp(part);

@@ -9,7 +9,7 @@ Both apps are the website, packed inside an app. Every calculator, fix and trans
 
 ## How they work
 
-- **The pages are inside the app.** Each app takes `web/public` as it is, so there is no second copy to keep in step. The calculators open and work without a connection; only accounts need one.
+- **The pages are inside the app.** Each app takes `web/public` as it is, so there is no second copy to keep in step. The calculators open and work without a connection. Saved calculations do too: they are kept on the phone and [sync later](ARCHITECTURE.md#saving-without-a-connection). Only signing in needs one.
 - **One account everywhere.** Sign in with the same email on the website, on Android and on an iPhone, and you see the same saved calculations.
 - **Links open the website.** Copied links, the Summary PDF and account emails use the website's address (`pageUrl` in `native.js`), so they work for anyone.
 - **What a page can't do in an app goes through a bridge.** `web/public/js/native.js` sends a message, and the app does the work and answers whether it was done:

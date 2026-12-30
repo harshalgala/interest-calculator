@@ -56,6 +56,7 @@
       <div class="menu-more">
         <button type="button" data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Saved</button>
         <button type="button" data-tab="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg>Guide</button>
+        <button type="button" data-tab="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3M11 18.5h2"/></svg>Get the app</button>
         <button type="button" id="tourBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.2c-.8.4-1.1.9-1.1 1.7M12 16.5h.01"/></svg>Take the tour</button>
         <div class="menu-settings">
           <label class="currency">
@@ -81,6 +82,7 @@
 
       <footer class="footer">
         <p>Estimates only — not financial advice or an exact quote. Tax figures are simplified. Calculations stay in your browser unless you sign in and save them to your account.</p>
+        <p id="appsLink"><a href="#apps">Get the app for Android or iPhone</a></p>
       </footer>
     </div>
   </div>
@@ -188,6 +190,7 @@
   <script src="js/pages/strategy.js" defer></script>
   <script src="js/pages/saved.js" defer></script>
   <script src="js/pages/guide.js" defer></script>
+  <script src="js/pages/apps.js" defer></script>
   <script src="vendor/chart.umd.js" defer></script>
   <script src="js/native.js" defer></script>
   <script src="js/calc.js" defer></script>
@@ -200,6 +203,7 @@
   <script src="js/config.js" defer></script>
   <script src="vendor/supabase.js" defer></script>
   <script src="js/cloud.js" defer></script>
+  <script src="js/sync.js" defer></script>
   <script src="js/app.js" defer fetchpriority="high"></script>
 </body>
 </html>

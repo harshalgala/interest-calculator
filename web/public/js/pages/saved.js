@@ -7,6 +7,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend', /* html */ `
       <button type="button" class="btn ghost small" id="cloudRefresh" hidden>Refresh</button>
     </div>
     <p class="muted" data-cloud-intro></p>
+    <p class="notice" id="cloudNote" role="status" hidden></p>
     <div id="cloudList" class="saved-list"></div>
   </div>
   <div class="card temp-card" id="tabCard" hidden>

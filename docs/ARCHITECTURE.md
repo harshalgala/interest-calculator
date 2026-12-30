@@ -15,7 +15,8 @@ flowchart LR
     ST --> ENG
     UI --> RM["reminders.js<br/>calendar file (pure, tested)"]
     UI --> G["guide.js<br/>English · ગુજરાતી · हिन्दी"]
-    UI --> C["cloud.js"]
+    UI --> Y["sync.js<br/>copy on this device, changes waiting (pure, tested)"]
+    Y --> C["cloud.js"]
     C -- "email + password" --> AUTH[("Supabase Auth")]
     C -- "saved calculations" --> DB[("Postgres<br/>row-level security")]
     UI -. "guest saves" .-> SS[("sessionStorage<br/>this tab only")]
@@ -27,7 +28,7 @@ flowchart LR
 |---|---|
 | **Hosting** | GitHub Pages. Every push to `main` runs the tests and then deploys ([workflow](../.github/workflows/deploy.yml)). |
 | **Accounts** | [Supabase](https://supabase.com), which is open source (Postgres + Auth). The browser talks to it directly. [Row-level security](../supabase/schema.sql) lets each user read and change only their own rows. |
-| **Offline** | A service worker caches the app and checks for a newer version on each load when online. |
+| **Offline** | A service worker caches the app and checks for a newer version on each load when online. Saved calculations are kept on the device too and [sync later](#saving-without-a-connection). |
 | **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). |
 
 ## Tax on your loans
@@ -172,10 +173,24 @@ flowchart TD
     T -- "on sign-in" --> A
 ```
 
-- **Signed in:** saves go to the `calculations` table.
+- **Signed in:** saves go to the `calculations` table, by way of a [copy on this device](#saving-without-a-connection).
 - **Guest** (accounts turned on but not signed in): saves go to `sessionStorage` and are lost when the tab closes. A guest bar, the save dialog, a "temporary" editing bar and a leave-page prompt all say so. Signing in moves them into the account.
-- **Guest in the Android or iPhone app:** saves go to the app's own `localStorage` and stay on that phone until the app is removed. Phones close apps by themselves, so a rule tied to closing would lose work. Signing in moves them into the account here too.
+- **Guest in the Android or iPhone app, or opened from the Home Screen:** saves go to `localStorage` and stay on that phone until the app is removed. Phones close apps by themselves, so a rule tied to closing would lose work. Signing in moves them into the account here too.
 - **Accounts turned off** (`js/config.js` blank): saves go to `localStorage` as before. Older browser saves still appear under *On this device* and can be moved into an account.
+
+### Saving without a connection
+
+`sync.js` keeps the account's calculations in `localStorage` (`cic.account.` + the user's id). A save, new name or delete changes that copy first, marked as waiting, and is then sent. `app.js` syncs when the page opens, when the connection returns, when the page comes back into view and after every change. While something can't be sent, it tries again after 5 seconds, then less often, up to once a minute. This only happens while the page or app is open.
+
+- **New calculations** get their id on the device. If the server's answer is lost, sending again finds the same id, so nothing is saved twice.
+- **Changes made on another device** are noticed by `updated_at`: a change is only accepted if the row is still the version it was made to. Otherwise both are kept, and the one that was waiting becomes "… (copy)". The same goes for saving over a calculation that changed after it was opened.
+- **Deleted on one device, changed on the other:** the changed one stays.
+- **Refused by the server** (too big, for example): it stays on the device with the reason, and the rest is still sent. **Refresh** on the Saved page tries it again.
+- **The login** lasts an hour and is renewed in the background. When it runs out without a connection, `cloud.js` still shows who is signed in, and renews it before the next sync.
+- **Signing out** deletes the copy, and asks first if something is still waiting. Without a connection the server can't be told, so the login is forgotten on this device only. If the server ends the login, only the waiting changes stay, and only that user's next sign-in here sees or sends them.
+- **Two tabs** share the copy and take turns to send ([Web Locks](https://developer.mozilla.org/docs/Web/API/Web_Locks_API)).
+
+Safari can clear a website's storage when it hasn't been opened for a week, so a change that waits there longer than that can be lost. The apps don't have this limit.
 
 ## Staying on the same page
 
@@ -223,7 +238,7 @@ npm test    # the maths, and that the files fit together
 
 ### Test it in a browser
 
-These tests use the app the way a person would: they open it, press buttons, type, and read the answers. They cover every page, saving, accounts, copied links, downloads, the tour, and working offline.
+These tests use the app the way a person would: they open it, press buttons, type, and read the answers. They cover every page, saving, accounts, syncing, copied links, downloads, the tour, and working offline.
 
 ```bash
 npm install                                # once; uses the Chrome you have installed
@@ -281,6 +296,7 @@ web/                    The web app
     js/tour.js          Step-by-step tour of every feature, in the same languages
     js/guide.js         Guide text in English, Gujarati and Hindi
     js/cloud.js         Accounts and saved calculations (Supabase)
+    js/sync.js          The account's calculations on this device, and what waits to be sent
     js/config.js        Supabase URL + publishable key (blank = no accounts)
     js/native.js        What is different inside the apps
     vendor/             Chart.js, supabase-js (bundled, MIT)

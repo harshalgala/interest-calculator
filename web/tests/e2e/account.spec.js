@@ -13,7 +13,7 @@ test('sign in, and guest saves move into the account', async ({ app, page, accou
   await app.signIn();
   await expect(page.locator('#authDialog')).toBeHidden();
   await expect(page.locator('#guestBar')).toBeHidden();
-  await expect(app.docbar).toContainText('in your account');
+  await expect(app.docbar).toContainText('in your account · All changes saved');
   expect(accounts.rows.map((r) => [r.name, r.type])).toEqual([['Scooter', 'loan']]);
 
   await app.go('saved');
@@ -44,7 +44,7 @@ test('save, change, rename and delete in the account', async ({ app, page, accou
   await expect(item).toContainText('College');
   expect(await app.answer(item.getByRole('button', { name: 'Delete' }))).toContain('from your account');
   await expect(page.locator('#cloudList')).toContainText('Nothing in your account yet.');
-  expect(accounts.rows).toEqual([]);
+  await expect.poll(() => accounts.rows).toEqual([]);
 });
 
 test('signing out closes what was open from the account', async ({ app, page }) => {
@@ -107,22 +107,4 @@ test('a password reset link asks for a new password', async ({ app, page, accoun
 test('an expired link says so', async ({ app, page }) => {
   await app.open({ hash: '#error=access_denied&error_description=Email+link+is+invalid+or+has+expired' });
   await expect(page.locator('#authDialog [data-auth-msg]')).toContainText('That link didn’t work (Email link is invalid or has expired)');
-});
-
-test('when the account server can’t be reached, the calculators still work', async ({ app, page, accounts }) => {
-  await app.open({ signedIn: true });
-  accounts.down = true;
-  await app.go('loan');
-  await app.act('save').click();
-  await page.locator('#saveDialog [data-save-submit]').click();
-  await expect(app.toast).toContainText('Can’t reach the server');
-  await expect(page.locator('#saveDialog')).toBeVisible(); // what was typed isn't lost
-  await page.locator('#saveDialog [data-save-close]').click();
-  await app.panel.locator('#ln-rate').fill('12');
-  await expect(app.headline).toHaveText('₹1,434.71');
-
-  accounts.down = false;
-  await app.act('save').click();
-  await page.locator('#saveDialog [data-save-submit]').click();
-  await expect(app.toast).toContainText('to your account');
 });

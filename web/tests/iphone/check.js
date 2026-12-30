@@ -55,6 +55,7 @@ const CHECKS = {
     const a = await start({ data: {} });
     check('the tour is offered', await a.page.waitForSelector('dialog.tour', { timeout: 5000 }).then(() => true, () => false));
     check('it knows it is an iPhone', await a.page.evaluate(() => `${Native.platform} ${Native.device}`) === 'ios phone');
+    check('it doesn’t offer itself', await a.page.evaluate(() => ['#menu [data-tab=apps]', '#appsLink'].every((s) => !document.querySelector(s).checkVisibility())));
     check('no service worker', !await a.page.evaluate(async () => (await navigator.serviceWorker?.getRegistrations())?.length));
     check('fields don’t zoom in', /maximum-scale=1/.test(await a.page.getAttribute('meta[name="viewport"]', 'content')));
     check('guest wording', /stays on this phone only/.test(await a.page.textContent('#guestBar')), await a.page.textContent('#guestBar'));
@@ -126,7 +127,7 @@ const CHECKS = {
   },
   async 'every page fits'() {
     const a = await start();
-    for (const tab of await a.page.$$eval('[data-tab]', (e) => [...new Set(e.map((x) => x.dataset.tab))])) {
+    for (const tab of await a.page.$$eval('[data-tab]', (e) => [...new Set(e.filter((x) => !x.hidden).map((x) => x.dataset.tab))])) {
       await a.click(`[data-tab="${tab}"]`);
       await a.page.waitForTimeout(150);
       const wide = await a.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -7,6 +7,8 @@
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   // Leaves the words alone if they are the same: replacing them in the middle of a press makes Safari drop the click.
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const lastHtml = new WeakMap();
+  const setHtml = (el, html) => { if (lastHtml.get(el) !== html) { lastHtml.set(el, html); el.innerHTML = html; } };
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
@@ -2242,7 +2244,8 @@
       const doc = editing[type];
       if (!act || !doc) return;
       if (act === 'close') { setEditing(type, null); toast('Closed. Your inputs are unchanged.'); }
-      if (act === 'rename') renameSaved(doc.where, doc.id, doc.name, [e.target]);
+      if (act === 'rename') renameSaved(doc.where, doc.id, doc.name);
+      if (act === 'newer') openSaved(account.find(doc.id), 'cloud');
       if (act === 'keep') openAuth('signup', `Create a free account to keep “${doc.name}”. It moves into your account as soon as you’re signed in.`, 'ok');
     });
     $('[data-actions]', panel).innerHTML = `
@@ -2319,10 +2322,12 @@
     }
     for (const p of $$('main > .panel')) p.hidden = p.id !== `panel-${name}`;
     // Per browser tab, so one open elsewhere doesn't change it; the shared copy is for the next visit.
-    if (keep) { tabStore.set('cic.tab', name); store.set('cic.tab', name); }
+    // Get the app is not a page to start on next time, least of all from the icon it has just helped to make.
+    if (keep) { tabStore.set('cic.tab', name); if (name !== 'apps') store.set('cic.tab', name); }
     if (name === 'saved') renderSaved();
     if (name === 'strategy' || name === 'dashboard') run('strategy'); // it uses the loans, which may have changed
-    if (name === 'dashboard') { if (signedIn() && cloudItems === null) loadCloud(); dashSoon(); }
+    if (name === 'dashboard') dashSoon();
+    if (name === 'dashboard' || name === 'saved') askAccount();
     for (const c of Object.values(charts)) if (c.canvas.closest(`#panel-${name}`)) c.resize();
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
@@ -2346,26 +2351,31 @@
   const signedIn = () => Cloud.enabled && !!Cloud.user;
   const isGuest = () => Cloud.enabled && !Cloud.user;
   // Where a saved calculation lives:
-  //   'cloud'  : the signed-in user's account
+  //   'cloud'  : the signed-in user's account, with a copy on this device (sync.js)
   //   'tab'    : a guest save, in sessionStorage, gone when the tab closes (accounts available).
-  //              Phones close apps by themselves, so in the apps it is kept on the phone, with its own wording.
+  //              Phones close apps by themselves, so in the apps, and when opened from the Home Screen,
+  //              it is kept on the phone, with its own wording.
   //   'device' : localStorage (sites without accounts, and saves made before accounts existed)
-  const tabStore = Native ? { get: (k, d) => store.get(`app.${k}`, d), set: (k, v) => store.set(`app.${k}`, v) } : {
+  const appStore = { get: (k, d) => store.get(`app.${k}`, d), set: (k, v) => store.set(`app.${k}`, v) };
+  const tabStore = Native ? appStore : {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } },
   };
-  const buckets = { tab: tabStore, device: store };
+  const isApp = !!Native || !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const buckets = { tab: isApp ? appStore : tabStore, device: store };
   const listOf = (where) => buckets[where].get('cic.saved', []);
   const setList = (where, list) => buckets[where].set('cic.saved', list);
-  const here = `on this ${Native?.device}`; // phone or iPad
-  const GUEST = Native ? {
+  const ua = navigator.userAgent;
+  const device = Native?.device || (/iPhone|iPod|Android.*Mobile/.test(ua) ? 'phone' : /iPad/.test(ua) ? 'iPad' : 'device');
+  const here = `on this ${device}`;
+  const GUEST = isApp ? {
     where: `${here} only`, save: `Save ${here}`, kept: `${here} only`, keep: 'Create an account to open it anywhere.', none: `Nothing saved ${here} yet.`,
   } : {
     where: 'temporary: this tab only', save: 'Save (temporary)', kept: 'for this tab only', keep: 'Create an account to keep it.', none: 'Nothing saved in this tab yet.',
   };
-  if (Native) {
+  if (isApp) {
     $('[data-guest-text]').innerHTML = `<b>Guest mode.</b> Anything you save stays ${here} only.`;
-    $('[data-guest-title]').textContent = `On this ${Native.device} only`;
+    $('[data-guest-title]').textContent = `On this ${device} only`;
     $('#tabCard .pill').remove();
     $('[data-guest-intro]').textContent = 'Saved as a guest. These are lost if the app is removed. Sign in or create a free account and they move into your account automatically.';
     $('[data-guest-warn]').innerHTML = `<b>You’re not signed in.</b> A guest save is kept <b>${here} only</b>, and is lost if the app is removed. Create a free account to keep your calculations and open them on any device.`;
@@ -2381,12 +2391,23 @@
   }
   store.set('cic.editing', editing);
 
-  let cloudItems = null; // null until loaded for the signed-in user
-  let cloudError = '';
-  let cloudLoading = false;
+  /** A random id in the form the database wants. crypto.randomUUID isn't there in the iPhone app. */
+  function newId() {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('');
+  }
+  // The account's calculations. They are kept on this device too, so everything works without a connection.
+  const account = window.Sync.create({
+    storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k), keys: () => Object.keys(localStorage) },
+    cloud: Cloud, newId, onChange: accountChanged, locks: navigator.locks, awake: () => !document.hidden,
+  });
+  account.use(Cloud.user?.id ?? null);
   const inputsJson = (type) => JSON.stringify(getInputs(type));
   const fmtWhen = (t) => new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const savedTabOpen = () => !$('#panel-saved').hidden;
+  const WAITS = 'Waiting to sync', SYNCING = 'Syncing…';
+  const pendingText = (s) => (s.error ? 'Not in your account' : account.busy && !account.offline ? SYNCING : WAITS);
   const WHERE_LABEL = { cloud: 'in your account', tab: GUEST.where, device: 'on this device' };
 
   function setEditing(type, doc) {
@@ -2409,26 +2430,65 @@
     const dirty = inputsJson(type) !== doc.saved;
     bar.hidden = false;
     bar.classList.toggle('temp', doc.where === 'tab');
+    const it = doc.where === 'cloud' ? account.find(doc.id) : null;
+    const newer = !!it && !it.pending && !!doc.base && doc.base !== it.updated_at; // saving makes a copy
     const html = `
       <div><span class="doc-state">Editing</span> <span class="doc-name">${escapeHtml(doc.name)}</span>
-        <span class="doc-state">· ${WHERE_LABEL[doc.where] || ''} ·</span>
+        <span class="doc-state">· ${it?.pending && pendingText(it) !== SYNCING ? here : WHERE_LABEL[doc.where] || ''} ·</span>
         <span class="doc-state" data-doc-dirty></span></div>
       <div class="doc-actions">
         ${doc.where === 'tab' && isGuest() ? '<button type="button" class="btn small" data-doc="keep">Keep it: create account</button>' : ''}
+        ${newer && !dirty ? '<button type="button" class="btn small" data-doc="newer">Show the new version</button>' : ''}
         <button type="button" class="btn ghost small" data-doc="rename">Rename</button>
         <button type="button" class="btn ghost small" data-doc="close" title="Stop editing; your inputs stay as they are">Close</button>
       </div>`;
-    if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    setHtml(bar, html);
     const state = $('[data-doc-dirty]', bar);
     state.classList.toggle('dirty', dirty);
-    setText(state, dirty ? 'Unsaved changes' : 'All changes saved');
+    setText(state, dirty ? 'Unsaved changes' : newer ? 'Changed on another device' : it?.pending ? pendingText(it) : 'All changes saved');
     setText(saveBtn, 'Save changes');
     asNew.hidden = false;
   }
   const updateAllDocbars = () => { for (const t of Object.keys(calcs)) updateDocbar(t); };
-  function upsertCloud(row) {
-    if (!cloudItems) return;
-    cloudItems = [row, ...cloudItems.filter((x) => x.id !== row.id)];
+  /** Every calculator that has this calculation open: fn returns what it has open from now on. */
+  function eachOpen(where, id, fn) {
+    for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, fn(doc));
+  }
+
+  /** The account's calculations changed here, on another device, or in another tab. */
+  function accountChanged(events = []) {
+    const say = [];
+    for (const e of events) {
+      if (e.what === 'saved') eachOpen('cloud', e.id, (doc) => (doc.base === e.was ? { ...doc, base: e.base } : doc));
+      else if (e.what === 'copied') {
+        eachOpen('cloud', e.id, (doc) => (doc.base === e.was ? { ...doc, id: e.to, name: e.copy, base: undefined } : doc));
+        say.push(`“${e.name}” was changed on another device too. Both are kept: yours is “${e.copy}”.`);
+      } else if (e.what === 'gone') {
+        eachOpen('cloud', e.id, (doc) => { say.push(`“${doc.name}” was deleted on another device. Your numbers are still here.`); return null; });
+      } else if (e.what === 'restored') say.push(`“${e.name}” was changed on another device, so it wasn’t deleted.`);
+      else if (e.what === 'refused') say.push(`“${e.name}” couldn’t be saved to your account. ${e.why}`);
+    }
+    if (say.length) toast(say.join(' '), 6000);
+    for (const [type, doc] of Object.entries(editing)) if (doc.where === 'cloud') updateDocbar(type);
+    if (savedTabOpen()) renderSaved();
+    dashSoon();
+  }
+  let asked = 0;
+  /** Sends what is waiting. Also asks for changes from other devices, at most once a minute unless `now`. */
+  function askAccount(now = false) {
+    if (!signedIn()) return;
+    const list = now || Date.now() - asked >= 60000;
+    if (list) asked = Date.now();
+    account.sync({ list });
+  }
+  /** After a change to the account's calculations: says so once it arrived, or that it waits. Doesn't keep anyone waiting. */
+  async function tellSent(id, kept, sent, waits) {
+    await Promise.race([account.sync(), new Promise((done) => { setTimeout(done, 2500); })]);
+    const it = account.find(id);
+    if (!it || it.error) return; // accountChanged said why
+    if (!it.pending) toast(sent);
+    else if (kept) toast(waits, 4000);
+    else toast(`There is no room left ${here}. Keep this open until you’re back online, or this change is lost.`, 6000);
   }
   async function guarded(btns, fn) {
     btns.forEach((b) => { b.disabled = true; });
@@ -2443,8 +2503,12 @@
     const summary = lastSummary[type] || '';
     if (doc.where === 'cloud') {
       if (!signedIn()) { openAuth('signin', `Sign in to save your changes to “${doc.name}”.`, 'ok'); return; }
-      const ok = await guarded($$(`#panel-${type} [data-act^="save"]`), async () => upsertCloud(await Cloud.update(doc.id, { inputs, summary })));
-      if (!ok) return;
+      const { id, base, name } = doc;
+      const r = account.save({ id, base, name, type, inputs, summary });
+      setEditing(type, { ...doc, id: r.id, name: r.name, base: r.id === id ? account.find(id).base : undefined, saved: JSON.stringify(inputs) });
+      if (r.copy) { account.sync(); toast(`“${name}” was changed on another device after you opened it. Both are kept: yours is “${r.name}”.`, 6000); }
+      else tellSent(r.id, r.kept, `Saved changes to “${r.name}”`, `Saved changes to “${r.name}” ${here}. ${WAITS}.`);
+      return;
     } else {
       const list = listOf(doc.where);
       const item = list.find((x) => x.id === doc.id);
@@ -2453,20 +2517,18 @@
       setList(doc.where, list);
     }
     setEditing(type, { ...doc, saved: JSON.stringify(inputs) });
-    toast(`Saved changes to “${doc.name}”${doc.where === 'tab' && !Native ? ' (temporary)' : ''}`); // the apps keep guest saves
+    toast(`Saved changes to “${doc.name}”${doc.where === 'tab' && !isApp ? ' (temporary)' : ''}`); // the apps keep guest saves
     if (savedTabOpen()) renderSaved();
   }
 
   /** Save the current inputs as a new calculation: to the account when signed in, else locally. */
-  async function saveNew(type, name) {
+  function saveNew(type, name) {
     const inputs = getInputs(type);
     const summary = lastSummary[type] || '';
     if (signedIn()) {
-      let row;
-      const ok = await guarded($$('#saveDialog button'), async () => { row = await Cloud.create({ name, type, inputs, summary }); upsertCloud(row); });
-      if (!ok) return false;
-      setEditing(type, { where: 'cloud', id: row.id, name, uid: Cloud.user?.id, saved: JSON.stringify(inputs) });
-      toast(`Saved “${name}” to your account`);
+      const r = account.save({ name, type, inputs, summary });
+      setEditing(type, { where: 'cloud', id: r.id, name, uid: Cloud.user.id, saved: JSON.stringify(inputs) });
+      tellSent(r.id, r.kept, `Saved “${name}” to your account`, `Saved “${name}” ${here}. It goes to your account when you’re back online.`);
     } else {
       const where = localBucket();
       const list = listOf(where);
@@ -2477,7 +2539,6 @@
       toast(where === 'tab' ? `Saved “${name}” ${GUEST.kept}. ${GUEST.keep}` : `Saved “${name}”`, where === 'tab' ? 4000 : 1800);
     }
     if (savedTabOpen()) renderSaved();
-    return true;
   }
 
   // Save dialog: asks for a name; guests are warned and offered an account first.
@@ -2488,10 +2549,12 @@
     const guest = isGuest();
     for (const el of $$('[data-guest-only]', saveDlg)) el.hidden = !guest;
     $('[data-save-where]', saveDlg).textContent = signedIn()
-      ? `Saved to your account (${Cloud.user.email}). Open it later from Saved, on any device.`
+      ? (account.offline || navigator.onLine === false
+        ? `You’re offline. It is kept ${here} and goes to your account (${Cloud.user.email}) when you’re back online.`
+        : `Saved to your account (${Cloud.user.email}). Open it later from Saved, on any device.`)
       : guest ? '' : 'Saved in this browser. Open it later from Saved.';
     const submit = $('[data-save-submit]', saveDlg);
-    submit.textContent = guest ? (Native ? GUEST.save : 'Save for this tab only') : signedIn() ? 'Save to account' : 'Save';
+    submit.textContent = guest ? (isApp ? GUEST.save : 'Save for this tab only') : signedIn() ? 'Save to account' : 'Save';
     submit.className = guest ? 'btn ghost' : 'btn';
     $('#save-name').value = (suggestion || `${calcs[type].title} – ${new Date().toLocaleDateString(locale)}`).slice(0, 120);
     saveDlg.showModal();
@@ -2499,15 +2562,16 @@
   }
   const saveName = () => $('#save-name').value.trim().slice(0, 120) || calcs[saveType].title;
   $('[data-save-close]', saveDlg).addEventListener('click', () => saveDlg.close());
-  $('#saveForm').addEventListener('submit', async (e) => {
+  $('#saveForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (await saveNew(saveType, saveName())) saveDlg.close();
+    saveNew(saveType, saveName());
+    saveDlg.close();
   });
   for (const b of $$('[data-save-account]', saveDlg)) {
-    b.addEventListener('click', async () => {
+    b.addEventListener('click', () => {
       // Keep it in the tab now so nothing is lost; signing in moves it into the account.
       const name = saveName();
-      if (!(await saveNew(saveType, name))) return;
+      saveNew(saveType, name);
       saveDlg.close();
       const intro = b.dataset.saveAccount === 'signup'
         ? `Create a free account to keep “${name}”. It moves into your account as soon as you’re signed in.`
@@ -2516,38 +2580,33 @@
     });
   }
 
+  /** Moves a save from this tab or device into the account. False if there is no room for it. */
+  function moveToAccount(s, where) {
+    const { name, type, inputs, summary } = s;
+    const r = account.save({ name, type, inputs, summary });
+    if (!r.kept) { account.remove(r.id); toast(`Couldn’t move “${name}” to your account: there is no room left ${here}.`, 4000); return false; }
+    setList(where, listOf(where).filter((x) => x.id !== s.id));
+    eachOpen(where, s.id, (doc) => ({ ...doc, where: 'cloud', id: r.id, uid: Cloud.user.id }));
+    return true;
+  }
   /** After signing in, move this tab's guest saves into the account so nothing is lost. */
-  let moving = false;
-  async function moveTabSavesToAccount() {
-    if (moving || !signedIn()) return;
+  function moveTabSavesToAccount() {
     const list = listOf('tab');
-    if (!list.length) return;
-    moving = true;
-    let moved = 0;
-    try {
-      for (const s of list) {
-        try {
-          const row = await Cloud.create({ name: s.name, type: s.type, inputs: s.inputs, summary: s.summary });
-          upsertCloud(row);
-          setList('tab', listOf('tab').filter((x) => x.id !== s.id));
-          for (const [type, doc] of Object.entries(editing)) if (doc.where === 'tab' && doc.id === s.id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
-          moved++;
-        } catch (e) { console.error(e); toast(`Couldn’t move “${s.name}” to your account: ${e.message}`, 4000); break; }
-      }
-    } finally { moving = false; }
-    if (moved) toast(`Moved ${moved} ${Native ? '' : 'temporary '}save${moved > 1 ? 's' : ''} into your account`, 3500);
-    if (savedTabOpen()) renderSaved();
+    const stuck = list.findIndex((s) => !moveToAccount(s, 'tab')), moved = stuck < 0 ? list.length : stuck;
+    if (!moved) return;
+    account.sync();
+    toast(`Moved ${moved} ${isApp ? '' : 'temporary '}save${moved > 1 ? 's' : ''} into your account`, 3500);
   }
 
-  async function renameSaved(where, id, oldName, btns = []) {
+  function renameSaved(where, id, oldName) {
     const raw = prompt('New name:', oldName);
     if (raw == null) return;
     const name = raw.trim().slice(0, 120);
     if (!name || name === oldName) return;
     if (where === 'cloud') {
       if (!signedIn()) { openAuth('signin', 'Sign in to rename calculations in your account.', 'ok'); return; }
-      const ok = await guarded(btns, async () => upsertCloud(await Cloud.update(id, { name })));
-      if (!ok) return;
+      account.rename(id, name);
+      account.sync();
     } else {
       const list = listOf(where);
       const item = list.find((x) => x.id === id);
@@ -2555,7 +2614,7 @@
       item.name = name; item.updated = Date.now();
       setList(where, list);
     }
-    for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, { ...doc, name });
+    eachOpen(where, id, (doc) => ({ ...doc, name }));
     toast(`Renamed to “${name}”`);
     if (savedTabOpen()) renderSaved();
   }
@@ -2563,7 +2622,7 @@
   function openSaved(s, where) {
     applyInputs(s.type, s.inputs);
     run(s.type);
-    setEditing(s.type, { where, id: s.id, name: s.name, uid: where === 'cloud' ? Cloud.user?.id : undefined, saved: inputsJson(s.type) });
+    setEditing(s.type, { where, id: s.id, name: s.name, ...(where === 'cloud' && { uid: Cloud.user.id, base: s.base || s.updated_at }), saved: inputsJson(s.type) });
     showTab(s.type);
     window.scrollTo({ top: 0 });
     toast(`Opened “${s.name}”`);
@@ -2648,10 +2707,10 @@
     ];
 
     const where = signedIn() ? 'cloud' : localBucket();
-    const saved = signedIn() ? cloudItems : listOf(where);
+    const saved = signedIn() ? account.list : listOf(where);
     const items = (saved || []).filter((s) => calcs[s.type]).slice(0, 3);
     $('#dashReport').hidden = !pf;
-    dashBox.innerHTML = `
+    setHtml(dashBox, `
       ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span>${go('portfolio', 'Add my loans', 'btn small')}</div>` : ''}
       ${loans}
       <h3 class="dash-title">Plan ahead</h3><div class="dash-grid">${plans.join('')}</div>
@@ -2659,8 +2718,8 @@
       <div class="card">
         <div class="card-head"><h3>Saved calculations</h3>${go('saved', 'See all')}</div>
         ${items.length ? `<ul class="dash-list">${items.map((s) => `<li><span>${escapeHtml(s.name)} <span class="pill">${escapeHtml(calcs[s.type].title)}</span></span><button type="button" class="btn ghost small" data-dash-open="${escapeHtml(s.id)}" data-where="${where}">Open</button></li>`).join('')}</ul>`
-    : `<p class="muted dash-none">${signedIn() && !saved ? 'Loading…' : cloudError && signedIn() ? escapeHtml(cloudError) : 'Nothing saved yet. Use <b>Save</b> at the bottom of any calculator.'}</p>`}
-      </div>`;
+    : `<p class="muted dash-none">${signedIn() && !saved ? escapeHtml(account.problem || 'Loading…') : 'Nothing saved yet. Use <b>Save</b> at the bottom of any calculator.'}</p>`}
+      </div>`);
   }
   dashBox.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]'), o = e.target.closest('[data-dash-open]');
@@ -2671,7 +2730,7 @@
       // A section sits below the loans on a phone, so go to it.
       if (view) $('.views', pfPanel).scrollIntoView({ block: 'start', behavior: 'instant' }); else window.scrollTo({ top: 0 });
     } else if (o) {
-      const s = (o.dataset.where === 'cloud' ? cloudItems || [] : listOf(o.dataset.where)).find((x) => x.id === o.dataset.dashOpen);
+      const s = savedOne(o.dataset.where, o.dataset.dashOpen);
       if (s) openSaved(s, o.dataset.where);
     }
   });
@@ -2796,15 +2855,17 @@
   });
   $('[data-report-share]', reportDlg).addEventListener('click', async () => { reportNow(); const file = await reportGet(); if (file) shareFile(file); });
 
+  const savedOne = (where, id) => (where === 'cloud' ? account.find(id) : listOf(where).find((x) => x.id === id));
   function renderSaved() { renderCloud(); renderLocal(); }
   function savedItemHtml(s, where) {
     const open = Object.values(editing).some((d) => d.where === where && d.id === s.id);
-    const updated = s.updated_at || s.updated || s.created_at || s.created;
+    const updated = s.at || s.updated_at || s.updated || s.created_at || s.created;
     return `
       <div class="saved-item" data-where="${where}" data-id="${escapeHtml(s.id)}">
         <div>
-          <p class="saved-name">${escapeHtml(s.name)}${open ? ' <span class="pill alt">open</span>' : ''}</p>
+          <p class="saved-name">${escapeHtml(s.name)}${open ? ' <span class="pill alt">open</span>' : ''}${s.pending ? ` <span class="pill warn">${pendingText(s)}</span>` : ''}</p>
           <p class="saved-meta"><span class="pill">${escapeHtml(calcs[s.type]?.title || s.type)}</span> ${escapeHtml(s.summary || '')}${updated ? ` · ${fmtWhen(updated)}` : ''}</p>
+          ${s.error ? `<p class="saved-meta saved-error">${escapeHtml(s.error)}</p>` : ''}
         </div>
         <div class="saved-actions">
           <button class="btn small" data-open>Open</button>
@@ -2817,78 +2878,64 @@
   function renderLocal() {
     const tab = listOf('tab'), dev = listOf('device');
     $('#tabCard').hidden = !Cloud.enabled || (!tab.length && !isGuest());
-    $('#tabList').innerHTML = tab.length
+    setHtml($('#tabList'), tab.length
       ? tab.map((s) => savedItemHtml(s, 'tab')).join('')
-      : `<p class="empty">${GUEST.none}</p>`;
+      : `<p class="empty">${GUEST.none}</p>`);
     $('#deviceCard').hidden = Cloud.enabled && !dev.length;
     $('[data-local-intro]').textContent = Cloud.enabled
       ? (signedIn() ? 'Saved in this browser before accounts were available. Move them to your account to keep them safe.' : 'Saved in this browser before accounts were available. Sign in to move them to your account.')
       : 'Saved in this browser only. Use “Copy link” on any calculator to share or move a calculation to another device.';
-    $('#savedList').innerHTML = dev.length
+    setHtml($('#savedList'), dev.length
       ? dev.map((s) => savedItemHtml(s, 'device')).join('')
-      : '<p class="empty">No saved calculations yet. Use the <b>Save</b> button on any calculator.</p>';
+      : '<p class="empty">No saved calculations yet. Use the <b>Save</b> button on any calculator.</p>');
   }
   function renderCloud() {
     const card = $('#cloudCard');
     card.hidden = !Cloud.enabled;
     if (!Cloud.enabled) return;
-    const intro = $('[data-cloud-intro]', card), el = $('#cloudList');
+    const intro = $('[data-cloud-intro]', card), el = $('#cloudList'), note = $('#cloudNote');
     $('#cloudRefresh').hidden = !signedIn();
-    if (!Cloud.ready) { intro.textContent = ''; el.innerHTML = '<p class="empty">Loading…</p>'; return; }
     if (!signedIn()) {
-      intro.textContent = 'Keep your calculations safe in a free account, then open and change them on any device.';
-      el.innerHTML = '<p class="auth-row"><button type="button" class="btn" data-signin="signup">Create free account</button><button type="button" class="btn ghost" data-signin="signin">Sign in</button></p>';
+      const left = account.left();
+      note.hidden = !left;
+      setText(note, left ? `${changes(left)} waiting ${here} for your account. Sign in again to send ${left > 1 ? 'them' : 'it'}.` : '');
+      setText(intro, Cloud.ready ? 'Keep your calculations safe in a free account, then open and change them on any device.' : '');
+      setHtml(el, Cloud.ready ? '<p class="auth-row"><button type="button" class="btn" data-signin="signup">Create free account</button><button type="button" class="btn ghost" data-signin="signin">Sign in</button></p>' : '<p class="empty">Loading…</p>');
       return;
     }
-    intro.textContent = `Signed in as ${Cloud.user.email}.`;
-    if (cloudItems === null) { el.innerHTML = '<p class="empty">Loading your calculations…</p>'; loadCloud(); return; }
-    if (cloudError) { el.innerHTML = `<div class="notice error">${escapeHtml(cloudError)} <button type="button" class="link" data-retry>Try again</button></div>`; return; }
-    el.innerHTML = cloudItems.length
-      ? cloudItems.map((s) => savedItemHtml(s, 'cloud')).join('')
-      : '<p class="empty">Nothing in your account yet. Use the <b>Save</b> button on any calculator.</p>';
+    const { list, waiting, problem } = account;
+    setText(intro, `Signed in as ${Cloud.user.email}.`);
+    note.hidden = !problem;
+    setText(note, !problem ? '' : `${problem} ${waiting ? `${changes(waiting)} waiting ${here} and will sync by ${waiting > 1 ? 'themselves' : 'itself'}.` : list ? `These are the copies kept ${here}.` : 'Your calculations appear here once you’re online.'}`);
+    if (!list) setHtml(el, problem ? '' : '<p class="empty">Loading your calculations…</p>');
+    else setHtml(el, list.map((s) => savedItemHtml(s, 'cloud')).join('') || '<p class="empty">Nothing in your account yet. Use the <b>Save</b> button on any calculator.</p>');
   }
-  async function loadCloud() {
-    if (cloudLoading || !signedIn()) return;
-    cloudLoading = true;
-    try { cloudItems = await Cloud.list(); cloudError = ''; }
-    catch (e) { cloudItems = []; cloudError = e.message || 'Could not load your calculations.'; }
-    finally { cloudLoading = false; if (savedTabOpen()) renderSaved(); dashSoon(); }
-  }
-  $('#cloudRefresh').addEventListener('click', () => { cloudItems = null; renderCloud(); });
+  const changes = (n) => (n === 1 ? '1 change is' : `${n} changes are`);
+  $('#cloudRefresh').addEventListener('click', (e) => guarded([e.currentTarget], () => account.retry()));
 
-  $('#panel-saved').addEventListener('click', async (e) => {
+  $('#panel-saved').addEventListener('click', (e) => {
     const si = e.target.closest('[data-signin]');
     if (si) { openAuth(si.dataset.signin); return; }
-    if (e.target.closest('[data-retry]')) { cloudItems = null; cloudError = ''; renderCloud(); return; }
     const itemEl = e.target.closest('.saved-item');
     if (!itemEl) return;
     const { where, id } = itemEl.dataset;
-    const s = where === 'cloud' ? (cloudItems || []).find((x) => x.id === id) : listOf(where).find((x) => x.id === id);
+    const s = savedOne(where, id);
     if (!s || !calcs[s.type]) return;
-    const btns = $$('button', itemEl);
 
     if (e.target.closest('[data-open]')) {
       openSaved(s, where);
     } else if (e.target.closest('[data-rename]')) {
-      renameSaved(where, id, s.name, btns);
+      renameSaved(where, id, s.name);
     } else if (e.target.closest('[data-move]')) {
-      let row;
-      const ok = await guarded(btns, async () => { row = await Cloud.create({ name: s.name, type: s.type, inputs: s.inputs, summary: s.summary }); upsertCloud(row); });
-      if (!ok) return;
-      setList(where, listOf(where).filter((x) => x.id !== id));
-      for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, { ...doc, where: 'cloud', id: row.id, uid: Cloud.user?.id });
+      if (!moveToAccount(s, where)) return;
+      account.sync();
       toast(`Moved “${s.name}” to your account`);
       renderSaved();
     } else if (e.target.closest('[data-del]')) {
       if (!confirm(`Delete “${s.name}”${where === 'cloud' ? ' from your account' : ''}? This can’t be undone.`)) return;
-      if (where === 'cloud') {
-        const ok = await guarded(btns, () => Cloud.remove(id));
-        if (!ok) return;
-        cloudItems = (cloudItems || []).filter((x) => x.id !== id);
-      } else {
-        setList(where, listOf(where).filter((x) => x.id !== id));
-      }
-      for (const [type, doc] of Object.entries(editing)) if (doc.where === where && doc.id === id) setEditing(type, null);
+      if (where === 'cloud') { account.remove(id); account.sync(); }
+      else setList(where, listOf(where).filter((x) => x.id !== id));
+      eachOpen(where, id, () => null);
       toast('Deleted');
       renderSaved();
     }
@@ -2896,7 +2943,7 @@
 
   // Guests with temporary saves get the browser's "Leave site?" check before closing the tab.
   window.addEventListener('beforeunload', (e) => {
-    if (!Native && isGuest() && listOf('tab').length) { e.preventDefault(); e.returnValue = ''; }
+    if (!isApp && isGuest() && listOf('tab').length) { e.preventDefault(); e.returnValue = ''; }
   });
 
   /* ------------------------------ Account: sign in / sign up ------------------------------ */
@@ -2978,6 +3025,9 @@
     if (ok) authMsg(`We sent a new confirmation link to ${email}.`, 'ok');
   });
   $('[data-auth-signout]', dlg).addEventListener('click', async (e) => {
+    const n = account.waiting + account.refused.length;
+    if (n && !confirm(`${changes(n)} not in your account yet. Signing out now deletes ${n > 1 ? 'them' : 'it'}. Sign out anyway?`)) return;
+    account.forget();
     const ok = await guarded([e.currentTarget], () => Cloud.signOut());
     if (ok) { dlg.close(); toast('Signed out'); }
   });
@@ -3063,28 +3113,37 @@
   let lastUserId = null;
   let welcomed = false;
   Cloud.onChange((event, user) => {
-    const uid = user?.id ?? null;
-    if (uid !== lastUserId) {
-      cloudItems = null; cloudError = '';
+    const uid = user?.id ?? null, changed = uid !== lastUserId;
+    if (changed) {
+      if (lastUserId) {
+        const left = account.release(); // nothing to do if they signed out themselves
+        if (left) toast(`You’ve been signed out. ${changes(left)} waiting ${here}. Sign in again to send ${left > 1 ? 'them' : 'it'}.`, 6000);
+      }
+      account.use(uid);
       // Calculations opened from another account (or after signing out) can't be saved back.
       for (const [type, doc] of Object.entries(editing)) if (doc.where === 'cloud' && (!uid || (doc.uid && doc.uid !== uid))) setEditing(type, null);
       lastUserId = uid;
     }
     updateAccountBtn();
-    if (user) moveTabSavesToAccount();
+    if (user) { moveTabSavesToAccount(); askAccount(changed); }
     tourSync();
     if (event === 'PASSWORD_RECOVERY') openAuth('reset');
     else if (event === 'SIGNED_IN' && user && Cloud.fromLink.type === 'signup' && !welcomed) { welcomed = true; toast('Email confirmed. You’re signed in.', 3500); }
     if (savedTabOpen()) renderSaved();
-    if (openTab === 'dashboard') { if (user && cloudItems === null) loadCloud(); dashSoon(); }
+    dashSoon();
   });
+  window.addEventListener('online', () => askAccount(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) askAccount(); });
+  window.addEventListener('storage', (e) => { if (account.owns(e.key)) accountChanged(); }); // another tab
   updateAccountBtn();
   if (Cloud.fromLink.error) openAuth('signin', `That link didn’t work (${Cloud.fromLink.error}). Links expire after a while; request a new one below.`, 'error');
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   async function copyLink(type) {
     const data = getInputs(type);
-    const url = `${window.pageUrl}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`;
+    return copyUrl(`${window.pageUrl}#c=${type}&d=${encodeURIComponent(JSON.stringify(data))}`);
+  }
+  async function copyUrl(url) {
     try { if (!await Native?.copy(url)) await navigator.clipboard.writeText(url); toast('Link copied'); }
     catch { prompt('Copy this link:', url); }
   }
@@ -3112,6 +3171,26 @@
   for (const r of $$('input[name="guide-lang"]')) r.addEventListener('change', () => renderGuideLang(r.value));
   const navLang = (navigator.language || 'en').slice(0, 2);
   renderGuideLang(store.get('cic.guideLang', ['gu', 'hi'].includes(navLang) ? navLang : 'en'));
+
+  /* ------------------------------ Get the app ------------------------------ */
+  const appsPanel = $('#panel-apps');
+  if (Native) $('[data-tab="apps"]', menu).hidden = $('#appsLink').hidden = true; // it is here already
+  const mine = /Android/.test(ua) ? 'android'
+    : /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone' : null; // an iPad says it is a Mac
+  if (mine) {
+    $('.apps-phones', appsPanel).prepend($(`[data-phone="${mine}"]`, appsPanel));
+    $('[data-apps-send] p', appsPanel).firstChild.textContent = 'Send this page to someone:';
+  }
+  const appsUrl = `${window.pageUrl}#apps`;
+  $('[data-apps-url]', appsPanel).textContent = appsUrl.replace(/^https?:\/\//, '');
+  $('[data-apps-copy]', appsPanel).addEventListener('click', () => copyUrl(appsUrl));
+  /** Whether the address asks for this page (…/#apps). Used once, so a refresh keeps the page that is open. */
+  function appsAsked() {
+    if (Native || location.hash !== '#apps') return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    return true;
+  }
+  window.addEventListener('hashchange', () => { if (appsAsked()) { showTab('apps'); window.scrollTo({ top: 0, behavior: 'instant' }); } });
 
   /* ------------------------------ Tour ------------------------------ */
   // 'cic.tour': 'new' until the tour is finished or skipped, then 'done'. Signed in, 'done' is also
@@ -3185,6 +3264,7 @@
       startTab = c; tourHold = true; tabStore.set('cic.linked', true);
     }
   } catch { /* ignore malformed link */ }
+  if (appsAsked()) { startTab = 'apps'; tourHold = true; tabStore.set('cic.linked', true); }
   showTheme();
   showView(tabStore.get('cic.view', 'overview'));
   showTab(startTab);
