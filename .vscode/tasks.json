@@ -6,6 +6,7 @@
     { "label": "iPhone: open a preview", "type": "npm", "script": "iphone", "isBackground": true, "problemMatcher": [], "presentation": { "group": "apps" } },
     { "label": "Android: install on the phone or emulator", "type": "npm", "script": "android", "problemMatcher": [] },
     { "label": "Test: calculations", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Test: in a browser", "type": "npm", "script": "test:e2e", "group": "test", "problemMatcher": [] },
     { "label": "Test: iPhone pages", "type": "npm", "script": "test:iphone", "group": "test", "problemMatcher": [] },
     { "label": "Test: layout", "type": "npm", "script": "layout", "group": "test", "problemMatcher": [] }
   ]
