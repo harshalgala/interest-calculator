@@ -85,4 +85,4 @@ Estimates for guidance only, not financial advice or an exact quote. Banks may r
 
 ## License
 
-MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `web/public/vendor/`). Inspired by the feature set of the Android app *Loan Calculator* by RK Apps. This is an independent project, not affiliated with RK Apps.
+MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `web/public/vendor/`). This is an independent project, not affiliated with anyone.
