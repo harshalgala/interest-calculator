@@ -100,7 +100,8 @@
           ico: '💾', title: 'Saving your work',
           items: [
             '<b>Sign in</b> (top right) with your email and a password. New accounts confirm their email first. Tap the 👁 to see the password you typed.',
-            '<b>Save</b> asks for a name. Signed in, it goes to your account. As a guest it is <b>temporary</b>: on the website it disappears when you close the tab, and in the Android and iPhone apps it stays on that phone only. Create a free account to keep it.',
+            '<b>Save</b> asks for a name. Signed in, it goes to your account. As a guest it is <b>temporary</b>: on the website it disappears when you close the tab, and in the Android and iPhone apps, or opened from the Home Screen, it stays on that phone only. Create a free account to keep it.',
+            '<b>No connection?</b> Signed in, you can still open, save, rename and delete. Changes are kept on your device as <b>Waiting to sync</b>, and go to your account by themselves when you’re back online and the app is open. If a calculation was changed on two devices, both are kept: yours gets “(copy)” in its name.',
             'Open it from <b>Saved</b> in the ☰ menu, change anything, then <b>Save changes</b>, or <b>Save as new</b> to keep both.',
             '<b>Copy link</b> shares all the inputs. <b>Export CSV</b> and <b>Print / PDF</b> give you the schedule.',
           ],
@@ -217,7 +218,8 @@
           ico: '💾', title: 'તમારું કામ સાચવો',
           items: [
             'ઉપર જમણે <b>Sign in</b>: ઇમેઇલ અને પાસવર્ડથી. નવું ખાતું ખોલ્યા પછી ઇમેઇલની લિંકથી પુષ્ટિ કરો. લખેલો પાસવર્ડ જોવા 👁 પર ટૅપ કરો.',
-            '<b>Save</b> નામ પૂછે છે. Sign in હોય તો ખાતામાં સચવાય છે. ગેસ્ટ તરીકેનું સેવ <b>કામચલાઉ</b> છે: વેબસાઇટ પર ટેબ બંધ કરતાં જ ભૂંસાઈ જાય છે, અને Android અને iPhone ઍપમાં તે ફક્ત એ જ ફોન પર રહે છે. કાયમ રાખવા મફત ખાતું બનાવો.',
+            '<b>Save</b> નામ પૂછે છે. Sign in હોય તો ખાતામાં સચવાય છે. ગેસ્ટ તરીકેનું સેવ <b>કામચલાઉ</b> છે: વેબસાઇટ પર ટેબ બંધ કરતાં જ ભૂંસાઈ જાય છે, અને Android અને iPhone ઍપમાં, અથવા Home Screen પરથી ખોલો ત્યારે, તે ફક્ત એ જ ફોન પર રહે છે. કાયમ રાખવા મફત ખાતું બનાવો.',
+            '<b>ઇન્ટરનેટ નથી?</b> Sign in હોય તો પણ ગણતરી ખોલી, સાચવી, નામ બદલી અને કાઢી શકો છો. ફેરફાર તમારા ડિવાઇસ પર <b>Waiting to sync</b> તરીકે રહે છે, અને ઇન્ટરનેટ પાછું આવે અને ઍપ ખુલ્લી હોય ત્યારે આપમેળે ખાતામાં પહોંચે છે. એક જ ગણતરી બે ડિવાઇસ પર બદલાઈ હોય તો બંને રહે છે: તમારી ગણતરીના નામમાં “(copy)” ઉમેરાય છે.',
             '☰ મેનૂમાં <b>Saved</b> માંથી ખોલો, ફેરફાર કરો, પછી <b>Save changes</b>, અથવા બંને રાખવા <b>Save as new</b>.',
             '<b>Copy link</b> થી બધી વિગતો શેર થાય છે. <b>Export CSV</b> અને <b>Print / PDF</b> થી કોષ્ટક મળે છે.',
           ],
@@ -334,7 +336,8 @@
           ico: '💾', title: 'अपना काम सहेजें',
           items: [
             'ऊपर दाईं ओर <b>Sign in</b>: ईमेल और पासवर्ड से। नया खाता बनाने के बाद ईमेल के लिंक से पुष्टि करें। लिखा हुआ पासवर्ड देखने के लिए 👁 पर टैप करें।',
-            '<b>Save</b> नाम पूछता है। Sign in हों तो खाते में सहेजा जाता है। गेस्ट के तौर पर सेव <b>अस्थायी</b> है: वेबसाइट पर टैब बंद करते ही मिट जाता है, और Android और iPhone ऐप में सिर्फ़ उसी फ़ोन पर रहता है। हमेशा रखने के लिए मुफ़्त खाता बनाएँ।',
+            '<b>Save</b> नाम पूछता है। Sign in हों तो खाते में सहेजा जाता है। गेस्ट के तौर पर सेव <b>अस्थायी</b> है: वेबसाइट पर टैब बंद करते ही मिट जाता है, और Android और iPhone ऐप में, या Home Screen से खोलने पर, सिर्फ़ उसी फ़ोन पर रहता है। हमेशा रखने के लिए मुफ़्त खाता बनाएँ।',
+            '<b>इंटरनेट नहीं है?</b> Sign in हों तो भी गणना खोल, सहेज और हटा सकते हैं, और उसका नाम बदल सकते हैं। बदलाव आपके डिवाइस पर <b>Waiting to sync</b> के साथ रहते हैं, और इंटरनेट लौटने पर ऐप खुला हो तो अपने आप खाते में पहुँच जाते हैं। एक ही गणना दो डिवाइस पर बदली हो तो दोनों रहती हैं: आपकी गणना के नाम में “(copy)” जुड़ जाता है।',
             '☰ मेन्यू में <b>Saved</b> से खोलें, बदलाव करें, फिर <b>Save changes</b>, या दोनों रखने के लिए <b>Save as new</b>।',
             '<b>Copy link</b> से सारी जानकारी शेयर होती है। <b>Export CSV</b> और <b>Print / PDF</b> से तालिका मिलती है।',
           ],

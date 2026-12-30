@@ -164,10 +164,19 @@ Everything works without an account. What happens to what you save depends on wh
 | | Where it is saved | How long it is kept |
 |---|---|---|
 | **Guest on the website** | In that browser tab | Until the tab is closed. The page says so before you save. |
-| **Guest in the Android or iPhone app** | On that phone | Until the app is removed |
-| **Signed in,** on the website or in either app | In your account | Until you delete it, on every device |
+| **Guest in the Android or iPhone app,** or opened from the Home Screen | On that phone | Until the app is removed |
+| **Signed in,** on the website or in either app | In your account, with a copy on the device | Until you delete it, on every device |
 
 An account is free: an email and a password, confirmed by email. When you sign in, your guest saves move into it. You can open, change, rename and delete saved calculations at any time.
+
+### Without a connection
+
+You need a connection to create an account or sign in. After that, everything works without one (in the installed apps, from version 1.0.1):
+
+- **You stay signed in,** and can open, change, save, rename and delete what is in your account.
+- **Changes are kept on your device,** marked *Waiting to sync*. They go to your account by themselves once you're back online and the calculator is open, even if you closed it in between.
+- **Nothing is overwritten.** If the same calculation was changed on two devices, both versions are kept. The one that arrives last gets "(copy)" in its name.
+- **Signing out removes the copy from the device.** If something hasn't reached your account yet, you are asked first.
 
 | Saving as a guest | Your saved calculations |
 |---|---|

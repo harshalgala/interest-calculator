@@ -48,8 +48,9 @@ The apps have the same calculators as the website, packed inside, so they open a
 
 ## Your data
 
-- **Without an account,** your numbers stay on your device. Saves on the website go when you close the tab; in the apps they stay on that phone.
+- **Without an account,** your numbers stay on your device. Saves on the website go when you close the tab; in the apps, or opened from the Home Screen, they stay on that phone.
 - **With a free account,** your saves are kept and open on any device. Other users can't see them.
+- **Without a connection,** you can still open, change, save and delete what is in your account. It is kept on your device and syncs by itself when you're back online (in the installed apps, from version 1.0.1). Only signing in needs a connection.
 - **No ads or tracking.**
 
 More in [Saving your work](docs/FEATURES.md#saving-your-work).

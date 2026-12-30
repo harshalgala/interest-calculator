@@ -416,6 +416,8 @@ tr.chosen-io td.col-io, tr.chosen-emi td.col-emi { background: color-mix(in srgb
 .docbar .doc-state.dirty { color: var(--c3); font-weight: 600; }
 .docbar .doc-actions { display: flex; gap: .4rem; }
 .saved-meta .where { font-weight: 600; }
+.saved-meta.saved-error { color: var(--neg); }
+#cloudNote { margin: .8rem 0 0; }
 .saved-item.loading { opacity: .6; }
 
 /* ------------------------------ Simplicity helpers ------------------------------ */
