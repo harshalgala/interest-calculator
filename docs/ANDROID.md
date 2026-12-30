@@ -44,6 +44,9 @@ To look inside the running debug app, open `chrome://inspect` in Chrome on the c
    ```
 
 3. **For every release**, raise `versionCode` by 1 and set `versionName` in `android/app/build.gradle.kts`. The website updates by itself, but the app only changes when a new version is published.
-4. **Build it:** `./gradlew bundleRelease` makes `app/build/outputs/bundle/release/app-release.aab` for the Play Store. `./gradlew assembleRelease` makes an APK to hand out directly.
+4. **Build it:** `./gradlew bundleRelease` makes `app/build/outputs/bundle/release/app-release.aab` for the Play Store. `./gradlew assembleRelease` makes `app/build/outputs/apk/release/app-release.apk` to hand out directly.
+5. **Put the APK on GitHub:** make a [new release](https://github.com/harshalgala/interest-calculator/releases/new) with the tag `v` and the version (`v1.0.0`), and add the file as **loan-calculator.apk**. Keep that name: the links in the README and [INSTALL.md](INSTALL.md) point to it. The iPhone file goes in the same release (see [IOS.md](IOS.md#release-it-on-github)).
+
+If the key or its password is lost, people can't update: they have to remove the app, with what they saved in it, and install a new one.
 
 The application ID, `io.github.harshalgala.interestcalculator`, can't be changed after the first release.

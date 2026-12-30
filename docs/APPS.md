@@ -2,6 +2,7 @@
 
 Both apps are the website, packed inside an app. Every calculator, fix and translation is written once, in `web/public`, and the website and both apps use it.
 
+- [Install them on your phone](INSTALL.md)
 - [Android: build, test and publish](ANDROID.md)
 - [iPhone and iPad: build, test and publish](IOS.md)
 - [What the calculators do, with screenshots](FEATURES.md)

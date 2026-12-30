@@ -62,17 +62,18 @@ final class AppTests: XCTestCase {
         XCTAssertLessThanOrEqual(app.webViews.firstMatch.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "nor the bar at the bottom")
     }
 
+    /// Apple's screen comes from another app. On a busy Mac on GitHub it took up to 23 seconds to open.
     @MainActor
     func testSavingAFile() {
         open("My loans")
         tap(page("Export CSV"))
         let save = app.navigationBars.buttons["Save"].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 20), "the Save to Files screen opens")
+        XCTAssertTrue(save.waitForExistence(timeout: 90), "the Save to Files screen opens")
         picture("6 save")
         save.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 20))
+        XCTAssertTrue(save.waitForNonExistence(timeout: 90), "it closes after saving")
         tap(page("Export CSV"))
-        XCTAssertTrue(save.waitForExistence(timeout: 20), "it can be used again")
+        XCTAssertTrue(save.waitForExistence(timeout: 90), "it can be used again")
     }
 
     @MainActor

@@ -34,16 +34,17 @@ Everything is in one menu, behind the **☰** button at the top left: beside the
 
 The apps have the same calculators as the website, packed inside, so they open and work without a connection. They also use the phone's own screens to save, share and print. Sign in with the same account to see the same saved calculations everywhere.
 
-| The Dashboard | The ☰ menu |
-|---|---|
-| <img src="docs/screenshots/app-android.png" width="260" alt="The Dashboard in the Android app"> | <img src="docs/screenshots/app-android-menu.png" width="260" alt="The menu open in the Android app, with every calculator, the currency and the theme"> |
+| Android: the Dashboard | Android: the ☰ menu | iPhone: the ☰ menu |
+|---|---|---|
+| <img src="docs/screenshots/app-android.png" width="250" alt="The Dashboard in the Android app"> | <img src="docs/screenshots/app-android-menu.png" width="250" alt="The menu open in the Android app, with every calculator, the currency and the theme"> | <img src="docs/screenshots/app-iphone-menu.png" width="250" alt="The same menu open in the iPhone app"> |
 
 | Android | iPhone and iPad |
 |---|---|
 | Needs Android 8 or newer | Needs iOS or iPadOS 17 or newer |
-| Not in the Play Store yet. [Build it and put it on your phone](docs/ANDROID.md#build-and-run-it). | Not in the App Store yet. [Run it from a Mac, or preview it on any computer](docs/IOS.md). |
+| **[Download the APK](https://github.com/harshalgala/interest-calculator/releases/latest/download/loan-calculator.apk)** and open it on your phone. [How to install it](docs/INSTALL.md#android) | [Add it to your Home Screen](docs/INSTALL.md#iphone-and-ipad) from Safari. Technical users can [sign and install the app](docs/INSTALL.md#the-app-itself-for-technical-users). |
+| Not in the Play Store yet | Not in the App Store yet |
 
-**To use it on your phone today,** open [the calculator](https://harshalgala.github.io/interest-calculator/) in the phone's browser and choose **Add to Home screen** (on an iPhone it is under **Share**). It opens like an app and works offline.
+**Without installing a file,** open [the calculator](https://harshalgala.github.io/interest-calculator/) in the phone's browser and choose **Add to Home screen** (on an iPhone it is under **Share**). It opens like an app and works offline.
 
 ## Your data
 

@@ -2,6 +2,7 @@ name: iPhone app
 
 # Builds the iPhone app on a Mac, uses it in a simulated iPhone and iPad, and keeps pictures of every step.
 # To see them, open the run and download "iphone-pictures" at the bottom.
+# "loan-calculator-unsigned" there is the app for a release: see "Release it on GitHub" in docs/IOS.md.
 on:
   pull_request:
     paths: ['ios/**', 'web/public/**', 'web/tests/iphone/**', 'web/serve.js', 'package*.json', '.github/workflows/ios.yml']
@@ -32,23 +33,27 @@ jobs:
   app:
     name: ios
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70    # about 30, or more when tests get a second try (test.sh)
     defaults:
       run:
         working-directory: ios
     env:
       XCODE: xcodebuild -quiet -project LoanCalculator.xcodeproj -scheme LoanCalculator -derivedDataPath build
       DARK: LoanCalculatorUITests/AppTests/testFollowsThePhoneToDarkAndBack
+      SAVE: LoanCalculatorUITests/AppTests/testSavingAFile
     steps:
       - uses: actions/checkout@v7
       - name: Build
         run: $XCODE build-for-testing -destination 'generic/platform=iOS Simulator' SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
       - name: Use it on an iPhone
-        run: $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult -skip-testing:$DARK
+        run: bash test.sh "iPhone 17" iphone -skip-testing:$DARK -skip-testing:$SAVE
+      - name: Save a file on an iPhone
+        if: ${{ !cancelled() }}
+        run: bash test.sh "iPhone 17" iphone-save -only-testing:$SAVE
       - name: Use it on an iPad
         if: ${{ !cancelled() }}
         run: >-
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad.xcresult
+          bash test.sh "iPad (A16)" ipad
           -only-testing:LoanCalculatorUITests/AppTests/testFirstStart
           -only-testing:LoanCalculatorUITests/AppTests/testSummaryPdfAndSharing
           -only-testing:LoanCalculatorUITests/AppTests/testPrinting
@@ -65,23 +70,35 @@ jobs:
           done &
           trap "kill $!" EXIT
           failed=0
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone-dark.xcresult -only-testing:$DARK || failed=1
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad-dark.xcresult -only-testing:$DARK || failed=1
+          bash test.sh "iPhone 17" iphone-dark -only-testing:$DARK || failed=1
+          bash test.sh "iPad (A16)" ipad-dark -only-testing:$DARK || failed=1
           exit $failed
       - name: Build the version for the App Store, unsigned
         if: ${{ !cancelled() }}
         run: $XCODE build -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+      - name: Pack it as an .ipa file
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/LoanCalculator.app build/ipa/Payload/
+          cd build/ipa && zip -qry loan-calculator-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loan-calculator-unsigned
+          path: ios/build/ipa/loan-calculator-unsigned.ipa
+          retention-days: 14
+          overwrite: true      # when a run is repeated
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
-          for device in iphone ipad iphone-dark ipad-dark; do
-            [ -d build/$device.xcresult ] || continue
-            xcrun xcresulttool export attachments --path build/$device.xcresult --output-path build/pictures/$device
+          for result in build/*.xcresult; do
+            [ -d $result ] || continue
+            device=$(basename $result .xcresult)
+            xcrun xcresulttool export attachments --path $result --output-path build/pictures/$device
             # Name them by step instead of by id.
             ruby -rjson -rfileutils -e '
               Dir.chdir(ARGV[0]) do
                 JSON.parse(File.read("manifest.json")).flat_map { |t| t["attachments"] }.each do |a|
-                  name = a["suggestedHumanReadableName"].sub(/_\d+_[0-9A-F-]{36}/, "")
+                  name = a["suggestedHumanReadableName"].sub(/_\d+_[0-9A-F-]{36}/, "").gsub(/["`<>|:*?\/\\]/, "") # GitHub refuses these
                   FileUtils.mv(a["exportedFileName"], name) if File.exist?(a["exportedFileName"])
                 end
                 File.delete("manifest.json")
@@ -93,3 +110,4 @@ jobs:
           name: iphone-pictures
           path: ios/build/pictures
           retention-days: 14
+          overwrite: true
