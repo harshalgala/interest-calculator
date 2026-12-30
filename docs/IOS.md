@@ -22,7 +22,7 @@ To look inside the running debug app, use **Develop** in Safari on the Mac.
 
 ## Release it on GitHub
 
-Every run of the [iPhone app workflow](../.github/workflows/ios.yml) also packs the app, as **loan-calculator-unsigned** at the bottom of the run. Unpack the download and add **loan-calculator-unsigned.ipa** to the release, next to the Android app. Keep that name: [INSTALL.md](INSTALL.md) links to it.
+When all its tests pass, the [iPhone app workflow](../.github/workflows/ios.yml) also packs the app, as **loan-calculator-unsigned** at the bottom of the run. Unpack the download and add **loan-calculator-unsigned.ipa** to the release, next to the Android app. Keep that name: [INSTALL.md](INSTALL.md) links to it.
 
 It isn't signed, so an iPhone won't open it until someone signs it with their own Apple ID. [INSTALL.md](INSTALL.md#iphone-and-ipad) explains how, and why Add to Home Screen is easier.
 

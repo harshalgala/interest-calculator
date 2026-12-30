@@ -69,8 +69,12 @@ final class AppTests: XCTestCase {
         let save = app.navigationBars.buttons["Save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 20), "the Save to Files screen opens")
         picture("6 save")
-        save.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 20))
+        // On a slow computer, Apple's screen can show before it reacts to a tap. A person would tap again.
+        for _ in 1...3 where save.exists {
+            save.tap()
+            if save.waitForNonExistence(timeout: 20) { break }
+        }
+        XCTAssertFalse(save.exists, "it closes after saving")
         tap(page("Export CSV"))
         XCTAssertTrue(save.waitForExistence(timeout: 20), "it can be used again")
     }

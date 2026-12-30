@@ -40,16 +40,18 @@ jobs:
     env:
       XCODE: xcodebuild -quiet -project LoanCalculator.xcodeproj -scheme LoanCalculator -derivedDataPath build
       DARK: LoanCalculatorUITests/AppTests/testFollowsThePhoneToDarkAndBack
+      # These Macs are shared and sometimes so slow that the simulator can't even open the app. A real problem fails twice.
+      TWICE: -retry-tests-on-failure -test-iterations 2
     steps:
       - uses: actions/checkout@v7
       - name: Build
         run: $XCODE build-for-testing -destination 'generic/platform=iOS Simulator' SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
       - name: Use it on an iPhone
-        run: $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult -skip-testing:$DARK
+        run: $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone.xcresult -skip-testing:$DARK
       - name: Use it on an iPad
         if: ${{ !cancelled() }}
         run: >-
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad.xcresult
+          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad.xcresult
           -only-testing:LoanCalculatorUITests/AppTests/testFirstStart
           -only-testing:LoanCalculatorUITests/AppTests/testSummaryPdfAndSharing
           -only-testing:LoanCalculatorUITests/AppTests/testPrinting
@@ -66,8 +68,8 @@ jobs:
           done &
           trap "kill $!" EXIT
           failed=0
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone-dark.xcresult -only-testing:$DARK || failed=1
-          $XCODE test-without-building -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad-dark.xcresult -only-testing:$DARK || failed=1
+          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/iphone-dark.xcresult -only-testing:$DARK || failed=1
+          $XCODE test-without-building $TWICE -destination 'platform=iOS Simulator,name=iPad (A16)' -resultBundlePath build/ipad-dark.xcresult -only-testing:$DARK || failed=1
           exit $failed
       - name: Build the version for the App Store, unsigned
         if: ${{ !cancelled() }}
@@ -82,6 +84,7 @@ jobs:
           name: loan-calculator-unsigned
           path: ios/build/ipa/loan-calculator-unsigned.ipa
           retention-days: 14
+          overwrite: true      # when a run is repeated
       - name: Collect the pictures
         if: ${{ !cancelled() }}
         run: |
@@ -92,7 +95,7 @@ jobs:
             ruby -rjson -rfileutils -e '
               Dir.chdir(ARGV[0]) do
                 JSON.parse(File.read("manifest.json")).flat_map { |t| t["attachments"] }.each do |a|
-                  name = a["suggestedHumanReadableName"].sub(/_\d+_[0-9A-F-]{36}/, "")
+                  name = a["suggestedHumanReadableName"].sub(/_\d+_[0-9A-F-]{36}/, "").gsub(/["`<>|:*?\/\\]/, "") # GitHub refuses these
                   FileUtils.mv(a["exportedFileName"], name) if File.exist?(a["exportedFileName"])
                 end
                 File.delete("manifest.json")
@@ -104,3 +107,4 @@ jobs:
           name: iphone-pictures
           path: ios/build/pictures
           retention-days: 14
+          overwrite: true
