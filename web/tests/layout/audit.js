@@ -14,6 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { serve } = require('../../serve.js');
+const { letter } = require('../e2e/letters.js');
 
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith('--'));
@@ -234,6 +235,24 @@ PARTS['views-report'] = async (part) => {
     await page.waitForSelector('#reportDialog[open]');
     await page.evaluate(() => { document.querySelector('[data-report-share]').hidden = false; }); // phones have it
     await sweep(part, page, `summary (${name})`);
+  }
+};
+PARTS['views-letter'] = async (part) => {
+  for (const [name, opts] of [['examples', {}], ['large-text', LOOKS['large-text']]]) {
+    const page = await openApp(part, opts);
+    await showTab(page, 'portfolio');
+    await click(page, '#pf-letter');
+    await page.evaluate(() => { const n = document.querySelector('[data-letter-note]'); n.hidden = false; n.textContent = 'The reader couldn’t be downloaded. Connect to the internet and try again. After the first time it also works offline.'; });
+    for (const step of ['pick', 'busy', 'password']) {
+      await page.evaluate((s) => {
+        document.querySelectorAll('[data-letter-step]').forEach((e) => { e.hidden = e.dataset.letterStep !== s; });
+        document.querySelector('[data-letter-busy]').textContent = 'Getting the reader ready. The first time, it downloads up to 10 MB…';
+      }, step);
+      await sweep(part, page, `loan letter: ${step} (${name})`, NARROW);
+    }
+    await page.setInputFiles('#letterFile', { name: 'letter.pdf', mimeType: 'application/pdf', buffer: letter([['Loan Amount', 'Rs. 50,00,00,000'], ['Rate of Interest', '10.25% p.a. (floating)'], ['Monthly EMI', 'Rs. 90,00,000']]) });
+    await page.waitForSelector('#letterForm:not([hidden])');
+    await sweep(part, page, `loan letter: check (${name})`);
   }
 };
 PARTS['invalid-inputs'] = async (part) => {

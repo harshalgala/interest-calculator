@@ -7,6 +7,7 @@ The website, the Android app and the iPhone app have the same calculators, so ev
 **Loans**
 - [Dashboard](#dashboard)
 - [My loans](#my-loans)
+- [Reading a loan letter](#reading-a-loan-letter)
 - [Tax, rate changes and switching lender](#tax-rate-changes-and-switching-lender)
 - [Payment reminders](#payment-reminders)
 - [Strategy: paying off faster](#strategy-paying-off-faster)
@@ -62,6 +63,22 @@ Here is an example. A ₹10,00,000 home loan at 10% starts on 21 Nov, and its ra
 The day-by-day view shows where every amount comes from:
 
 ![Daily interest with the rate change](screenshots/daily-view.png)
+
+## Reading a loan letter
+
+Instead of typing a loan in, let the app read it from your bank's letter. Press **Fill in from a loan letter** in My loans, and choose the file. It finds the amount, the rate, the months and the start date.
+
+You see what it found before anything is added, each with the words it came from. It also works out the EMI from those numbers. If that matches the EMI in your letter, the amount, rate and term were almost certainly read correctly. If not, it tells you to check them.
+
+- **Which letters:** a sanction letter, a key facts statement or a loan statement, in English, हिन्दी or ગુજરાતી.
+- **Which files:** the PDF from your bank works best, including one locked with a password. A scan also works, and so does a sharp photo taken from straight above in good light. A blurred or folded page may not.
+- **Your privacy:** the letter is read on your device. It isn't uploaded or kept, and neither is its password.
+- **How long it takes:** a PDF is quick. A scan or photo takes several seconds, and longer on an older phone.
+- **Without a connection:** the Android and iPhone apps have the reader inside, from version 1.1.0. The website downloads it the first time you use it, about 2 MB for a PDF or 10 MB for a scan or photo, and then keeps it.
+
+It reads one loan from each file. It doesn't read prepayments or rate changes, so add those yourself.
+
+<img src="screenshots/loan-letter.png" width="360" alt="Reading a loan letter: the amount, rate, term and start date that were found, with the words they came from">
 
 ## Tax, rate changes and switching lender
 

@@ -2711,7 +2711,7 @@
     const items = (saved || []).filter((s) => calcs[s.type]).slice(0, 3);
     $('#dashReport').hidden = !pf;
     setHtml(dashBox, `
-      ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span>${go('portfolio', 'Add my loans', 'btn small')}</div>` : ''}
+      ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span><span class="dash-start-go">${go('portfolio', 'Add my loans', 'btn small')}<button type="button" class="btn ghost small" data-letter-open>Read my loan letter</button></span></div>` : ''}
       ${loans}
       <h3 class="dash-title">Plan ahead</h3><div class="dash-grid">${plans.join('')}</div>
       <h3 class="dash-title">Quick calculators</h3><div class="dash-grid two">${tools.join('')}</div>
@@ -2854,6 +2854,123 @@
     if (await saveFile(file, file.name)) toast(Native ? 'PDF saved' : 'PDF downloaded');
   });
   $('[data-report-share]', reportDlg).addEventListener('click', async () => { reportNow(); const file = await reportGet(); if (file) shareFile(file); });
+
+  /* ------------------------------ Read a loan letter ------------------------------ */
+  // letter-read.js reads the file on this device and letter.js finds the loan in it. Nothing is added until the person has seen it.
+  const letterDlg = $('#letterDialog'), letterFile = $('#letterFile');
+  const letterIn = (k) => $(`[data-letter-in="${k}"]`, letterDlg);
+  let letterStop = null; // stops the reading that is going on
+  let letterGot = {}, letterAnswer = null;
+  let letterWas = null; // the currency before, when the letter is in rupees and the app isn't
+  const setCurrency = (c) => { curSel.value = c; curSel.dispatchEvent(new Event('change')); };
+  // Letters in India may be in Hindi or Gujarati too. Elsewhere, don't download what isn't needed.
+  const letterLangs = () => (Native || currency === 'INR' || /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? ['eng', 'hin', 'guj'] : ['eng']);
+  function letterStep(name) { for (const s of $$('[data-letter-step]', letterDlg)) s.hidden = s.dataset.letterStep !== name; }
+  function letterNote(text = '', kind = '') {
+    const n = $('[data-letter-note]', letterDlg);
+    n.hidden = !text; n.className = `notice ${kind}`; setText(n, text);
+  }
+  function letterOpen() {
+    letterStep('pick'); letterNote();
+    letterDlg.showModal();
+  }
+  const LETTER_PROBLEMS = {
+    type: 'That isn’t a PDF or a picture. Choose the letter as a PDF, JPG or PNG.',
+    picture: 'That picture can’t be opened here. Save it as JPG or PNG and try again.',
+    pdf: 'That PDF can’t be opened. It may be damaged. Try downloading it again.',
+    loading: Native ? 'The reader didn’t start. Close other apps and try again.' : 'The reader couldn’t be downloaded. Connect to the internet and try again. After the first time it also works offline.',
+  };
+  const letterMoney = () => { if (letterWas) setCurrency(letterWas); letterWas = null; }; // back to the currency before
+  async function letterRead(blob) {
+    letterStop?.abort(); letterMoney();
+    const stop = letterStop = new AbortController(), bar = $('[data-letter-bar]', letterDlg), busy = $('[data-letter-busy]', letterDlg);
+    letterNote(); letterStep('busy');
+    const onProgress = ({ step, page, pages, part }) => {
+      setText(busy, step === 'opening' ? 'Opening the file…'
+        : step === 'loading' ? (Native ? 'Getting the reader ready…' : 'Getting the reader ready. The first time, it downloads up to 10 MB…')
+          : pages > 1 ? `Reading page ${page} of ${pages}…` : 'Reading…');
+      if (step === 'reading') bar.value = (page - 1 + part) / pages; else bar.removeAttribute('value');
+    };
+    const askPassword = (wrong) => new Promise((resolve) => {
+      letterAnswer = (text) => { letterAnswer = null; letterNote(); letterStep('busy'); resolve(text); };
+      letterStep('password');
+      letterNote(wrong ? 'That password didn’t open it. Try again.' : 'This PDF is locked with a password.', wrong ? 'error' : '');
+      $('#letter-pw').value = ''; $('#letter-pw').focus();
+    });
+    try {
+      const got = await window.LetterRead.read(blob, {
+        langs: letterLangs(), us: currency === 'USD', signal: stop.signal, onProgress, askPassword,
+      });
+      if (letterStop !== stop) return;
+      if (got.amount || got.rate || got.months) letterShow(got);
+      else { letterStep('pick'); letterNote('Couldn’t find a loan’s details in that file. Try the sanction letter or key facts statement, as a PDF if you have it.', 'error'); }
+    } catch (e) {
+      if (letterStop !== stop || e.kind === 'stopped') return;
+      console.warn('Loan letter:', e.kind, e.cause || e);
+      letterStep('pick'); letterNote(LETTER_PROBLEMS[e.kind] || LETTER_PROBLEMS.pdf, 'error');
+    } finally { if (letterStop === stop) letterStop = null; }
+  }
+  const letterCancel = () => { letterStop?.abort(); letterStop = null; letterAnswer = null; };
+  const isoFmt = (iso) => fmtDate(C.dayNum(iso));
+  function letterShow(got) {
+    letterGot = got;
+    if (got.rupees && currency !== 'INR' && isExample('portfolio')) { letterWas = currency; setCurrency('INR'); }
+    for (const k of ['amount', 'rate', 'months', 'start', 'name']) letterIn(k).value = got[k]?.value ?? '';
+    for (const k of ['amount', 'rate', 'months', 'start']) {
+      const f = got[k], el = $(`[data-letter-seen="${k}"]`, letterDlg);
+      el.classList.toggle('missing', !f);
+      el.textContent = !f ? (k === 'start' ? 'Not found. Enter the day the money was paid out.' : 'Not found in the letter. Please type it in.')
+        : f.worked ? 'Worked out from the EMI in the letter.'
+          : f.how === 'first' ? `A month before your first EMI, ${isoFmt(f.first)}.`
+            : f.how === 'written' ? 'The date on the letter. Change it to the day the money was paid out.' : `In the letter: “${f.seen}”`;
+    }
+    echoFor(letterIn('amount'));
+    letterCheck();
+    letterStep('check');
+    letterDlg.scrollTop = 0;
+  }
+  const letterBad = () => ['amount', 'rate', 'months', 'start'].find((k) => { const v = letterIn(k).value; return !v || (k === 'start' ? !Number.isFinite(C.dayNum(v)) : !(num(v) >= (k === 'rate' ? 0 : 1))); });
+  /** Does the EMI these make match the one in the letter? The best sign that everything was read right. */
+  function letterCheck() {
+    if (letterBad()) { letterNote('Some details are missing. Fill them in from your letter.'); return; }
+    const emi = window.Letter.emiFor(num(letterIn('amount').value), num(letterIn('rate').value), Math.round(num(letterIn('months').value))), said = letterGot.emi?.value;
+    if (!said) letterNote(`These make an EMI of about ${money(emi)}. Compare it with your letter.`);
+    else if (window.Letter.same(emi, said) && ['amount', 'rate', 'months'].some((k) => letterGot[k]?.worked)) letterNote(`These fit the EMI in your letter, ${money(said)}, but one of them was worked out from it. Please check it.`);
+    else if (window.Letter.same(emi, said)) letterNote(`✓ These make the EMI in your letter, ${money(said)}. Check the start date too.`, 'ok');
+    else letterNote(`These make an EMI of about ${money(emi)}, but the letter says ${money(said)}. Check the amount, rate and term.`, 'error');
+  }
+  $('#letterForm').addEventListener('input', letterCheck);
+  $('#letterForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = letterBad();
+    if (bad) { letterCheck(); letterIn(bad).focus(); return; }
+    const loan = { mode: 'emi', prepayMode: 'tenure', months: String(Math.round(num(letterIn('months').value))) };
+    for (const k of ['name', 'amount', 'rate', 'start']) loan[k] = letterIn(k).value.trim();
+    // It takes the place of the example loans, and of a loan that is still empty.
+    const now = getInputs('portfolio'), loans = isExample('portfolio') ? [] : now.loans.filter((l) => l.amount || l.rate || l.months || l.name);
+    pfSet({ ...now, loans: [...loans, loan] });
+    const changed = letterWas;
+    letterWas = null; // keep the new one
+    letterDlg.close();
+    showTab('portfolio');
+    run('portfolio');
+    toast(changed ? 'Added to My loans. The currency is now ₹, as in your letter.' : 'Added to My loans', changed ? 4000 : 1800);
+    $$('[data-loan]', pfLoans).at(-1).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-letter-open]')) letterOpen(); });
+  $('[data-letter-pick]', letterDlg).addEventListener('click', () => letterFile.click());
+  letterFile.addEventListener('change', () => {
+    const [f] = letterFile.files;
+    if (f) letterRead(f);
+    letterFile.value = ''; // so the same file can be chosen again
+  });
+  $('[data-letter-again]', letterDlg).addEventListener('click', () => { letterStep('pick'); letterNote(); });
+  $('[data-letter-stop]', letterDlg).addEventListener('click', () => { letterCancel(); letterStep('pick'); });
+  $('#letterPassword').addEventListener('submit', (e) => { e.preventDefault(); const text = $('#letter-pw').value; if (text) letterAnswer?.(text); });
+  $('[data-letter-close]', letterDlg).addEventListener('click', () => letterDlg.close());
+  letterDlg.addEventListener('close', () => {
+    letterCancel(); letterMoney(); $('#letter-pw').value = '';
+  });
 
   const savedOne = (where, id) => (where === 'cloud' ? account.find(id) : listOf(where).find((x) => x.id === id));
   function renderSaved() { renderCloud(); renderLocal(); }

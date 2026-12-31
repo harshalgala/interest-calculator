@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>To add the payment reminders you choose. The app can’t see what is in your calendar.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To take a photo of a loan letter you want to fill in from. It is read on this device and not kept.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

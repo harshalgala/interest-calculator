@@ -2,15 +2,20 @@ package io.github.harshalgala.interestcalculator.page
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.net.Uri
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.EditText
 import android.widget.FrameLayout
 
-/** confirm() and prompt() from the page, without the "the page at … says" title. */
-class PageDialogs(private val activity: Activity) : WebChromeClient() {
+/** confirm() and prompt() from the page, without the "the page at … says" title, and its file fields. */
+class PageDialogs(private val activity: Activity, private val files: FilePicker) : WebChromeClient() {
+    override fun onShowFileChooser(view: WebView, answer: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =
+        files.open(params.acceptTypes.flatMap { it.split(',') }.map { it.trim() }.filter { '/' in it }, answer)
+
     private fun ask(message: String, result: JsResult, field: EditText? = null) {
         AlertDialog.Builder(activity)
             .setMessage(message)

@@ -38,7 +38,7 @@ fun webViewIsNewEnough(context: Context): Boolean {
  */
 // JavaScript: only the app's own files are ever loaded. RequiresFeature: see webViewIsNewEnough().
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
-fun createPage(activity: Activity, bridge: PageBridge, onStopped: (WebView) -> Unit): WebView {
+fun createPage(activity: Activity, bridge: PageBridge, picker: FilePicker, onStopped: (WebView) -> Unit): WebView {
     val assets = WebViewAssetLoader.AssetsPathHandler(activity)
     val files = WebViewAssetLoader.Builder()
         .setDomain(SITE.host!!)
@@ -70,7 +70,7 @@ fun createPage(activity: Activity, bridge: PageBridge, onStopped: (WebView) -> U
                 return true
             }
         }
-        webChromeClient = PageDialogs(activity)
+        webChromeClient = PageDialogs(activity, picker)
     }
     WebViewCompat.addWebMessageListener(web, "AndroidApp", setOf("https://${SITE.host}"), bridge.attach(web))
     web.loadUrl(SITE.toString())

@@ -19,6 +19,8 @@ final class PageFiles: NSObject, WKURLSchemeHandler {
         "svg": "image/svg+xml",
         "png": "image/png",
         "md": "text/plain; charset=utf-8",
+        "wasm": "application/wasm", // these two read loan letters
+        "traineddata": "application/octet-stream",
     ]
 
     /// The file an address stands for, or nil if there is none.
