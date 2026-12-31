@@ -82,6 +82,11 @@ async function openApp(part, { data = {}, signedIn = false, offline = false, usd
     headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' },
     body: JSON.stringify(r.request().url().includes('/auth/') ? USER : SAVED),
   })));
+  await page.addInitScript(() => { // Ask AI is on, whatever js/config.js says
+    let config;
+    Object.defineProperty(window, 'APP_CONFIG', { get: () => config, set: (c) => { config = { ...c, askUrl: 'https://loan-questions.test.workers.dev/' }; } });
+  });
+  await page.route('https://*.workers.dev/**', (r) => r.abort());
   const stored = { 'cic.tour': 'done', ...data, ...(signedIn ? { 'cic.auth': session() } : {}) };
   await page.addInitScript((s) => { for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }, stored);
   await page.goto(url);
@@ -121,7 +126,7 @@ async function sweep(part, page, where, widths = WIDTHS) {
 
 /* ------------------------------ What is checked ------------------------------ */
 const PARTS = {};
-const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['strategy', 'sip', 'goal', 'retire', 'simple', 'saved', 'apps'] };
+const TABS = { a: ['dashboard', 'portfolio', 'loan', 'compound', 'guide'], b: ['ask', 'strategy', 'sip', 'goal', 'retire', 'simple', 'saved', 'apps'] };
 const LOOKS = {
   examples: {},
   big: { data: BIG_INPUTS },
@@ -235,6 +240,18 @@ PARTS['views-report'] = async (part) => {
     await page.waitForSelector('#reportDialog[open]');
     await page.evaluate(() => { document.querySelector('[data-report-share]').hidden = false; }); // phones have it
     await sweep(part, page, `summary (${name})`);
+  }
+};
+PARTS['views-ask'] = async (part) => {
+  for (const [name, opts] of [['examples', {}], ['big', { data: BIG_INPUTS }], ['Hindi', { data: { ...BIG_INPUTS, 'cic.guideLang': 'hi' } }], ['Gujarati, large text', { data: { 'cic.guideLang': 'gu' }, style: LOOKS['large-text'].style }]]) {
+    const page = await openApp(part, opts);
+    await showTab(page, 'ask');
+    for (let i = 0; i < 5; i++) await click(page, `[data-ask-try-one="${i}"]`);
+    await page.fill('#ask-q', name === 'examples' ? 'What if I pay a little more every month on both of my loans until the end of next year? '.repeat(4).slice(0, 300) : 'What if I pay 5,000 extra a month on my home loan until the end of next year?');
+    await click(page, '#askForm [type="submit"]');
+    await page.waitForTimeout(200);
+    await sweep(part, page, `ask: answers (${name})`);
+    await page.close();
   }
 };
 PARTS['views-letter'] = async (part) => {

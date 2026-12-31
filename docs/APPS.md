@@ -9,7 +9,7 @@ Both apps are the website, packed inside an app. Every calculator, fix and trans
 
 ## How they work
 
-- **The pages are inside the app.** Each app takes `web/public` as it is, so there is no second copy to keep in step. The calculators open and work without a connection. Saved calculations do too: they are kept on the phone and [sync later](ARCHITECTURE.md#saving-without-a-connection). Only signing in needs one.
+- **The pages are inside the app.** Each app takes `web/public` as it is, so there is no second copy to keep in step. The calculators open and work without a connection. Saved calculations do too: they are kept on the phone and [sync later](ARCHITECTURE.md#saving-without-a-connection). Only signing in, and typing a question to Ask AI, need one.
 - **One account everywhere.** Sign in with the same email on the website, on Android and on an iPhone, and you see the same saved calculations.
 - **Links open the website.** Copied links, the Summary PDF and account emails use the website's address (`pageUrl` in `native.js`), so they work for anyone.
 - **What a page can't do in an app goes through a bridge.** `web/public/js/native.js` sends a message, and the app does the work and answers whether it was done:
@@ -24,6 +24,7 @@ Both apps are the website, packed inside an app. Every calculator, fix and trans
 | `theme` | – | Colours the bars at the top and bottom | Colours the bars at the top and bottom |
 
 - **Choosing a loan letter** opens the phone's own screen: files on Android, and files, photos or the camera on an iPhone. The app gets only the file that is chosen, and [reads it on the phone](ARCHITECTURE.md#reading-a-loan-letter).
+- **Ask AI** is the same page as on the website, from version 1.2.0. Its [service](ARCHITECTURE.md#asking-a-question) answers only the website and the two apps: the Android app's pages use the website's address, and the iPhone app's use `loancalculator://app`.
 - **Guest saves stay on the phone.** On the website they go when the tab is closed. Phones close apps by themselves, so the same rule would lose work without warning.
 - **Links to other sites** open in the browser. The bridge is given only to the app's own pages.
 

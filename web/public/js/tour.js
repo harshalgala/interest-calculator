@@ -8,11 +8,12 @@
   'use strict';
 
   // In order. target: what to highlight. menu: show the menu. view: a section of My loans. open: a <details> to unfold while the step shows.
-  // site: only on the website, not inside the Android and iPhone apps.
+  // site: only on the website, not inside the Android and iPhone apps. ask: only when Ask AI is set up.
   const STEPS = [
     { id: 'menu', tab: 'dashboard', menu: true, target: '.menu-list' },
     { id: 'dash', tab: 'dashboard', target: '.dash-loans' },
     { id: 'report', tab: 'dashboard', target: '#dashReport' },
+    { id: 'ask', tab: 'ask', target: '#askForm', ask: true },
     { id: 'loans', tab: 'portfolio', target: '#pf-loans [data-loan]' },
     { id: 'letter', tab: 'portfolio', target: '#pf-letter' },
     { id: 'prepay', tab: 'portfolio', target: '#pf-loans [data-more]', open: true },
@@ -53,6 +54,7 @@
         menu: ['Everything is in this menu', 'The <b>☰</b> button at the top left shows and hides it. The <b>Dashboard</b> sums everything up, and each of the others is its own calculator. <b>My loans</b> and <b>Strategy</b> work together; the others stand alone. Results update as you type.'],
         dash: ['Your dashboard', 'What you pay next, what you owe and how your plans are doing, all in one place. Each card opens the calculator behind it.'],
         report: ['One page to share', '<b>Summary PDF</b> puts your loans and your payoff plan on one page. Download it or send it to family, your bank or an adviser.'],
+        ask: ['Just ask', 'Type a question in your own words, in English, हिन्दी or ગુજરાતી: <b>What if I pay 5,000 extra a month?</b> The AI works out what you’re asking, and this app does the maths on your device. Your loans aren’t sent.'],
         loans: ['Add your loans', 'Enter the amount, yearly rate, months and start date. Choose <b>Interest only</b> or <b>Principal + interest</b> (EMI). Use <b>+ Add another loan</b> for more.'],
         letter: ['Have your bank’s letter?', 'Choose its PDF, a scan or a photo, and the loan is filled in for you to check. It’s read on your device; nothing is uploaded.'],
         prepay: ['Prepayments and rate changes', 'Paying something extra, or did the bank change your rate? Add it here with its date.'],
@@ -92,6 +94,7 @@
         menu: ['બધું આ મેનૂમાં છે', 'ઉપર ડાબે <b>☰</b> બટન તેને ખોલે અને બંધ કરે છે. <b>Dashboard</b> બધાનો સાર બતાવે છે, અને બાકીનું દરેક એક અલગ કેલ્ક્યુલેટર છે. <b>My loans</b> અને <b>Strategy</b> સાથે કામ કરે છે; બાકીના અલગ છે. તમે લખો તેમ પરિણામ બદલાય છે.'],
         dash: ['તમારું ડેશબોર્ડ', 'હવે કેટલું ભરવાનું છે, કેટલું બાકી છે અને તમારા પ્લાન કેવા ચાલે છે, બધું એક જગ્યાએ. દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે.'],
         report: ['શેર કરવા માટે એક પાનું', '<b>Summary PDF</b> તમારી લોન અને તેને પૂરી કરવાનો પ્લાન એક પાના પર મૂકે છે. તેને ડાઉનલોડ કરો અથવા પરિવાર, બેંક કે સલાહકારને મોકલો.'],
+        ask: ['બસ પૂછો', 'તમારા શબ્દોમાં, ગુજરાતી, हिन्दी કે English માં પ્રશ્ન લખો: <b>દર મહિને 5,000 વધારે ભરું તો?</b> AI તમારો પ્રશ્ન સમજે છે, અને હિસાબ આ ઍપ તમારા ડિવાઇસ પર જ કરે છે. તમારી લોન મોકલાતી નથી.'],
         loans: ['તમારી લોન ઉમેરો', 'રકમ, વાર્ષિક વ્યાજદર, મહિના અને શરૂઆતની તારીખ લખો. <b>Interest only</b> અથવા <b>Principal + interest</b> (EMI) પસંદ કરો. વધુ લોન માટે <b>+ Add another loan</b>.'],
         letter: ['બેંકનો પત્ર છે?', 'તેની PDF, સ્કેન કે ફોટો પસંદ કરો અને લોનની વિગતો ભરાઈ જશે. ઉમેરતા પહેલાં તપાસી લો. પત્ર તમારા ડિવાઇસ પર જ વંચાય છે, ક્યાંય અપલોડ થતો નથી.'],
         prepay: ['પ્રીપેમેન્ટ અને વ્યાજદરમાં ફેરફાર', 'વધારાની રકમ ભરો છો, અથવા બેંકે વ્યાજદર બદલ્યો? તારીખ સાથે અહીં ઉમેરો.'],
@@ -131,6 +134,7 @@
         menu: ['सब कुछ इस मेन्यू में है', 'ऊपर बाईं ओर <b>☰</b> बटन इसे खोलता और बंद करता है। <b>Dashboard</b> सबका सार दिखाता है, और बाकी हर एक अलग कैलकुलेटर है। <b>My loans</b> और <b>Strategy</b> साथ काम करते हैं; बाकी अलग हैं। लिखते ही नतीजे बदलते हैं।'],
         dash: ['आपका डैशबोर्ड', 'अगला भुगतान कितना है, कितना बाकी है और आपकी योजनाएँ कैसी चल रही हैं, सब एक जगह। हर कार्ड अपना कैलकुलेटर खोलता है।'],
         report: ['शेयर करने के लिए एक पन्ना', '<b>Summary PDF</b> आपके लोन और उन्हें चुकाने की योजना एक पन्ने पर रखता है। इसे डाउनलोड करें या परिवार, बैंक या सलाहकार को भेजें।'],
+        ask: ['बस पूछिए', 'अपने शब्दों में, हिन्दी, ગુજરાતી या English में सवाल लिखें: <b>हर महीने 5,000 ज़्यादा दूँ तो?</b> AI आपका सवाल समझता है, और हिसाब यह ऐप आपके डिवाइस पर ही करता है। आपके लोन नहीं भेजे जाते।'],
         loans: ['अपने लोन जोड़ें', 'रकम, सालाना ब्याज दर, महीने और शुरू होने की तारीख लिखें। <b>Interest only</b> या <b>Principal + interest</b> (EMI) चुनें। और लोन के लिए <b>+ Add another loan</b>।'],
         letter: ['बैंक का पत्र है?', 'उसका PDF, स्कैन या फ़ोटो चुनें और लोन की जानकारी भर जाएगी। जोड़ने से पहले जाँच लें। पत्र आपके डिवाइस पर ही पढ़ा जाता है, कहीं अपलोड नहीं होता।'],
         prepay: ['प्रीपेमेंट और दर में बदलाव', 'कुछ अतिरिक्त चुका रहे हैं, या बैंक ने दर बदली है? तारीख के साथ यहाँ जोड़ें।'],
@@ -179,7 +183,7 @@
     document.body.appendChild(dlg);
     const spot = dlg.firstChild, card = dlg.lastChild;
 
-    const steps = STEPS.filter((s) => !s.site || !root.Native);
+    const steps = STEPS.filter((s) => (!s.site || !root.Native) && (!s.ask || root.APP_CONFIG?.askUrl));
     let lang = TEXT[opts.lang] ? opts.lang : 'en';
     let i = opts.welcome ? -1 : 0;
     let target = null;

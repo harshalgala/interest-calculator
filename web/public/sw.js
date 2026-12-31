@@ -1,8 +1,8 @@
 // Offline cache. Bump VERSION whenever you change any file so users get the update.
-const VERSION = 'v37';
+const VERSION = 'v38';
 const ASSETS = [
-  './', 'index.html', 'css/styles.css', 'js/native.js', 'js/calc.js', 'js/tax.js', 'js/strategy.js', 'js/reminders.js', 'js/report.js', 'js/letter.js', 'js/letter-read.js', 'js/guide.js', 'js/tour.js', 'js/config.js', 'js/cloud.js', 'js/sync.js', 'js/app.js',
-  'js/pages/dashboard.js', 'js/pages/compound.js', 'js/pages/loan.js', 'js/pages/sip.js', 'js/pages/goal.js', 'js/pages/retire.js',
+  './', 'index.html', 'css/styles.css', 'js/native.js', 'js/calc.js', 'js/tax.js', 'js/strategy.js', 'js/reminders.js', 'js/report.js', 'js/letter.js', 'js/letter-read.js', 'js/ask.js', 'js/guide.js', 'js/tour.js', 'js/config.js', 'js/cloud.js', 'js/sync.js', 'js/app.js',
+  'js/pages/dashboard.js', 'js/pages/ask.js', 'js/pages/compound.js', 'js/pages/loan.js', 'js/pages/sip.js', 'js/pages/goal.js', 'js/pages/retire.js',
   'js/pages/simple.js', 'js/pages/portfolio.js', 'js/pages/strategy.js', 'js/pages/saved.js', 'js/pages/guide.js', 'js/pages/apps.js',
   'vendor/chart.umd.js', 'vendor/supabase.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

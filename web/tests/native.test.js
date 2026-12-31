@@ -74,10 +74,11 @@ test('native: both apps use the same names, address and files as the page', () =
   assert.ok(at('native.js') > 0 && at('native.js') < at('cloud.js') && at('native.js') < at('app.js'));
 });
 
-test('native: both apps have the same version', () => {
-  const android = /versionName = "([\d.]+)"/.exec(read('android/app/build.gradle.kts'))[1];
-  const ios = new Set([...read('ios/LoanCalculator.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]));
-  assert.deepEqual([...ios], [android]);
+test('native: both apps have the same version and build number', () => {
+  const android = read('android/app/build.gradle.kts'), ios = read('ios/LoanCalculator.xcodeproj/project.pbxproj');
+  for (const [inAndroid, inIos] of [[/versionName = "([\d.]+)"/, /MARKETING_VERSION = ([\d.]+);/g], [/versionCode = (\d+)/, /CURRENT_PROJECT_VERSION = (\d+);/g]]) {
+    assert.deepEqual([...new Set([...ios.matchAll(inIos)].map((m) => m[1]))], [inAndroid.exec(android)[1]]);
+  }
 });
 
 test('native: the calendar file the iPhone app’s own tests read is what the page makes', () => {

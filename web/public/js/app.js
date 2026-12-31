@@ -2204,6 +2204,13 @@
     dashSoon();
   }
 
+  function clearForm(type) {
+    const form = $(`#form-${type}`);
+    form.reset();
+    for (const l of $$('[data-list]', form)) l.innerHTML = '';
+    for (const s of $$('select[data-freq]', form)) s.value = 'monthly';
+  }
+
   /* ------------------------------ Mobile result bar ------------------------------ */
   const mini = $('#miniBar');
   let heroVisible = {};
@@ -2226,11 +2233,21 @@
   });
   function refreshAll() { for (const t of Object.keys(calcs)) if (document.getElementById(`panel-${t}`)) run(t); }
 
+  // New results can move the page. While a button is being pressed that would slide it from under the finger, and the press
+  // would be lost, so they wait until it is let go (or for a second, if that is never heard of).
+  let pressed = -1000;
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('button')) pressed = performance.now(); }, true);
+  for (const up of ['pointerup', 'pointercancel']) document.addEventListener(up, () => setTimeout(() => { pressed = -1000; }), true); // after the click
+
   for (const type of Object.keys(calcs)) {
     const panel = document.getElementById(`panel-${type}`);
     const form = $('form', panel);
     let timer = 0;
-    const now = () => { clearTimeout(timer); timer = 0; run(type); };
+    const now = () => {
+      clearTimeout(timer);
+      if (performance.now() - pressed < 1000) { timer = setTimeout(now, 50); return; }
+      timer = 0; run(type);
+    };
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(now, 150); });
     // Leaving a field says "change" too, just as a button is being pressed. Only work things out if there is something new.
     form.addEventListener('change', () => { if (timer || inputsJson(type) !== lastInputs[type]) now(); });
@@ -2259,6 +2276,7 @@
     $('[data-actions]', panel).addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (!act) return;
+      if (timer) { clearTimeout(timer); timer = 0; run(type); } // save or print what was just typed
       if (act === 'save') saveCalc(type);
       if (act === 'saveas') saveCalc(type, { asNew: true });
       if (act === 'link') copyLink(type);
@@ -2266,7 +2284,7 @@
       if (act === 'print') { if (Native) Native.print(calcs[type].title); else window.print(); }
       if (act === 'report') reportOpen();
       if (act === 'reset' && calcs[type].reset) { form.reset(); calcs[type].reset(); run(type); toast('Reset to defaults'); return; }
-      if (act === 'reset') { form.reset(); for (const l of $$('[data-list]', form)) l.innerHTML = ''; for (const s of $$('select[data-freq]', form)) s.value = 'monthly'; run(type); toast('Reset to defaults'); }
+      if (act === 'reset') { clearForm(type); run(type); toast('Reset to defaults'); }
     });
   }
 
@@ -2325,6 +2343,7 @@
     // Get the app is not a page to start on next time, least of all from the icon it has just helped to make.
     if (keep) { tabStore.set('cic.tab', name); if (name !== 'apps') store.set('cic.tab', name); }
     if (name === 'saved') renderSaved();
+    if (name === 'ask') askTries();
     if (name === 'strategy' || name === 'dashboard') run('strategy'); // it uses the loans, which may have changed
     if (name === 'dashboard') dashSoon();
     if (name === 'dashboard' || name === 'saved') askAccount();
@@ -2341,6 +2360,14 @@
     for (const el of $$('[data-in]', pfPanel)) el.classList.toggle('off', el.dataset.in !== openView);
     if (keep) tabStore.set('cic.view', openView);
     for (const c of Object.values(charts)) if (c.canvas.closest('#panel-portfolio')) c.resize();
+  }
+  /** 'loan', or 'portfolio:tax' for a section of My loans. */
+  function openPage(to) {
+    const [tab, view] = to.split(':');
+    if (tab === 'portfolio') showView(view);
+    showTab(tab);
+    // A section sits below the loans on a phone, so go to it.
+    if (view) $('.views', pfPanel).scrollIntoView({ block: 'start', behavior: 'instant' }); else window.scrollTo({ top: 0 });
   }
   $('.views', pfPanel).addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view); });
   for (const b of $$('[data-tab]', menu)) b.addEventListener('click', () => { showTab(b.dataset.tab); closeMenu(); window.scrollTo({ top: 0, behavior: 'instant' }); });
@@ -2712,6 +2739,7 @@
     $('#dashReport').hidden = !pf;
     setHtml(dashBox, `
       ${pf && isExample('portfolio') ? `<div class="notice dash-start"><span><b>These are example numbers.</b> Add your own loans and this page becomes yours.</span><span class="dash-start-go">${go('portfolio', 'Add my loans', 'btn small')}<button type="button" class="btn ghost small" data-letter-open>Read my loan letter</button></span></div>` : ''}
+      ${askUrl ? `<button type="button" class="ask-bar" data-go="ask"><b>Ask AI</b><span>${escapeHtml(A.T.en.tries(money(askExtra()).replace(/\.00$/, ''))[0])}</span></button>` : ''}
       ${loans}
       <h3 class="dash-title">Plan ahead</h3><div class="dash-grid">${plans.join('')}</div>
       <h3 class="dash-title">Quick calculators</h3><div class="dash-grid two">${tools.join('')}</div>
@@ -2723,13 +2751,8 @@
   }
   dashBox.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]'), o = e.target.closest('[data-dash-open]');
-    if (g) {
-      const [tab, view] = g.dataset.go.split(':');
-      if (tab === 'portfolio') showView(view);
-      showTab(tab);
-      // A section sits below the loans on a phone, so go to it.
-      if (view) $('.views', pfPanel).scrollIntoView({ block: 'start', behavior: 'instant' }); else window.scrollTo({ top: 0 });
-    } else if (o) {
+    if (g) openPage(g.dataset.go);
+    else if (o) {
       const s = savedOne(o.dataset.where, o.dataset.dashOpen);
       if (s) openSaved(s, o.dataset.where);
     }
@@ -2970,6 +2993,97 @@
   $('[data-letter-close]', letterDlg).addEventListener('click', () => letterDlg.close());
   letterDlg.addEventListener('close', () => {
     letterCancel(); letterMoney(); $('#letter-pw').value = '';
+  });
+
+  /* ------------------------------ Ask AI ------------------------------ */
+  // The questions service (ask/) says what kind of question it is; ask.js works out the answer here. Only the question is sent.
+  const A = window.Ask, askUrl = window.APP_CONFIG?.askUrl || '', askForm = $('#askForm'), askQ = $('#ask-q'), askLog = $('[data-ask-log]');
+  const askList = []; // the answers on the page, for as long as it is open
+  $('[data-tab="ask"]', menu).hidden = !askUrl;
+  const askExtra = () => (currency === 'INR' ? 5000 : 100);
+  function askTries() {
+    const lang = store.get('cic.guideLang', 'en'), extra = askExtra();
+    setHtml($('[data-ask-try]'), (A.T[lang] || A.T.en).tries(money(extra).replace(/\.00$/, '')).map((q, i) => `<button type="button" class="btn ghost small" data-ask-try-one="${i}" lang="${lang}">${escapeHtml(q)}</button>`).join(''));
+  }
+  /** What ask.js needs to know from the pages. */
+  const askOn = (lang, pick) => {
+    const day = new Intl.DateTimeFormat(lang === 'en' ? locale : `${lang}-IN`, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    return {
+      lang, pick, today: todayNum(), money, date: (n) => day.format(new Date(n * DAY)), pct: (v) => pct(v / 100),
+      portfolio: getInputs('portfolio'), floating: shockFloating(), example: isExample('portfolio'),
+      sip: getInputs('sip'), goal: getInputs('goal'), retire: getInputs('retire'), guide: window.Guide.GUIDE[lang].sections.map((x) => x.title),
+    };
+  };
+  function askShow(it, more) {
+    Object.assign(it, more);
+    const x = it.answer, word = (t) => Math.max(1, ...String(t).split(/\s+/).map((w) => w.length));
+    it.el.innerHTML = `<p class="ask-said">${escapeHtml(it.q)}</p>${it.busy ? `<p class="muted ask-busy">${escapeHtml(it.busy)}</p>` : x.say ? `<p>${escapeHtml(x.say)}</p>` : `
+      ${x.heard ? `<p class="muted">${escapeHtml(x.heard)}</p>` : ''}
+      <div><p class="stat-label">${escapeHtml(x.label)}</p><p class="dash-big" style="--n:${word(x.big)}">${escapeHtml(x.big)}</p>${x.sub ? `<p>${escapeHtml(x.sub)}</p>` : ''}</div>
+      ${x.facts.length ? `<ul class="dash-list">${x.facts.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></li>`).join('')}</ul>` : ''}
+      ${x.notes.map((n) => `<p class="muted">${escapeHtml(n)}</p>`).join('')}`}
+      ${x?.loans || x?.actions?.length ? `<div class="ask-do">${(x.loans || []).map((l) => `<button type="button" class="btn ghost small" data-ask-pick="${l.idx}">${escapeHtml(l.name)}</button>`).join('')}${(x.actions || []).map((a, i) => `<button type="button" class="btn ghost small" data-ask-do="${i}">${escapeHtml(a.label)}</button>`).join('')}</div>` : ''}`;
+  }
+  /** Works out an answer from what the question was found to mean. pick: the loan chosen when it wasn't clear which. */
+  function askAnswer(it, pick = null) {
+    it.loans = JSON.stringify(getInputs('portfolio').loans);
+    askShow(it, { busy: '', answer: A.reply(it.ask, askOn(it.lang, pick)) });
+  }
+  function askAdd(q, lang) {
+    const it = { q, lang, el: document.createElement('article') };
+    it.el.className = 'card ask-answer'; it.el.lang = lang;
+    askList.unshift(it); askLog.prepend(it.el);
+    for (const old of askList.splice(20)) old.el.remove();
+    return it;
+  }
+  const askProblem = (t, why) => (why === 'slow' ? t.slow : why === 'used-up' ? t.usedUp(new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })) : why === 'offline' ? t.offline : t.busy);
+  let asking = false;
+  async function askSend() {
+    const q = askQ.value.trim();
+    if (!q || asking) { askQ.focus(); return; }
+    const lang = A.langOf(q), t = A.T[lang], it = askAdd(q, lang);
+    asking = true; askShow(it, { busy: t.thinking });
+    if (!menuBeside.matches) askQ.blur(); // a phone's keyboard would cover the answer
+    let why = 'busy';
+    try {
+      const res = await fetch(askUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q }), signal: AbortSignal.timeout?.(20000) });
+      const got = await res.json();
+      why = got.error;
+      if (got.ask) { it.ask = A.fill(got.ask, q); askAnswer(it); askQ.value = ''; return; }
+    } catch (e) {
+      console.warn('Ask AI:', e);
+      if (e instanceof TypeError && !navigator.onLine) why = 'offline';
+    } finally { asking = false; }
+    askShow(it, { busy: '', answer: { say: askProblem(t, why) } });
+  }
+  askForm.addEventListener('submit', (e) => { e.preventDefault(); askSend(); });
+  $('[data-ask-try]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ask-try-one]');
+    if (!b) return;
+    const it = askAdd(b.textContent, b.lang);
+    it.ask = A.TRIES(askExtra())[b.dataset.askTryOne];
+    askAnswer(it);
+    it.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  askLog.addEventListener('click', (e) => {
+    const it = askList.find((x) => x.el.contains(e.target)), pick = e.target.closest('[data-ask-pick]'), b = e.target.closest('[data-ask-do]');
+    if (pick) { askAnswer(it, +pick.dataset.askPick); return; }
+    if (!b) return;
+    const { go, type, inputs, lump, guide } = it.answer.actions[b.dataset.askDo];
+    if (lump) {
+      if (it.loans !== JSON.stringify(getInputs('portfolio').loans)) { toast('Your loans have changed since then. Ask again.', 4000); return; }
+      const el = $$('[data-loan]', pfLoans)[lump.loan];
+      addLump($('[data-lumps]', el), lump); $('[data-more]', el).open = true;
+      pfRelabel(); run('portfolio'); showTab('portfolio');
+      el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      toast('Added to My loans');
+    } else if (type) {
+      clearForm(type); setEditing(type, null); applyInputs(type, inputs); run(type); showTab(type);
+      window.scrollTo({ top: 0 });
+    } else if (guide != null) {
+      showTab('guide');
+      $$('.guide-sec', $('#guide'))[guide].scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else openPage(go);
   });
 
   const savedOne = (where, id) => (where === 'cloud' ? account.find(id) : listOf(where).find((x) => x.id === id));
@@ -3277,7 +3391,7 @@
   /* ------------------------------ Guide (English / ગુજરાતી / हिन्दी) ------------------------------ */
   function renderGuideLang(lang) {
     if (!window.Guide) return;
-    const g = window.Guide.renderGuide(lang);
+    const g = window.Guide.renderGuide(lang, { ask: !!askUrl });
     const art = $('#guide');
     art.lang = lang;
     $('[data-g="title"]', art).textContent = g.title;
@@ -3384,7 +3498,7 @@
   if (appsAsked()) { startTab = 'apps'; tourHold = true; tabStore.set('cic.linked', true); }
   showTheme();
   showView(tabStore.get('cic.view', 'overview'));
-  showTab(startTab);
+  showTab(startTab === 'ask' && !askUrl ? 'dashboard' : startTab);
   refreshAll();
   refreshEchoes();
   // Android's back button: close what is open (the menu too), then go to the Dashboard, then leave the app.
