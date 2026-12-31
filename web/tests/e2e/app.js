@@ -1,6 +1,6 @@
 /*
  * What every browser test uses: the page served from web/public, a fixed date,
- * and a stand-in for the account server, so nothing reaches Supabase.
+ * and stand-ins for the account server and the questions service, so nothing reaches Supabase or Cloudflare.
  *
  *   test('…', async ({ app, page }) => { await app.open(); await app.go('loan'); … });
  */
@@ -78,6 +78,19 @@ class Accounts {
     this.calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
     const [status, body] = this.answer(req.method(), new URL(req.url()), req.postData() ? req.postDataJSON() : null);
     return route.fulfill({ status, headers, contentType: 'application/json', body: status === 204 ? '' : JSON.stringify(body) });
+  }
+}
+
+/** The questions service: `means` is what it finds a question to mean, or { error }. */
+class Questions {
+  constructor() { this.asked = []; this.means = {}; this.down = false; }
+  async handle(route) {
+    const req = route.request(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (this.down) return route.abort();
+    this.asked.push(req.postDataJSON());
+    const { question } = req.postDataJSON(), found = this.means[question] ?? { kind: 'none' };
+    return route.fulfill({ status: found.error ? 429 : 200, headers, contentType: 'application/json', body: JSON.stringify(found.error ? found : { ask: found }) });
   }
 }
 
@@ -175,12 +188,21 @@ class App {
 const test = base.extend({
   server: [async ({}, use) => { const s = await serve(); await use(s); s.close(); }, { scope: 'worker' }],
   accounts: async ({}, use) => { await use(new Accounts()); },
-  app: async ({ page, context, server, accounts }, use) => {
+  questions: async ({}, use) => { await use(new Questions()); },
+  askUrl: ['https://loan-questions.test.workers.dev/', { option: true }], // '' is a site without Ask AI
+  app: async ({ page, context, server, accounts, questions, askUrl }, use) => {
+    // Whatever js/config.js says, the tests use the stand-in.
+    await context.addInitScript((to) => {
+      let config;
+      Object.defineProperty(window, 'APP_CONFIG', { get: () => config, set: (c) => { config = { ...c, askUrl: to }; } });
+    }, askUrl);
     const app = new App(page, server.url, accounts), wrong = [];
     context.on('weberror', (e) => wrong.push(e.error().message));
     context.on('response', (r) => { if (r.status() >= 400 && new URL(r.url()).origin === app.origin) wrong.push(`${r.status()} for ${r.url()}`); });
     await context.route((url) => /^http/.test(url.protocol) && url.origin !== app.origin, (route) => {
-      if (new URL(route.request().url()).hostname.endsWith('.supabase.co')) return accounts.handle(route);
+      const { hostname } = new URL(route.request().url());
+      if (hostname.endsWith('.supabase.co')) return accounts.handle(route);
+      if (hostname.endsWith('.workers.dev')) return questions.handle(route);
       wrong.push(`Asked another website for ${route.request().url()}`);
       return route.abort();
     });

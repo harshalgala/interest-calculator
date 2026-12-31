@@ -84,6 +84,29 @@ button, input, select { font: inherit; color: inherit; }
 .dash-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: .9rem; }
 .dash-next .hero { padding: 1.1rem 1.25rem; border-radius: 12px; align-content: center; display: grid; }
 .dash-next .hero-value { margin: .15rem 0; }
+/* Ask AI */
+.ask-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; width: 100%; padding: .8rem 1rem; text-align: left; cursor: pointer; background: var(--surface); border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--border)); border-radius: 999px; box-shadow: var(--shadow); }
+.ask-bar:hover { background: var(--brand-soft); }
+.ask-bar b { color: var(--brand); }
+.ask-bar span { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+#panel-ask { max-width: 46rem; }
+.ask-form, .ask-answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+.ask-form label { font-weight: 600; font-size: .9rem; }
+.ask-form small { color: var(--muted); }
+.ask-line { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ask-line input { flex: 1 1 14rem; min-width: 0; }
+.ask-line .btn { flex: 0 1 auto; padding: .6rem 1.4rem; }
+.ask-try, .ask-do { display: flex; flex-wrap: wrap; gap: .45rem; }
+.ask-try .btn, .ask-do .btn { text-align: left; }
+.ask-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+.ask-answer { container-type: inline-size; overflow-wrap: anywhere; }
+.ask-answer p { margin: 0; }
+.ask-answer .muted { font-size: .88rem; }
+.ask-said { font-weight: 700; }
+.ask-said::before { content: "“"; } .ask-said::after { content: "”"; }
+.ask-busy::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; border-radius: 50%; border: 2px solid var(--brand); border-right-color: transparent; animation: ask-turn .8s linear infinite; }
+@keyframes ask-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ask-busy::before { animation-duration: 3s; } }
 .dash-list { list-style: none; margin: 0; padding: 0; align-content: center; display: grid; }
 .dash-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1rem; padding: .5rem .1rem; font-size: .9rem; overflow-wrap: anywhere; }
 .dash-list li > :first-child { min-width: 0; }

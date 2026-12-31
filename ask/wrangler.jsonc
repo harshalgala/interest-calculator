@@ -1,0 +1,13 @@
+{
+  // The questions service, for Cloudflare Workers. How to turn it on: docs/ARCHITECTURE.md, “Turn on questions”.
+  "name": "loan-questions",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  // For one person: 10 questions a minute. It stops one person using up the free units everyone shares too quickly.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  // The website (the Android app uses its address too), the iPhone app, and npm start.
+  "vars": { "SITES": "https://harshalgala.github.io loancalculator://app http://localhost:8000" },
+  // Questions are private, so none are logged.
+  "observability": { "enabled": false }
+}

@@ -2,7 +2,7 @@
 const { test, expect } = require('./app.js');
 
 const PAGES = {
-  dashboard: 'Dashboard', portfolio: 'My loans', strategy: 'Strategy', loan: 'EMI calculator', compound: 'Savings', sip: 'SIP returns',
+  dashboard: 'Dashboard', ask: 'Ask AI', portfolio: 'My loans', strategy: 'Strategy', loan: 'EMI calculator', compound: 'Savings', sip: 'SIP returns',
   goal: 'Goal planner', retire: 'Retirement', simple: 'Simple interest', saved: 'Saved', guide: 'Guide', apps: 'Get the app',
 };
 

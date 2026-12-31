@@ -1,6 +1,6 @@
 # Architecture and setup
 
-Technical notes for the [Interest & Loan Calculator](../README.md): how it is built, how the maths works, how to run it, and how to turn on accounts. What it does, with screenshots, is in [FEATURES.md](FEATURES.md).
+Technical notes for the [Interest & Loan Calculator](../README.md): how it is built, how the maths works, how the AI is used, how to run it, and how to turn on accounts and questions. What it does, with screenshots, is in [FEATURES.md](FEATURES.md).
 
 ## Overview
 
@@ -16,6 +16,10 @@ flowchart LR
     UI --> RM["reminders.js<br/>calendar file (pure, tested)"]
     UI --> LR["letter-read.js<br/>PDF.js · Tesseract, on this device"]
     LR --> LT["letter.js<br/>finds the loan in the words (pure, tested)"]
+    UI --> AS["ask.js<br/>reads the words, works out the answer (pure, tested)"]
+    AS --> ENG
+    UI -- "only the question" --> W["ask/worker.mjs<br/>Cloudflare Worker"]
+    W --> AI[("Workers AI<br/>Gemma 4")]
     UI --> G["guide.js<br/>English · ગુજરાતી · हिन्दी"]
     UI --> Y["sync.js<br/>copy on this device, changes waiting (pure, tested)"]
     Y --> C["cloud.js"]
@@ -30,6 +34,7 @@ flowchart LR
 |---|---|
 | **Hosting** | GitHub Pages. Every push to `main` runs the tests and then deploys ([workflow](../.github/workflows/deploy.yml)). |
 | **Accounts** | [Supabase](https://supabase.com), which is open source (Postgres + Auth). The browser talks to it directly. [Row-level security](../supabase/schema.sql) lets each user read and change only their own rows. |
+| **AI** | Letters are [read on the device](#reading-a-loan-letter). Questions are [understood by an open model](#asking-a-question) on Cloudflare's free plan, and answered on the device. |
 | **Offline** | A service worker caches the app and checks for a newer version on each load when online. Saved calculations are kept on the device too and [sync later](#saving-without-a-connection). |
 | **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). For loan letters, PDF.js 6.5.438 and Tesseract.js 7.0.0, bundled in `vendor/letter/` (Apache 2.0). |
 
@@ -93,7 +98,7 @@ flowchart LR
 
 ## Reading a loan letter
 
-`letter-read.js` gets the words out of a file, with where each stands on the page. `letter.js` finds the loan in them. `app.js` shows what was found, and adds nothing until the person presses **Add to My loans**. There is no server and no AI service: the file never leaves the device.
+`letter-read.js` gets the words out of a file, with where each stands on the page. `letter.js` finds the loan in them. `app.js` shows what was found, and adds nothing until the person presses **Add to My loans**. Nothing is sent to a server: the file never leaves the device.
 
 **Getting the words**
 
@@ -113,6 +118,58 @@ flowchart LR
 To support other wording, add it to `NAMES` in `letter.js`, or to `NOT` for words that mean something else (such as a fee), and add a case to `web/tests/letter.test.js`. All test letters are made up: don't put a real one in the repository.
 
 **The files** are in `vendor/letter/` and load only when a letter is opened. The service worker keeps them in a cache of their own, `READER` in `sw.js`, so an update of the app doesn't download them again. When one of them changes, raise `READER` too. Their versions and licenses are in [`LICENSE.md`](../web/public/vendor/letter/LICENSE.md) there. The `.traineddata` files are gzipped without saying so in their names, because Android's build tools would unpack a `.gz`.
+
+## Asking a question
+
+The AI only sorts the question. It says which kind it is, and which words in it are the amount, the rate, the time and the loan. The device does the rest, with the same `calc.js` as every other page.
+
+```mermaid
+sequenceDiagram
+    actor P as Person
+    participant A as The app, on the device
+    participant W as ask/worker.mjs, on Cloudflare
+    participant M as Gemma 4, on Workers AI
+    P->>A: What if I pay 5,000 extra a month on my home loan?
+    A->>W: only the question
+    W->>M: the question and how to sort it
+    M-->>W: kind: extra, monthly: “5,000”, loan: “home loan”
+    W-->>A: the same, without any words that aren't in the question
+    Note over A: ask.js reads “5,000”, finds the home loan,<br/>and calc.js works out both schedules
+    A-->>P: Interest saved, the new debt-free date, and what was understood
+```
+
+**Why it is done this way**
+
+- **No made-up numbers.** Language models are unreliable at sums. This one does none, and `clean()` in `questions.mjs` drops any amount, rate, time or loan that isn't in the question.
+- **Private.** The service never gets the loans, so it can't leak them. Nothing is stored or logged, and Cloudflare [doesn't train on it](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+- **Hard to misuse.** It returns only a kind from a fixed list and words copied from the question, so it is no use as a free chatbot.
+- **Cheap.** The model's answer is a few words, so a question uses about 10 units.
+
+**The limits**
+
+| Limit | What happens |
+|---|---|
+| [10,000 units a day](https://developers.cloudflare.com/workers-ai/platform/pricing/), free, for everyone together. Roughly 900 questions; this is worked out from the prices, not measured. | Questions fail until midnight UTC, and the app says so. The free plan is never billed. |
+| 10 questions a minute for one person (`ratelimits` in `wrangler.jsonc`) | The app asks them to wait a minute |
+| 300 letters in a question | The box takes no more |
+| Only the sites in `SITES` | Other websites get an error. This stops their pages, not a program that pretends to be one; the limit per person is for that. |
+
+**On the device**
+
+- **Reading the words:** `ask.js` reads “2.5 lakh”, “30k”, “ढाई लाख”, “૫૦ હજાર”, “half a percent”, “by March 2030” and “next year”. If it can't read one that it needs, it asks for it.
+- **What the AI left out:** the model sometimes misses a rate, or how long a new loan is for. If the question has only one, `fill()` uses it. It doesn't for a percentage that may be inflation, tax or a yearly increase.
+- **The language** of the answer follows the script of the question: Devanagari, Gujarati, or English for the rest.
+- **The suggested questions** already have their kind and numbers, so they need no AI and no connection.
+- **Nothing is kept:** the questions and answers are only in the page's memory.
+
+**To add a kind of question,** add it to `KINDS` and `EXAMPLES` in `ask/questions.mjs` and its answer to `ask.js`, with a test in `web/tests/ask.test.js`. Then put the service up again.
+
+**To see how well it understands,** send it real questions. There are 50 in the three languages, none of them among the examples the AI is given:
+
+```bash
+node ask/check.mjs https://loan-questions.<you>.workers.dev       # 10 of them, a few seconds
+node ask/check.mjs https://loan-questions.<you>.workers.dev all   # all 50, about 5 minutes
+```
 
 ## Payment reminders
 
@@ -274,7 +331,7 @@ npm run test:e2e -- saving                 # only the files whose name contains 
 npm run test:e2e -- --headed --workers=1   # watch it happen
 ```
 
-The tests are in [`web/tests/e2e/`](../web/tests/e2e). `app.js` there holds what they share: the date is always 28 December 2026, accounts are answered by a stand-in so nothing reaches Supabase, and a test fails if the page has an error, asks for a missing file, or contacts another website. The expected amounts were worked out separately from the app's own code.
+The tests are in [`web/tests/e2e/`](../web/tests/e2e). `app.js` there holds what they share: the date is always 28 December 2026, accounts and questions are answered by stand-ins so nothing reaches Supabase or Cloudflare, and a test fails if the page has an error, asks for a missing file, or contacts another website. The expected amounts were worked out separately from the app's own code.
 
 They run on every pull request ([workflow](../.github/workflows/browser.yml)). If one fails there, its picture and recording are at the bottom of the run.
 
@@ -304,6 +361,25 @@ The app runs without accounts until `js/config.js` is filled in.
 
 **Upgrading an existing project:** run each file in [`supabase/migrations/`](../supabase/migrations) once in the SQL Editor. `2026-12-20_strategy_type.sql` lets accounts save the Strategy tab, `2026-12-27_goal_type.sql` the Goal planner, `2026-12-27_sip_type.sql` SIP returns, and `2026-12-27_type_retire.sql` Retirement. Each one allows everything before it, so the last is enough. Name new files so they sort last: running an older one afterwards would block the newer types.
 
+## Turn on questions (optional)
+
+Ask AI isn't shown until `askUrl` in `js/config.js` is filled in. The service behind it is in [`ask/`](../ask) and needs a free Cloudflare account.
+
+1. Create an account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) and confirm the email. Stay on the **Free** plan: there, questions stop when the daily units run out. On the paid plan they would be billed instead.
+2. If your site isn't `harshalgala.github.io`, put its address in `SITES` in [`ask/wrangler.jsonc`](../ask/wrangler.jsonc).
+3. Put the service up. The first command opens the browser to sign in. The second may ask you to choose a name for your `workers.dev` address.
+
+   ```bash
+   cd ask
+   npx wrangler@4 login
+   npx wrangler@4 deploy
+   ```
+
+4. It prints an address, such as `https://loan-questions.<you>.workers.dev`. A new one can take some minutes to start working. Check that it understands: `node check.mjs <that address>`.
+5. Put the address in `askUrl` in [`js/config.js`](../web/public/js/config.js), and raise `VERSION` in `sw.js`. It isn't a secret.
+
+The units used today are in the Cloudflare dashboard, under **Workers AI**.
+
 ## Project structure
 
 ```
@@ -318,13 +394,14 @@ web/                    The web app
     js/report.js        Summary PDF: draws the page and makes the file
     js/letter-read.js   Loan letters: gets the words out of a PDF or picture
     js/letter.js        Loan letters: finds the loan in the words
+    js/ask.js           Ask AI: reads the words of a question and works out the answer
     js/tax.js           India and US income tax estimates by year, and tax saved on loans
     js/app.js           UI: inputs, charts, tables, saving, accounts
     js/tour.js          Step-by-step tour of every feature, in the same languages
     js/guide.js         Guide text in English, Gujarati and Hindi
     js/cloud.js         Accounts and saved calculations (Supabase)
     js/sync.js          The account's calculations on this device, and what waits to be sent
-    js/config.js        Supabase URL + publishable key (blank = no accounts)
+    js/config.js        Supabase URL + publishable key (blank = no accounts), and the questions service (blank = no Ask AI)
     js/native.js        What is different inside the apps
     vendor/             Chart.js, supabase-js (bundled, MIT)
     vendor/letter/      PDF.js, Tesseract and its languages (bundled, Apache 2.0)
@@ -336,6 +413,10 @@ web/                    The web app
   serve.js              A small local web server (npm start)
 android/                The Android app (see ANDROID.md)
 ios/                    The iPhone and iPad app (see IOS.md)
+ask/                    The service behind Ask AI, for Cloudflare Workers
+  questions.mjs         What the AI is asked to do, and what is kept of its answer
+  worker.mjs            Takes a question and returns what kind it is
+  check.mjs             How well the real AI understands
 supabase/schema.sql     Table + row-level security policies, used by all three
 supabase/migrations/    One-off upgrades for existing projects
 docs/                   These pages and their screenshots

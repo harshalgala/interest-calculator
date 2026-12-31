@@ -19,6 +19,15 @@
           ],
         },
         {
+          ico: '💬', title: 'Ask AI', ask: true,
+          items: [
+            'Ask in your own words, in English, हिन्दी or ગુજરાતી, and the answer comes in the same language. You can ask about paying extra, a bonus, rates going up or down, moving a loan to another bank, finishing by a date, a new loan’s EMI, saving for a goal, a SIP or retirement.',
+            'The AI only works out what you’re asking. The app does the maths, from the loans you entered. Above each answer it says what it understood; if that’s wrong, ask in other words.',
+            'Only your question is sent, so leave out names and account numbers. It isn’t kept, and neither are the answers: they go when you close the page.',
+            'The free questions are shared by everyone and can run out for the day. The questions to try, under the box, always work, even without a connection.',
+          ],
+        },
+        {
           ico: '🏠', title: 'My loans',
           items: [
             'The buttons above the results open each part: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> and <b>Reminders</b>.',
@@ -135,6 +144,15 @@
             'દરેક કાર્ડ તેનું કેલ્ક્યુલેટર ખોલે છે. ત્યાં આંકડા બદલો એટલે ડેશબોર્ડ પણ બદલાય છે.',
             '<b>Example numbers</b> એટલે એ આંકડા હજી ઉદાહરણના છે, તમારા નથી.',
             '<b>Summary PDF</b> તમારી લોન અને <b>Strategy</b> નો પ્લાન એક પાના પર મૂકે છે, જેને ડાઉનલોડ, પ્રિન્ટ કે શેર કરી શકાય. તમે તેના પર નામ લખી શકો અથવા પ્લાન વગર બનાવી શકો. આ બટન <b>My loans</b> અને <b>Strategy</b> માં નીચે પણ છે. તે તમારા ડિવાઇસ પર જ બને છે; કંઈ અપલોડ થતું નથી.',
+          ],
+        },
+        {
+          ico: '💬', title: 'Ask AI', ask: true,
+          items: [
+            'તમારા શબ્દોમાં, ગુજરાતી, हिन्दी કે English માં પૂછો. જવાબ એ જ ભાષામાં મળે છે. વધારે ચુકવણી, બોનસ, દર વધે કે ઘટે, લોન બીજી બેંકમાં લઈ જવી, કોઈ તારીખ સુધીમાં પૂરું કરવું, નવી લોનની EMI, લક્ષ્ય માટે બચત, SIP કે નિવૃત્તિ વિશે પૂછી શકો છો.',
+            'AI ફક્ત સમજે છે કે તમે શું પૂછો છો. હિસાબ ઍપ કરે છે, તમે નાખેલી લોન પરથી. દરેક જવાબની ઉપર લખેલું હોય છે કે શું સમજાયું; તે ખોટું હોય તો બીજા શબ્દોમાં પૂછો.',
+            'ફક્ત તમારો પ્રશ્ન મોકલાય છે, એટલે તેમાં નામ કે ખાતા નંબર ન લખો. તે સાચવવામાં આવતો નથી, અને જવાબો પણ નહીં: પેજ બંધ કરતાં જ જતા રહે છે.',
+            'મફત પ્રશ્નો બધા વચ્ચે વહેંચાયેલા છે અને દિવસ માટે પૂરા થઈ શકે છે. બૉક્સ નીચેના પ્રશ્નો હંમેશાં ચાલે છે, ઇન્ટરનેટ વગર પણ.',
           ],
         },
         {
@@ -257,6 +275,15 @@
           ],
         },
         {
+          ico: '💬', title: 'Ask AI', ask: true,
+          items: [
+            'अपने शब्दों में, हिन्दी, ગુજરાતી या English में पूछें। जवाब उसी भाषा में मिलता है। ज़्यादा भुगतान, बोनस, दर बढ़ने या घटने, लोन दूसरे बैंक में ले जाने, किसी तारीख़ तक पूरा करने, नए लोन की EMI, लक्ष्य के लिए बचत, SIP या रिटायरमेंट के बारे में पूछ सकते हैं।',
+            'AI सिर्फ़ यह समझता है कि आप क्या पूछ रहे हैं। हिसाब ऐप करता है, आपके डाले हुए लोन से। हर जवाब के ऊपर लिखा होता है कि क्या समझा गया; वह ग़लत हो तो दूसरे शब्दों में पूछें।',
+            'सिर्फ़ आपका सवाल भेजा जाता है, इसलिए उसमें नाम या खाता नंबर न लिखें। वह रखा नहीं जाता, और जवाब भी नहीं: पेज बंद करते ही चले जाते हैं।',
+            'मुफ़्त सवाल सबके बीच साझा हैं और दिन के लिए ख़त्म हो सकते हैं। बॉक्स के नीचे वाले सवाल हमेशा चलते हैं, इंटरनेट के बिना भी।',
+          ],
+        },
+        {
           ico: '🏠', title: 'My loans (मेरे लोन)',
           items: [
             'नतीजों के ऊपर के बटन हर हिस्सा खोलते हैं: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> और <b>Reminders</b>।',
@@ -363,10 +390,10 @@
     },
   };
 
-  /** Guide HTML for one language (content above is static and trusted). */
-  function renderGuide(lang) {
+  /** Guide HTML for one language (content above is static and trusted). ask: whether Ask AI is set up. */
+  function renderGuide(lang, { ask = true } = {}) {
     const g = GUIDE[lang] || GUIDE.en;
-    const secs = g.sections.map((s) => `
+    const secs = g.sections.filter((s) => ask || !s.ask).map((s) => `
       <section class="guide-sec">
         <h3><span class="ico" aria-hidden="true">${s.ico}</span>${s.title}</h3>
         ${s.items ? `<ul>${s.items.map((i) => `<li>${i}</li>`).join('')}</ul>` : ''}

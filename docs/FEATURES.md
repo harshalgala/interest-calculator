@@ -6,6 +6,7 @@ The website, the Android app and the iPhone app have the same calculators, so ev
 
 **Loans**
 - [Dashboard](#dashboard)
+- [Ask AI](#ask-ai)
 - [My loans](#my-loans)
 - [Reading a loan letter](#reading-a-loan-letter)
 - [Tax, rate changes and switching lender](#tax-rate-changes-and-switching-lender)
@@ -32,6 +33,33 @@ The website, the Android app and the iPhone app have the same calculators, so ev
 Your next payment, what you owe, your debt-free date and how your plans are doing, on one page. Each card opens the calculator behind it.
 
 ![Dashboard: the next payment, what is owed, the debt-free date and how the plans are doing](screenshots/dashboard.png)
+
+## Ask AI
+
+Ask about your loans and savings the way you'd ask a person, in English, हिन्दी, ગુજરાતી or a mix. The answer comes in the same language. Hindi or Gujarati typed in English letters is understood too, and answered in English.
+
+| In English | In Hindi |
+|---|---|
+| <img src="screenshots/ask-ai.png" width="300" alt="“What if I pay 5,000 extra a month on my home loan?”, answered with the interest saved and the new debt-free date"> | <img src="screenshots/ask-ai-hindi.png" width="300" alt="A question in Hindi about putting a bonus of 2 lakh in the home loan, answered in Hindi"> |
+
+| You can ask about | For example |
+|---|---|
+| Paying extra each month, or a bonus | “What if I put 2 lakh in the car loan in March?” |
+| Finishing by a date | “How much more to be done by 2030?” |
+| Rates going up or down | “What if rates go up by half a percent?” |
+| Moving to another bank | “SBI is offering 8.4%, should I move?” |
+| Where you stand | “When is my next payment?” · “Which loan should I pay first?” |
+| A new loan | “EMI for 20 lakh at 9% for 15 years” |
+| Savings, a goal or retirement | “What will a 10,000 SIP become in 12 years?” |
+| How the app works | “How do you work out the daily interest?” |
+
+- **The maths isn't done by the AI.** It works out what you're asking, and the app works out the answer from the loans you entered. Above each answer you see what was understood. If that's wrong, ask in other words.
+- **If something is missing, it asks,** such as which loan you mean. An answer can go straight into the right calculator.
+- **Your privacy:** only your question is sent, never your loans. It isn't kept or used to train AI. The answers go when you close the page. Leave out names and account numbers.
+- **It's free,** and everyone shares the same daily allowance. If it runs out, the suggested questions under the box still work, and you can type your own again the next day.
+- **Without a connection,** the suggested questions work too.
+
+It is in the Android and iPhone apps from version 1.2.0. It isn't a chat, and it doesn't give advice on what to buy or invest in.
 
 ## My loans
 
@@ -188,7 +216,7 @@ An account is free: an email and a password, confirmed by email. When you sign i
 
 ### Without a connection
 
-You need a connection to create an account or sign in. After that, everything works without one (in the installed apps, from version 1.0.1):
+You need a connection to create an account or sign in. After that, everything except typing your own question to [Ask AI](#ask-ai) works without one (in the installed apps, from version 1.0.1):
 
 - **You stay signed in,** and can open, change, save, rename and delete what is in your account.
 - **Changes are kept on your device,** marked *Waiting to sync*. They go to your account by themselves once you're back online and the calculator is open, even if you closed it in between.
