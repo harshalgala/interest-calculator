@@ -2233,11 +2233,21 @@
   });
   function refreshAll() { for (const t of Object.keys(calcs)) if (document.getElementById(`panel-${t}`)) run(t); }
 
+  // New results can move the page. While a button is being pressed that would slide it from under the finger, and the press
+  // would be lost, so they wait until it is let go (or for a second, if that is never heard of).
+  let pressed = -1000;
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('button')) pressed = performance.now(); }, true);
+  for (const up of ['pointerup', 'pointercancel']) document.addEventListener(up, () => setTimeout(() => { pressed = -1000; }), true); // after the click
+
   for (const type of Object.keys(calcs)) {
     const panel = document.getElementById(`panel-${type}`);
     const form = $('form', panel);
     let timer = 0;
-    const now = () => { clearTimeout(timer); timer = 0; run(type); };
+    const now = () => {
+      clearTimeout(timer);
+      if (performance.now() - pressed < 1000) { timer = setTimeout(now, 50); return; }
+      timer = 0; run(type);
+    };
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(now, 150); });
     // Leaving a field says "change" too, just as a button is being pressed. Only work things out if there is something new.
     form.addEventListener('change', () => { if (timer || inputsJson(type) !== lastInputs[type]) now(); });
@@ -2266,6 +2276,7 @@
     $('[data-actions]', panel).addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (!act) return;
+      if (timer) { clearTimeout(timer); timer = 0; run(type); } // save or print what was just typed
       if (act === 'save') saveCalc(type);
       if (act === 'saveas') saveCalc(type, { asNew: true });
       if (act === 'link') copyLink(type);
