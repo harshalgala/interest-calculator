@@ -109,9 +109,14 @@ test('it says so when it can’t answer, and keeps the question to try again', a
     await expect(answer(page)).toContainText(says);
     await expect(page.locator('#ask-q')).toHaveValue(q);
   }
+  // No connection. The browser still says it is online here, as it always does inside the Android app.
   questions.down = true;
-  await ask(page, 'when am I done?');
-  await expect(answer(page)).toContainText('isn’t answering right now');
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+  for (const [q, says] of [['when am I done?', 'Check your internet connection'], ['लोन कब खत्म होगा?', 'अपना इंटरनेट देखें'], ['લોન ક્યારે પૂરી થશે?', 'તમારું ઇન્ટરનેટ તપાસીને']]) {
+    await ask(page, q);
+    await expect(answer(page)).toContainText(says);
+    await expect(page.locator('#ask-q')).toHaveValue(q);
+  }
   questions.down = false;
   await ask(page, 'Write me a poem <img src=x onerror=alert(1)>');
   await expect(answer(page)).toContainText('I can only answer questions about your loans and savings');

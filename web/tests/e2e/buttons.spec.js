@@ -51,19 +51,18 @@ test('a button pressed right after typing still works, though the results change
   await page.locator('#saveDialog [data-save-submit]').click();
   await expect(app.docbar).toContainText('All changes saved');
   await app.act('save').scrollIntoViewIfNeeded();
-  // Typed without scrolling to the field, so the button is where the mouse goes.
+  // Typed just as the button goes down, so the results come while it is pressed, however slow the computer is.
   const at = await app.act('save').evaluate((save) => {
     const field = document.querySelector('#sip-monthly');
     field.focus({ preventScroll: true });
-    field.value = '10000';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
+    window.addEventListener('pointerdown', () => {
+      field.value = '10000';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { capture: true, once: true });
     const box = save.getBoundingClientRect();
     return [box.x + box.width / 2, box.y + box.height / 2];
   });
-  await page.mouse.move(...at);
-  await page.mouse.down();
-  await page.waitForTimeout(300); // longer than the results wait for after typing
-  await page.mouse.up();
+  await page.mouse.click(...at, { delay: 300 }); // longer than the results wait for after typing
   await expect(app.docbar).toContainText('All changes saved');
   expect(accounts.rows[0].inputs.monthly).toBe('10000');
   expect(accounts.rows[0].summary).toContain('₹20,14,575.99'); // worked out before it was saved

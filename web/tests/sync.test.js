@@ -230,6 +230,31 @@ test('sync: tries again by itself, less and less often', async () => {
   assert.equal(phone.timers.length, 6, 'nothing left to do');
 });
 
+test('sync: the connection comes back while a try is failing: it tries again at once', async () => {
+  const srv = server(), phone = device(srv);
+  await phone.sync.sync();
+  srv.down = true;
+  phone.save('Scooter', 1);
+  for (let i = 0; i < 3; i++) await phone.sync.sync();
+  let fail;
+  srv.before = () => new Promise((done) => { fail = done; });
+  const busy = phone.sync.sync(); // this one is still waiting for the server…
+  await new Promise(setImmediate);
+  phone.sync.sync({ list: true, fresh: true }); // …when the connection is back
+  srv.before = () => { srv.down = false; }; // from the next question on
+  fail();
+  await busy;
+  assert.deepEqual([phone.shows(), phone.sync.waiting, phone.sync.offline, srv.names()], [['Scooter'], 0, false, ['Scooter']]);
+
+  // Still no connection after all: one more try, and then it waits, but not as long as before.
+  srv.before = null; srv.down = true;
+  phone.save('Car', 2);
+  for (let i = 0; i < 3; i++) await phone.sync.sync();
+  srv.asked = []; phone.timers.length = 0;
+  await phone.sync.sync({ list: true, fresh: true });
+  assert.deepEqual([srv.asked, phone.timers], [['list'], [5000]]);
+});
+
 test('sync: signing out removes everything; being signed out keeps what wasn’t sent', async () => {
   const srv = server(), phone = device(srv);
   srv.put({ id: 'a', name: 'a', type: 'loan', inputs: {} });
