@@ -37,7 +37,7 @@
     let uid = null;
     let text = null, state = null; // what was last read, so it is only parsed when it changed
     let unkept = null; // held here when the device has no room for it
-    let running = null, again = false, wantList = false, tries = 0, timer = null;
+    let running = null, again = false, back = false, wantList = false, tries = 0, timer = null;
     let offline = false, problem = '';
 
     function read() {
@@ -195,21 +195,23 @@
       } catch (e) {
         if (gone()) return;
         if (!e.later) console.error(e);
-        offline = true; problem = e.message; wantList = true; again = false;
+        offline = true; problem = e.message; wantList = true; again = back;
       }
     }
 
     /**
-     * Sends what is waiting; with `list`, first asks what changed on other devices.
+     * Sends what is waiting; with `list`, first asks what changed on other devices. `fresh` when the connection may be
+     * back: a try that is under way may still fail from before, so then there is one more, and no long wait after it.
      * Resolves when it is done or has to wait, so look at `waiting` afterwards.
      */
-    function sync({ list = false } = {}) {
+    function sync({ list = false, fresh = false } = {}) {
       if (!uid) return Promise.resolve();
       wantList ||= list || !read().listed;
       again = true;
+      if (fresh) { back = true; tries = 0; }
       if (running) return running;
       stop(timer);
-      const go = async () => { while (again && uid) { again = false; await round(); } };
+      const go = async () => { while (again && uid) { again = back = false; await round(); } };
       const mine = locks ? locks.request('cic.sync', go) : go(); // two tabs take turns
       running = mine.catch((e) => console.error(e)).finally(() => {
         running = null;
@@ -225,7 +227,7 @@
     function retry() {
       const s = read();
       if (s.items.some((x) => x.error)) { for (const x of s.items) delete x.error; write(s); }
-      return sync({ list: true });
+      return sync({ list: true, fresh: true });
     }
 
     /** Switches to a user's calculations, or to none. */

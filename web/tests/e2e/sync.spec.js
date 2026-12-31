@@ -37,6 +37,25 @@ test('without a connection, a save is kept on the device and sent when it is bac
   await expect(app.docbar).toContainText('All changes saved');
 });
 
+test('the connection comes back while a try is still failing: the save goes at once', async ({ app, page, accounts }) => {
+  await app.open({ signedIn: true });
+  await app.go('loan');
+  app.offline();
+  await app.saveToAccount('Scooter');
+  await expect(app.docbar).toContainText('Waiting to sync');
+
+  let fail;
+  const handle = accounts.handle.bind(accounts);
+  accounts.handle = (route) => (route.request().method() === 'OPTIONS' ? handle(route) : new Promise((done) => { fail = () => done(route.abort()); }));
+  await app.go('saved'); // asks the account again
+  await expect.poll(() => !!fail).toBe(true);
+  accounts.handle = handle;
+  await app.online();
+  fail();
+  await expect(saved(page)).not.toContainText(UNSENT);
+  expect(accounts.rows.map((r) => r.name)).toEqual(['Scooter']);
+});
+
 test('calculations in the account open, change, get a new name and go without a connection', async ({ app, page, accounts }) => {
   accounts.add(loan({ name: 'Bike' }));
   accounts.add(loan());

@@ -2506,7 +2506,7 @@
     if (!signedIn()) return;
     const list = now || Date.now() - asked >= 60000;
     if (list) asked = Date.now();
-    account.sync({ list });
+    account.sync({ list, fresh: now });
   }
   /** After a change to the account's calculations: says so once it arrived, or that it waits. Doesn't keep anyone waiting. */
   async function tellSent(id, kept, sent, waits) {
