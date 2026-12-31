@@ -3044,15 +3044,16 @@
     const lang = A.langOf(q), t = A.T[lang], it = askAdd(q, lang);
     asking = true; askShow(it, { busy: t.thinking });
     if (!menuBeside.matches) askQ.blur(); // a phone's keyboard would cover the answer
-    let why = 'busy';
+    let why = 'offline'; // until there is a reply: inside the Android app, navigator.onLine is always true
     try {
       const res = await fetch(askUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q }), signal: AbortSignal.timeout?.(20000) });
+      why = 'busy';
       const got = await res.json();
       why = got.error;
       if (got.ask) { it.ask = A.fill(got.ask, q); askAnswer(it); askQ.value = ''; return; }
     } catch (e) {
       console.warn('Ask AI:', e);
-      if (e instanceof TypeError && !navigator.onLine) why = 'offline';
+      if (e.name === 'TimeoutError') why = 'busy';
     } finally { asking = false; }
     askShow(it, { busy: '', answer: { say: askProblem(t, why) } });
   }
