@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.harshalgala.interestcalculator" // can't change once published
         minSdk = 26
         targetSdk = 37
-        versionCode = 2 // raise by 1 for every release
-        versionName = "1.0.1"
+        versionCode = 3 // raise by 1 for every release
+        versionName = "1.1.0"
     }
 
     // The web app itself, straight from its folder: there is only one copy of it.

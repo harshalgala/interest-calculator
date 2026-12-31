@@ -115,6 +115,65 @@
     </form>
   </dialog>
 
+  <dialog id="letterDialog" class="dialog letter-dialog" aria-labelledby="letterTitle">
+    <button type="button" class="icon-btn dialog-x" data-letter-close aria-label="Close">×</button>
+    <h2 id="letterTitle">Read a loan letter</h2>
+    <p class="muted">It’s read on this device; nothing is uploaded.</p>
+    <div class="notice" data-letter-note role="status" hidden></div>
+    <div class="letter-step" data-letter-step="pick">
+      <p>Choose your sanction letter, key facts statement or loan statement. The amount, rate and dates are filled in for you to check.</p>
+      <button type="button" class="btn" data-letter-pick>Choose a PDF or picture</button>
+      <input type="file" id="letterFile" accept="application/pdf,image/*" aria-label="Loan letter" hidden />
+      <ul class="tips">
+        <li><span><b>Best:</b> the PDF your bank sent you.</span></li>
+        <li><span><b>On paper:</b> scan it, or take a sharp photo from straight above, in good light.</span></li>
+      </ul>
+    </div>
+    <div class="letter-step" data-letter-step="busy" hidden>
+      <p data-letter-busy role="status"></p>
+      <progress data-letter-bar max="1" aria-label="Reading the letter"></progress>
+      <button type="button" class="btn ghost" data-letter-stop>Cancel</button>
+    </div>
+    <form class="letter-step" data-letter-step="password" id="letterPassword" novalidate hidden>
+      <div class="field">
+        <label for="letter-pw">Password of the PDF</label>
+        <input id="letter-pw" type="password" autocomplete="off" required />
+        <small>Your bank’s email says what it is, often your date of birth or customer number. It’s used only to open the file.</small>
+      </div>
+      <button type="submit" class="btn">Open it</button>
+    </form>
+    <form class="letter-step" data-letter-step="check" id="letterForm" autocomplete="off" novalidate hidden>
+      <div class="field">
+        <label for="letter-amount">Amount</label>
+        <input id="letter-amount" type="number" min="0" step="any" inputmode="decimal" data-letter-in="amount" data-echo />
+        <small data-letter-seen="amount"></small>
+      </div>
+      <div class="field">
+        <label for="letter-rate">Rate <span class="unit">% p.a.</span></label>
+        <input id="letter-rate" type="number" min="0" step="any" inputmode="decimal" data-letter-in="rate" />
+        <small data-letter-seen="rate"></small>
+      </div>
+      <div class="field">
+        <label for="letter-months">Term <span class="unit">months</span></label>
+        <input id="letter-months" type="number" min="1" step="1" inputmode="numeric" data-letter-in="months" />
+        <small data-letter-seen="months"></small>
+      </div>
+      <div class="field">
+        <label for="letter-start">Start date</label>
+        <input id="letter-start" type="date" data-letter-in="start" />
+        <small data-letter-seen="start"></small>
+      </div>
+      <div class="field">
+        <label for="letter-name">Name <span class="unit">(optional)</span></label>
+        <input id="letter-name" type="text" maxlength="40" placeholder="e.g. Home loan" data-letter-in="name" />
+      </div>
+      <div class="save-actions">
+        <button type="submit" class="btn" data-letter-add>Add to My loans</button>
+        <button type="button" class="btn ghost" data-letter-again>Choose another file</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="reportDialog" class="dialog report-dialog" aria-labelledby="reportTitle">
     <button type="button" class="icon-btn dialog-x" data-report-close aria-label="Close">×</button>
     <h2 id="reportTitle">Summary PDF</h2>
@@ -198,6 +257,8 @@
   <script src="js/strategy.js" defer></script>
   <script src="js/reminders.js" defer></script>
   <script src="js/report.js" defer></script>
+  <script src="js/letter.js" defer></script>
+  <script src="js/letter-read.js" defer></script>
   <script src="js/guide.js" defer></script>
   <script src="js/tour.js" defer></script>
   <script src="js/config.js" defer></script>

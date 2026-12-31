@@ -36,5 +36,16 @@ test('offline: every file of the website is kept for use without a connection', 
   const files = fs.readdirSync(PUBLIC, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
     .map((f) => path.relative(PUBLIC, path.join(f.parentPath, f.name)).split(path.sep).join('/'));
   const unused = ['sw.js', 'icons/icon-maskable-512.png']; // the browser keeps the first itself, and uses the second only to install the app
-  assert.deepEqual(kept.filter((f) => f !== './').sort(), files.filter((f) => !unused.includes(f) && !f.endsWith('LICENSE.md')).sort());
+  const onUse = files.filter((f) => f.startsWith('vendor/letter/')); // kept once someone reads a loan letter: see sw.js
+  assert.ok(onUse.length > 5);
+  assert.deepEqual(kept.filter((f) => f !== './').sort(), files.filter((f) => !unused.includes(f) && !onUse.includes(f) && !f.endsWith('LICENSE.md')).sort());
+});
+
+test('loan letters: every file the reader asks for is there', () => {
+  const js = read('js/letter-read.js');
+  const asked = [...js.matchAll(/file\('([\w.-]+)'\)/g)].map((m) => m[1]);
+  assert.ok(asked.length >= 5);
+  for (const f of [...asked, 'eng.traineddata', 'hin.traineddata', 'guj.traineddata', 'jbig2.wasm', 'openjpeg.wasm']) assert.ok(fs.existsSync(path.join(PUBLIC, 'vendor/letter', f)), f);
+  // Android's build tools would unpack a .gz file and drop the ending, so the app couldn't find it.
+  assert.deepEqual(fs.readdirSync(path.join(PUBLIC, 'vendor/letter')).filter((f) => f.endsWith('.gz')), []);
 });

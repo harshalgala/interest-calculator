@@ -21,6 +21,7 @@ A free calculator for your loans and savings, on the web, Android and iPhone. Ad
 | Part | What it's for |
 |---|---|
 | **[My loans](docs/FEATURES.md#my-loans)** | All your loans together, with interest charged daily. Interest only or EMI, prepayments, rate changes, and [what if you switch lender](docs/FEATURES.md#tax-rate-changes-and-switching-lender). |
+| **[Loan letter reader](docs/FEATURES.md#reading-a-loan-letter)** | Fills in a loan from your bank's PDF, a scan or a photo. The letter is read on your device and never uploaded. |
 | **[Strategy](docs/FEATURES.md#strategy-paying-off-faster)** | A step-by-step plan that uses your savings, FDs, investments and bonuses to clear your loans sooner. |
 | **[Payment reminders](docs/FEATURES.md#payment-reminders)** | Each payment in your calendar, with the amount and an alert. |
 | **[Summary PDF](docs/FEATURES.md#summary-pdf)** | Your loans and your plan on one page, to keep, print or send. |
@@ -53,6 +54,7 @@ The apps have the same calculators as the website, packed inside, so they open a
 - **Without an account,** your numbers stay on your device. Saves on the website go when you close the tab; in the apps, or opened from the Home Screen, they stay on that phone.
 - **With a free account,** your saves are kept and open on any device. Other users can't see them.
 - **Without a connection,** you can still open, change, save and delete what is in your account. It is kept on your device and syncs by itself when you're back online (in the installed apps, from version 1.0.1). Only signing in needs a connection.
+- **Loan letters** are read on your device. The file isn't uploaded or kept; only the details you add to My loans stay.
 - **No ads or tracking.**
 
 More in [Saving your work](docs/FEATURES.md#saving-your-work).
@@ -85,4 +87,4 @@ Estimates for guidance only, not financial advice or an exact quote. Banks may r
 
 ## License
 
-MIT. Chart.js and supabase-js are bundled under their MIT licenses (see `web/public/vendor/`). This is an independent project, not affiliated with anyone.
+MIT. Chart.js and supabase-js are bundled under their MIT licenses, and PDF.js and Tesseract under the Apache License 2.0 (see `web/public/vendor/`). This is an independent project, not affiliated with anyone.

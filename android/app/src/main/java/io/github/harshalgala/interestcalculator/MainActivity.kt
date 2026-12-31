@@ -17,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import io.github.harshalgala.interestcalculator.bridge.PageBridge
+import io.github.harshalgala.interestcalculator.page.FilePicker
 import io.github.harshalgala.interestcalculator.page.createPage
 import io.github.harshalgala.interestcalculator.page.openOutside
 import io.github.harshalgala.interestcalculator.page.webViewIsNewEnough
@@ -26,10 +27,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
     private lateinit var bridge: PageBridge
+    private lateinit var picker: FilePicker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         bridge = PageBridge(this, ::showTheme)
+        picker = FilePicker(this)
         if (!webViewIsNewEnough(this)) {
             askForNewerWebView()
             return
@@ -62,7 +65,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun addPage() {
-        web = createPage(this, bridge) { stopped ->
+        web = createPage(this, bridge, picker) { stopped ->
             root.removeView(stopped)
             stopped.destroy()
             addPage()

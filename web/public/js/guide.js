@@ -23,6 +23,7 @@
           items: [
             'The buttons above the results open each part: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> and <b>Reminders</b>.',
             'Add each loan: amount, rate, months and start date.',
+            'Or press <b>Fill in from a loan letter</b> and choose your bank’s PDF, a scan or a photo. The amount, rate, months and date are filled in; check them before you add the loan. It’s read on your device, nothing is uploaded.',
             'Interest is charged <b>every day</b>, counting the start date, and paid on the <b>1st of each month</b> for the month before. A 31-day month costs more than a 28-day one.',
             'Choose how you pay: <b>Interest only</b> (principal at the end) or <b>Principal + interest</b> (EMI). The <b>Interest only or EMI?</b> card compares both.',
             'Under <b>Prepayments &amp; rate changes</b>: pay an extra amount on any date to cut the principal, or set a new rate from a date.',
@@ -141,6 +142,7 @@
           items: [
             'પરિણામની ઉપરના બટન દરેક ભાગ ખોલે છે: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> અને <b>Reminders</b>.',
             'દરેક લોન ઉમેરો: રકમ, વ્યાજદર, મહિના અને શરૂઆતની તારીખ.',
+            'અથવા <b>Fill in from a loan letter</b> દબાવો અને બેંકના પત્રની PDF, સ્કેન કે ફોટો પસંદ કરો. રકમ, વ્યાજદર, મહિના અને તારીખ આપોઆપ ભરાઈ જાય છે; લોન ઉમેરતા પહેલાં તપાસી લો. પત્ર તમારા ડિવાઇસ પર જ વંચાય છે, ક્યાંય અપલોડ થતો નથી.',
             'વ્યાજ <b>દરરોજ</b> લાગે છે, શરૂઆતના દિવસ સહિત, અને <b>દર મહિનાની 1 તારીખે</b> પાછલા મહિનાનું ચૂકવાય છે. 31 દિવસનો મહિનો 28 દિવસના મહિના કરતાં મોંઘો પડે છે.',
             'ચૂકવણીની રીત પસંદ કરો: <b>Interest only</b> (માત્ર વ્યાજ, મુદ્દલ છેલ્લે) અથવા <b>Principal + interest</b> (EMI). <b>Interest only or EMI?</b> કાર્ડ બંનેની સરખામણી કરે છે.',
             '<b>Prepayments &amp; rate changes</b> માં: કોઈપણ તારીખે વધારાની રકમ ભરી મુદ્દલ ઘટાડો, અથવા કોઈ તારીખથી નવો વ્યાજદર મૂકો.',
@@ -259,6 +261,7 @@
           items: [
             'नतीजों के ऊपर के बटन हर हिस्सा खोलते हैं: <b>Overview</b>, <b>Schedule</b>, <b>Tax</b>, <b>Rate changes</b>, <b>Switch lender</b> और <b>Reminders</b>।',
             'हर लोन जोड़ें: रकम, ब्याज दर, महीने और शुरू होने की तारीख़।',
+            'या <b>Fill in from a loan letter</b> दबाएँ और बैंक के पत्र का PDF, स्कैन या फ़ोटो चुनें। रकम, ब्याज दर, महीने और तारीख़ अपने आप भर जाते हैं; लोन जोड़ने से पहले जाँच लें। पत्र आपके डिवाइस पर ही पढ़ा जाता है, कहीं अपलोड नहीं होता।',
             'ब्याज <b>रोज़</b> लगता है, शुरू वाले दिन समेत, और <b>हर महीने की 1 तारीख़</b> को पिछले महीने का चुकाया जाता है। 31 दिन का महीना 28 दिन वाले से महँगा पड़ता है।',
             'भुगतान का तरीका चुनें: <b>Interest only</b> (सिर्फ़ ब्याज, मूलधन आख़िर में) या <b>Principal + interest</b> (EMI)। <b>Interest only or EMI?</b> कार्ड दोनों की तुलना करता है।',
             '<b>Prepayments &amp; rate changes</b> में: किसी भी तारीख़ को अतिरिक्त रकम देकर मूलधन घटाएँ, या किसी तारीख़ से नई ब्याज दर डालें।',

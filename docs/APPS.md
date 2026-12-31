@@ -23,6 +23,7 @@ Both apps are the website, packed inside an app. Every calculator, fix and trans
 | `copy` | The browser's clipboard | Clipboard | Clipboard |
 | `theme` | – | Colours the bars at the top and bottom | Colours the bars at the top and bottom |
 
+- **Choosing a loan letter** opens the phone's own screen: files on Android, and files, photos or the camera on an iPhone. The app gets only the file that is chosen, and [reads it on the phone](ARCHITECTURE.md#reading-a-loan-letter).
 - **Guest saves stay on the phone.** On the website they go when the tab is closed. Phones close apps by themselves, so the same rule would lose work without warning.
 - **Links to other sites** open in the browser. The bridge is given only to the app's own pages.
 

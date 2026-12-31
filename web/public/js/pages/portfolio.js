@@ -7,6 +7,7 @@ document.querySelector('main').insertAdjacentHTML('beforeend', /* html */ `
 
     <div class="loans" id="pf-loans"></div>
     <button type="button" class="btn ghost" id="pf-add">+ Add another loan</button>
+    <button type="button" class="btn ghost" id="pf-letter" data-letter-open>Fill in from a loan letter</button>
 
     <details class="advanced">
       <summary>Day count</summary>

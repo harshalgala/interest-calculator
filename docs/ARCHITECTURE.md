@@ -14,6 +14,8 @@ flowchart LR
     UI --> TX["tax.js<br/>India + US tax (pure, tested)"]
     ST --> ENG
     UI --> RM["reminders.js<br/>calendar file (pure, tested)"]
+    UI --> LR["letter-read.js<br/>PDF.js · Tesseract, on this device"]
+    LR --> LT["letter.js<br/>finds the loan in the words (pure, tested)"]
     UI --> G["guide.js<br/>English · ગુજરાતી · हिन्दी"]
     UI --> Y["sync.js<br/>copy on this device, changes waiting (pure, tested)"]
     Y --> C["cloud.js"]
@@ -29,7 +31,7 @@ flowchart LR
 | **Hosting** | GitHub Pages. Every push to `main` runs the tests and then deploys ([workflow](../.github/workflows/deploy.yml)). |
 | **Accounts** | [Supabase](https://supabase.com), which is open source (Postgres + Auth). The browser talks to it directly. [Row-level security](../supabase/schema.sql) lets each user read and change only their own rows. |
 | **Offline** | A service worker caches the app and checks for a newer version on each load when online. Saved calculations are kept on the device too and [sync later](#saving-without-a-connection). |
-| **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). |
+| **Libraries** | Chart.js 4.4.6 and supabase-js 2.120.1, bundled in `vendor/` (MIT). For loan letters, PDF.js 6.5.438 and Tesseract.js 7.0.0, bundled in `vendor/letter/` (Apache 2.0). |
 
 ## Tax on your loans
 
@@ -88,6 +90,29 @@ flowchart LR
 - **Steps** are read from the What to do list, so the page uses the same words as the screen.
 - **Examples:** a page made from example loans is marked "Example numbers". Someone's own loans are not shown next to a plan made from example savings unless they tick the box.
 - The name typed on the page is kept in `localStorage` (`cic.reportName`), not in saves or links.
+
+## Reading a loan letter
+
+`letter-read.js` gets the words out of a file, with where each stands on the page. `letter.js` finds the loan in them. `app.js` shows what was found, and adds nothing until the person presses **Add to My loans**. There is no server and no AI service: the file never leaves the device.
+
+**Getting the words**
+
+- **A PDF with text** is read by [PDF.js](https://mozilla.github.io/pdf.js/), up to 40 pages. A locked one asks for its password.
+- **A picture, or a PDF page that is one,** is read by [Tesseract](https://tesseract.projectnaptha.com/), up to 6 pages. It stops early once the details fit the EMI.
+- **Pictures are tidied first:** turned straight (up to 10°), the light evened out, and the ruled lines of tables removed. The last matters most, because Tesseract skips words inside boxes.
+- **Languages:** English, Hindi and Gujarati in the apps, and on the website when the currency is ₹ or the device is on Indian time. Otherwise English only, which is a smaller download.
+
+**Finding the loan**
+
+- **Rows again:** words are put back into lines by position, so a table's name and value meet even if the PDF stores them apart. A value can be beside its name, below it or on the next line.
+- **The EMI decides.** A letter has many amounts and rates (fees, penal interest, APR). Of all the likely ones, the set whose EMI is the one in the letter wins, and the page says that it matches.
+- **One missing detail** is worked out from the EMI and the other two, and marked as such.
+- **Start date:** the day the money was paid out. Without it, a month before the first EMI, or else the date on the letter.
+- **Rupees:** if the letter is in rupees, 05/06/2025 is 5 June whatever the device is set to. If only the example loans were there, the currency changes to ₹ when the loan is added.
+
+To support other wording, add it to `NAMES` in `letter.js`, or to `NOT` for words that mean something else (such as a fee), and add a case to `web/tests/letter.test.js`. All test letters are made up: don't put a real one in the repository.
+
+**The files** are in `vendor/letter/` and load only when a letter is opened. The service worker keeps them in a cache of their own, `READER` in `sw.js`, so an update of the app doesn't download them again. When one of them changes, raise `READER` too. Their versions and licenses are in [`LICENSE.md`](../web/public/vendor/letter/LICENSE.md) there. The `.traineddata` files are gzipped without saying so in their names, because Android's build tools would unpack a `.gz`.
 
 ## Payment reminders
 
@@ -291,6 +316,8 @@ web/                    The web app
     js/strategy.js      Pay-off plan: loans + investments, three paths compared
     js/reminders.js     Payment reminders as a calendar file
     js/report.js        Summary PDF: draws the page and makes the file
+    js/letter-read.js   Loan letters: gets the words out of a PDF or picture
+    js/letter.js        Loan letters: finds the loan in the words
     js/tax.js           India and US income tax estimates by year, and tax saved on loans
     js/app.js           UI: inputs, charts, tables, saving, accounts
     js/tour.js          Step-by-step tour of every feature, in the same languages
@@ -300,6 +327,7 @@ web/                    The web app
     js/config.js        Supabase URL + publishable key (blank = no accounts)
     js/native.js        What is different inside the apps
     vendor/             Chart.js, supabase-js (bundled, MIT)
+    vendor/letter/      PDF.js, Tesseract and its languages (bundled, Apache 2.0)
     sw.js               Service worker (offline); bump VERSION on each release
   tests/                Tests of the maths and the files (node --test)
   tests/e2e/            Browser tests (see Test it in a browser)
